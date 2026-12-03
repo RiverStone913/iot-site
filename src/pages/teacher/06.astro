@@ -1,0 +1,115 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { u, periodUrl } from '../../lib/url.js';
+
+const ch = `// 2교시 실습 3 도전 1: 가까울수록 높은 소리
+  } else if (cm < 10) {
+    tone(BUZZER, 1047);
+    delay(100);
+  } else if (cm < 30) {
+    tone(BUZZER, 784, 80);
+    delay(200);
+  } else if (cm < 60) {
+    tone(BUZZER, 523, 80);
+    delay(500);
+  }
+
+// 도전 3: mm로 출력
+  Serial.print(cm * 10);
+  Serial.println("mm");`;
+---
+<Base title="교사용 · 6일차 운영 메모" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '6일차' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>6일차 운영 메모</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 수행평가 문항, 채점 기준, 학생 정보는 이 쪽에 넣지 않습니다.</p>
+  </Callout>
+
+  <h2 id="before">수업 전 준비</h2>
+  <ul>
+    <li><strong>30cm 자</strong>를 모둠마다 하나씩(2교시 실습 2).</li>
+    <li><strong>PIR 센서의 핀 순서를 실물로 확인한다.</strong> 흔한 모듈(HC-SR501)은 뚜껑 아래 기판에 VCC, OUT, GND가 적혀 있고 가운데가 OUT이지만, 양 끝의 VCC와 GND 위치는 제품마다 다르다. 학생용 쪽에는 "핀 이름을 확인하고"라고만 썼다.</li>
+    <li>PIR 센서의 유지 시간 손잡이를 미리 가장 짧게 돌려 두면 수업이 편하다. 길게 맞춰져 있으면 한 번 감지한 뒤 몇 분 동안 1이 나온다.</li>
+    <li>PIR은 교실처럼 사람이 많은 곳에서 늘 1이 나오기 쉽다. 센서를 책상 아래나 상자 안, 벽 쪽을 향하게 두게 한다.</li>
+    <li>초음파 센서를 여러 모둠이 마주 보고 쓰면 서로의 초음파를 받아 값이 튄다. 3교시 활동에는 오히려 좋은 재료지만, 2교시 실습 2(자로 재서 비교)에서는 같은 방향을 보게 한다.</li>
+  </ul>
+
+  <h2 id="p1">1교시 · 일상 속 센서 시스템</h2>
+  <p><a href={periodUrl(6, 1)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>5분</th><td>생각 열기</td><td>가장 많이 찾은 짝에게 발표시킨다.</td></tr>
+        <tr><th>10분</th><td>초연결 사회, 네 가지 통신</td><td>4일차 프로토콜 표와 겹치는 부분(BLE, 와이파이)은 빠르게. 새로 나온 것은 RFID, NFC, 비콘이다.</td></tr>
+        <tr><th>10분</th><td>입력-처리-출력, 무인 점포</td><td><strong>AI 융합 지점.</strong> "누가 무엇을 집었는지"는 규칙으로 못 만든다는 점을 짚는다.</td></tr>
+        <tr><th>8분</th><td>교통</td><td>인지-판단-제어 = 입력-처리-출력.</td></tr>
+        <tr><th>5분</th><td>환경과 재난, 디지털 트윈</td><td>표를 읽는 정도로.</td></tr>
+        <tr><th>8분</th><td>활동: 우리 학교의 센서 시스템</td><td>"틀리면" 칸이 3교시의 예고다. 두세 모둠 발표.</td></tr>
+        <tr><th>4분</th><td>확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>내용에 대하여</h3>
+  <ul>
+    <li>교과서 104쪽의 에어 택시(2025년 상용화 목표), 스마트 항만, 스마트그리드는 싣지 않았다.</li>
+    <li>RFID를 "한 방향 통신, 10m 이상"으로 쓴 것은 교과서 100쪽 서술을 따른 것이다. 실제로는 종류에 따라 읽는 거리가 몇 cm부터 수십 m까지 다양하다.</li>
+    <li>활동 예시에서 급식실, 텃밭은 일부러 뺐다(수행평가 ① 시나리오와 겹침).</li>
+  </ul>
+
+  <h2 id="p2">2교시 · 소리로 거리 재기</h2>
+  <p><a href={periodUrl(6, 2)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>8분</th><td>원리와 거리 계산</td><td>"29"가 어디서 왔는지 표로 한 번만 계산해 보인다. 외우게 하지 않는다.</td></tr>
+        <tr><th>12분</th><td>실습 1 연결과 거리 읽기</td><td>VCC와 GND를 바꿔 꽂는 실수가 가장 많다. 값이 계속 0이면 Trig와 Echo가 바뀐 것이다.</td></tr>
+        <tr><th>8분</th><td>실습 2 자로 비교, 이상한 값</td><td>"0은 모르겠다는 뜻"을 여기서 확실히 해 둔다. 3교시의 바탕이다.</td></tr>
+        <tr><th>6분</th><td>내가 만드는 함수</td><td>함수는 오늘 처음 만든다. 값을 돌려주는 함수만 다룬다. 매개변수는 3교시 도전(평균)에 처음 나온다.</td></tr>
+        <tr><th>13분</th><td>실습 3 후방 감지기</td><td>"cm == 0을 지우면?"은 꼭 해 보게 한다.</td></tr>
+        <tr><th>3분</th><td>확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={ch} title="실습 3 도전 예시 답" />
+  <h3>키트 교안과 다른 점</h3>
+  <ul>
+    <li><strong>핀</strong>: 키트 교안은 Trig 8, Echo 9, 부저 3이다. 이 사이트는 3일차부터 부저를 D8, 3색 LED를 D9~D11에 쓰고 있어 <strong>Trig D6, Echo D7</strong>로 옮겼다.</li>
+    <li><strong>pulseIn의 셋째 값(30000)</strong>: 키트 교안에는 없다. 없으면 돌아오는 소리가 없을 때 1초 동안 멈춰 후방 감지기가 굼떠진다. 30000마이크로초는 약 5m 왕복에 해당한다.</li>
+    <li>키트 교안의 <code>digitalWrite(9, LOW)</code>(입력 핀에 쓰기)는 필요가 없어 뺐다.</li>
+  </ul>
+
+  <h2 id="p3">3교시 · 움직임을 알아채기, 속지 않기 (AI 융합)</h2>
+  <p><a href={periodUrl(6, 3)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>6분</th><td>PIR의 원리, 두 센서 비교</td><td>아래 "교과서와 다르게 쓴 곳" 참고.</td></tr>
+        <tr><th>14분</th><td>실습 1 PIR 조명, 틀림 찾기</td><td>전원을 넣고 30초쯤은 안정되지 않는다. 그동안 원리 설명을 이어 가면 된다.</td></tr>
+        <tr><th>12분</th><td>활동 2 경보기 1의 성적표</td><td>1분 헛경보 세기는 반 전체가 동시에 시작하면 조용하고 빠르다.</td></tr>
+        <tr><th>10분</th><td>활동 3 연속 3번, 다시 세기</td><td>NEED 10에서 "빠른 손을 놓친다"를 꼭 체험하게 한다. 헛경보가 한 번도 안 나온 모둠은 센서 앞에 옷이나 필통 모서리를 비스듬히 두게 하면 튀는 값이 생긴다.</td></tr>
+        <tr><th>5분</th><td>정리, 확인 문제</td><td>칠판에 반 전체의 헛경보·놓침 수를 모아 두 경보기를 비교한다.</td></tr>
+        <tr><th>3분</th><td>정리 정돈</td><td>PIR 뚜껑을 잃어버리지 않게 한다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>교과서와 다르게 쓴 곳</h3>
+  <ul>
+    <li><strong>PIR 센서</strong>: 교과서 91쪽은 PIR이 "적외선을 지속해서 평행하게 송출"한다고 쓴다. PIR(Passive Infrared)은 적외선을 내보내지 않고 사람 몸에서 나오는 적외선의 변화를 받기만 하는 수동형 센서다. 사이트는 수동형으로 설명했고, "가만히 있으면 감지하지 못한다"는 교과서의 결론과는 같다. 학생이 교과서와 다르다고 물으면 센서 이름의 P를 근거로 설명하면 된다.</li>
+  </ul>
+  <h3>용어</h3>
+  <ul>
+    <li>"헛경보"는 거짓 양성, "놓침"은 거짓 음성이다. 5일차의 "헛켜짐"과 같은 것을 오늘 상황에 맞게 부른 것이다. 정밀도, 재현율이라는 말은 쓰지 않았다.</li>
+    <li>경보기 코드는 "cm,alarm" 두 값을 보내므로 실험실에서 그래프로 볼 수 있다(볼 값에서 cm 선택).</li>
+  </ul>
+
+  <h2 id="todo">확인이 필요한 것</h2>
+  <ul>
+    <li><strong>성취기준 코드</strong>: 1교시 [사자 03-01-02], 2·3교시 [사자 03-01-02], [사자 03-01-03]으로 적었다. Ⅲ단원 코드는 확인하지 못해 짐작으로 넣었다.</li>
+    <li>PIR 센서의 핀 순서, 피에조 부저의 극성 표시는 실물로 확인하지 않았다. 코드는 아두이노 우노 기준으로 컴파일만 확인했다.</li>
+  </ul>
+</Base>

@@ -1,0 +1,35 @@
+---
+---
+<svg viewBox="0 0 640 250" role="img" aria-labelledby="so-t so-d" font-family="inherit">
+  <title id="so-t">초음파 센서가 거리를 재는 원리</title>
+  <desc id="so-d">초음파 센서의 한쪽 눈(Trig 쪽)에서 초음파를 쏜다. 초음파는 물체에 부딪혀 되돌아와 다른 쪽 눈(Echo 쪽)으로 들어온다. 쏜 순간부터 돌아올 때까지 걸린 시간을 재고, 소리가 1초에 약 340미터를 간다는 것을 이용해 거리를 계산한다. 소리가 간 길은 왕복이므로 2로 나눈다.</desc>
+  <!-- 센서 -->
+  <rect x="30" y="60" width="70" height="130" rx="8" fill="#2f6f9f" stroke="#1d4a6b" stroke-width="2" />
+  <circle cx="65" cy="95" r="22" fill="#d7dee2" stroke="#56676f" stroke-width="2" /><circle cx="65" cy="95" r="10" fill="#56676f" />
+  <circle cx="65" cy="155" r="22" fill="#d7dee2" stroke="#56676f" stroke-width="2" /><circle cx="65" cy="155" r="10" fill="#56676f" />
+  <text x="65" y="48" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">초음파 센서</text>
+  <text x="65" y="210" font-size="11" fill="#56676f" text-anchor="middle">한쪽 눈은 쏘고</text>
+  <text x="65" y="225" font-size="11" fill="#56676f" text-anchor="middle">다른 눈은 받아요</text>
+  <!-- 물체 -->
+  <rect x="520" y="40" width="26" height="170" rx="4" fill="#8a6d3b" />
+  <text x="533" y="230" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">물체</text>
+  <!-- 가는 소리 -->
+  <path d="M92 95 H500" stroke="#b85c00" stroke-width="3" />
+  <path d="M500 95 l-12 -7 v14 z" fill="#b85c00" />
+  <g fill="none" stroke="#b85c00" stroke-width="2" opacity="0.7">
+    <path d="M150 80 q10 15 0 30" /><path d="M170 76 q13 19 0 38" /><path d="M190 72 q16 23 0 46" />
+  </g>
+  <text x="300" y="82" font-size="13" font-weight="700" fill="#b85c00" text-anchor="middle">① 초음파를 쏜다</text>
+  <!-- 오는 소리 -->
+  <path d="M512 155 H104" stroke="#1e7d4f" stroke-width="3" stroke-dasharray="9 6" />
+  <path d="M96 155 l12 -7 v14 z" fill="#1e7d4f" />
+  <text x="300" y="178" font-size="13" font-weight="700" fill="#1e7d4f" text-anchor="middle">② 부딪혀 되돌아온다</text>
+  <!-- 거리 표시 -->
+  <path d="M100 125 H520" stroke="#56676f" stroke-width="1.5" />
+  <path d="M100 119 V131 M520 119 V131" stroke="#56676f" stroke-width="1.5" />
+  <rect x="246" y="113" width="108" height="24" fill="#fff" />
+  <text x="300" y="130" font-size="13" fill="#1b2a31" text-anchor="middle">구하려는 거리</text>
+  <text x="590" y="110" font-size="12" fill="#56676f" text-anchor="middle">걸린 시간</text>
+  <text x="590" y="128" font-size="12" fill="#56676f" text-anchor="middle">= 왕복</text>
+  <text x="590" y="146" font-size="12" font-weight="700" fill="#1b2a31" text-anchor="middle">÷ 2</text>
+</svg>

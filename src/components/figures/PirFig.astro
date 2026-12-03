@@ -1,0 +1,35 @@
+---
+---
+<svg viewBox="0 0 640 250" role="img" aria-labelledby="pir-t pir-d" font-family="inherit">
+  <title id="pir-t">동작 감지(PIR) 센서가 움직임을 알아채는 원리</title>
+  <desc id="pir-d">PIR 센서는 스스로 아무것도 내보내지 않는다. 반구 모양 렌즈 뒤에 적외선을 받는 칸이 두 개 있다. 사람 몸에서는 늘 적외선(열)이 나온다. 사람이 감지 영역을 가로질러 움직이면 두 칸이 받는 적외선의 양이 차례로 달라지고, 센서는 이 변화를 보고 HIGH를 내보낸다. 사람이 있어도 가만히 있으면 변화가 없어 감지하지 못한다.</desc>
+  <!-- 센서 -->
+  <rect x="40" y="96" width="50" height="58" rx="6" fill="#2f6f9f" stroke="#1d4a6b" stroke-width="2" />
+  <path d="M90 100 a26 26 0 0 1 0 50 z" fill="#f4f6f7" stroke="#56676f" stroke-width="2" />
+  <text x="72" y="84" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">PIR 센서</text>
+  <text x="72" y="174" font-size="11" fill="#56676f" text-anchor="middle">받기만 해요</text>
+  <!-- 감지 영역 두 칸 -->
+  <path d="M116 125 L520 30 L520 120 Z" fill="#fdebd9" stroke="#e9b98a" />
+  <path d="M116 125 L520 130 L520 220 Z" fill="#e3eef1" stroke="#a9c5cd" />
+  <text x="470" y="80" font-size="12" font-weight="700" fill="#b85c00" text-anchor="middle">감지 칸 1</text>
+  <text x="470" y="182" font-size="12" font-weight="700" fill="#0b3c49" text-anchor="middle">감지 칸 2</text>
+  <!-- 사람 -->
+  <g transform="translate(370 44)">
+    <circle cx="0" cy="0" r="9" fill="#c0392b" /><path d="M0 9 V36 M-11 18 H11 M0 36 L-9 54 M0 36 L9 54" stroke="#c0392b" stroke-width="4" fill="none" stroke-linecap="round" />
+  </g>
+  <g transform="translate(370 150)" opacity="0.35">
+    <circle cx="0" cy="0" r="9" fill="#c0392b" /><path d="M0 9 V36 M-11 18 H11 M0 36 L-9 54 M0 36 L9 54" stroke="#c0392b" stroke-width="4" fill="none" stroke-linecap="round" />
+  </g>
+  <path d="M400 70 V160" stroke="#1b2a31" stroke-width="2" /><path d="M400 168 l-6 -11 h12 z" fill="#1b2a31" />
+  <text x="408" y="124" font-size="12" fill="#1b2a31">움직임</text>
+  <!-- 몸에서 나오는 적외선 -->
+  <g fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 5">
+    <path d="M350 62 L130 118" />
+  </g>
+  <text x="232" y="74" font-size="12" fill="#c0392b" text-anchor="middle">몸에서 나오는 적외선(열)</text>
+  <!-- 결과 -->
+  <g transform="translate(540 70)">
+    <rect x="0" y="0" width="92" height="46" rx="8" fill="#0f2a33" /><text x="46" y="19" font-size="11" fill="#cfe3e8" text-anchor="middle">두 칸의 차이가 변함</text><text x="46" y="38" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">HIGH</text>
+    <rect x="0" y="62" width="92" height="46" rx="8" fill="#fff" stroke="#c9d3d8" /><text x="46" y="81" font-size="11" fill="#56676f" text-anchor="middle">변화 없음</text><text x="46" y="100" font-size="15" font-weight="700" fill="#1b2a31" text-anchor="middle">LOW</text>
+  </g>
+</svg>

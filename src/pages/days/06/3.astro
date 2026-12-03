@@ -1,0 +1,341 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import PirFig from '../../../components/figures/PirFig.astro';
+import { dayUrl } from '../../../lib/url.js';
+
+const pirRead = `const int PIR = 3;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(PIR, INPUT);
+}
+
+void loop() {
+  int motion = digitalRead(PIR);   // 움직임이 있으면 1(HIGH), 없으면 0(LOW)
+  Serial.println(motion);
+  delay(200);
+}`;
+
+const doorLight = `const int PIR = 3;
+const int R = 9;
+const int G = 10;
+const int B = 11;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(PIR, INPUT);
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+}
+
+void loop() {
+  int motion = digitalRead(PIR);
+  Serial.println(motion);
+
+  digitalWrite(R, motion);         // 움직임이 있으면 켜고, 없으면 끄기
+  digitalWrite(G, motion);
+  digitalWrite(B, motion);
+  delay(200);
+}`;
+
+const alarm1 = `const int TRIG = 6;
+const int ECHO = 7;
+const int BUZZER = 8;
+const int R = 9;
+
+const int NEAR = 30;               // 기준 거리(cm): 이보다 가까우면 "누가 왔다"
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(BUZZER, OUTPUT);
+  pinMode(R, OUTPUT);
+  Serial.println("cm,alarm");
+}
+
+float readCm() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long duration = pulseIn(ECHO, HIGH, 30000);
+  return duration / 29.0 / 2.0;
+}
+
+void loop() {
+  float cm = readCm();
+  int alarm = 0;
+
+  if (cm < NEAR) {                 // 규칙 하나: 가까우면 경보
+    alarm = 1;
+  }
+
+  digitalWrite(R, alarm);
+  if (alarm == 1) {
+    tone(BUZZER, 988, 80);
+  }
+
+  Serial.print(cm);
+  Serial.print(",");
+  Serial.println(alarm);
+  delay(100);
+}`;
+
+const alarm2 = `const int TRIG = 6;
+const int ECHO = 7;
+const int BUZZER = 8;
+const int R = 9;
+
+const int NEAR = 30;               // 기준 거리(cm)
+const int NEED = 3;                // 연속으로 몇 번 가까워야 경보를 낼지
+
+int count = 0;                     // 지금까지 연속으로 가까웠던 횟수
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(BUZZER, OUTPUT);
+  pinMode(R, OUTPUT);
+  Serial.println("cm,alarm");
+}
+
+float readCm() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long duration = pulseIn(ECHO, HIGH, 30000);
+  return duration / 29.0 / 2.0;
+}
+
+void loop() {
+  float cm = readCm();
+  int alarm = 0;
+
+  if (cm > 0 && cm < NEAR) {       // 0("모르겠다")은 가깝다고 보지 않기
+    count = count + 1;             // 가까우면 횟수를 하나 늘리고
+  } else {
+    count = 0;                     // 한 번이라도 아니면 처음부터 다시
+  }
+
+  if (count >= NEED) {             // 연속 3번 가까워야 경보
+    alarm = 1;
+  }
+
+  digitalWrite(R, alarm);
+  if (alarm == 1) {
+    tone(BUZZER, 988, 80);
+  }
+
+  Serial.print(cm);
+  Serial.print(",");
+  Serial.println(alarm);
+  delay(100);
+}`;
+
+const avg = `const int N = 5;                   // 최근 몇 개를 평균 낼지
+float recent[N];                   // 최근 값을 담아 두는 칸 5개
+int pos = 0;                       // 다음에 넣을 칸
+
+// 새 값을 넣고, 최근 5개의 평균을 돌려주는 함수
+float smooth(float value) {
+  recent[pos] = value;
+  pos = (pos + 1) % N;             // 0, 1, 2, 3, 4, 0, 1, … 돌아가며 넣기
+
+  float sum = 0;
+  for (int i = 0; i < N; i++) {
+    sum = sum + recent[i];
+  }
+  return sum / N;
+}
+
+// loop 안에서 이렇게 써요:
+//   float cm = smooth(readCm());`;
+
+const errItems = [
+  { text: '아무도 없는데 경보가 울렸다', answer: 0 },
+  { text: '손을 넣었는데 경보가 울리지 않았다', answer: 1 },
+  { text: '바람에 커튼이 흔들려 현관 조명이 켜졌다', answer: 0 },
+  { text: '화장실에 가만히 앉아 있는데 조명이 꺼졌다', answer: 1 },
+  { text: '센서가 0을 돌려줬을 뿐인데 "가깝다"고 판단했다', answer: 0 },
+];
+---
+<Lesson
+  day={6}
+  period={3}
+  standards={['사자 03-01-02', '사자 03-01-03']}
+  goals={[
+    '동작 감지(PIR) 센서가 움직임을 알아채는 원리를 설명하고, 움직이면 켜지는 조명을 만들 수 있다.',
+    '규칙 하나로 만든 경보기의 헛경보와 놓침을 세어 표로 만들 수 있다.',
+    '연속 조건이나 평균으로 잡음을 줄이고, 그 대가가 무엇인지 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 화장실 조명은 왜 꺼질까?</h2>
+  <p>화장실이나 복도의 조명은 사람이 들어오면 켜져요. 그런데 가만히 있으면 꺼지고, 손을 흔들면 다시 켜져요. 사람이 <strong>있는데</strong> 왜 꺼질까요?</p>
+  <p>이 센서는 "사람이 있는지"가 아니라 "<strong>움직임이 있는지</strong>"를 보기 때문이에요.</p>
+
+  <h2 id="pir">동작 감지(PIR) 센서의 원리</h2>
+  <figure>
+    <PirFig />
+    <figcaption>PIR 센서는 몸에서 나오는 적외선이 "변하는 것"을 봐요.</figcaption>
+  </figure>
+  <ul>
+    <li>사람과 동물의 몸에서는 늘 <span class="term">적외선</span>(열)이 나와요. 눈에는 보이지 않아요.</li>
+    <li>PIR 센서 안에는 적외선을 받는 칸이 두 개 있어요. 평소에는 두 칸이 받는 양이 비슷해요.</li>
+    <li>사람이 지나가면 한 칸이 먼저, 다른 칸이 나중에 적외선을 더 받아요. 센서는 이 <strong>차이의 변화</strong>를 보고 HIGH를 내보내요.</li>
+    <li>반구 모양의 흰 뚜껑은 넓은 범위의 적외선을 모아 주는 렌즈예요. 뚜껑이 빠지면 제대로 동작하지 않아요.</li>
+  </ul>
+  <Callout title="PIR의 P는 Passive(수동)">
+    <p>PIR은 Passive Infrared의 줄임말이에요. 스스로 아무것도 내보내지 않고 받기만 하는 <strong>수동형 센서</strong>예요. 2교시의 초음파 센서(능동형)와 견주어 보세요.</p>
+  </Callout>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>초음파 센서</th><th>PIR 센서</th></tr></thead>
+      <tbody>
+        <tr><th>신호원</th><td>스스로 쏜 초음파 (능동형)</td><td>몸에서 나오는 적외선 (수동형)</td></tr>
+        <tr><th>알려 주는 것</th><td>거리 (숫자)</td><td>움직임이 있다/없다 (1/0)</td></tr>
+        <tr><th>못 하는 것</th><td>부드럽거나 비스듬한 물체, 2cm보다 가까운 것</td><td>가만히 있는 사람, 거리</td></tr>
+        <tr><th>쓰이는 곳</th><td>후방 감지기, 물탱크 수위, 로봇 청소기</td><td>현관·복도 조명, 침입 감지</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Quiz q="PIR 센서 앞에 사람이 가만히 서 있으면?" options={['계속 HIGH가 나온다', '적외선의 변화가 없어 감지하지 못한다', '거리가 0으로 나온다', '센서가 초음파를 쏜다']} answer={1}>
+    PIR은 변화를 봐요. 움직이지 않으면 사람이 있어도 알 수 없어요.
+  </Quiz>
+
+  <h2 id="circuit">실습 1: 움직이면 켜지는 조명</h2>
+  <Activity title="PIR 센서 연결하기" time="약 12분" kind="실습">
+    <p><strong>준비물</strong>: 동작 감지(PIR) 센서, 3색 LED 모듈, 점퍼선. 2교시의 초음파 센서와 부저는 <strong>그대로 둬요.</strong></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>PIR 센서의 핀</th><th>보드</th></tr></thead>
+        <tbody>
+          <tr><th>VCC (+)</th><td>5V</td></tr>
+          <tr><th>OUT (가운데)</th><td>D3</td></tr>
+          <tr><th>GND (−)</th><td>GND</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>PIR 센서의 핀 이름을 확인하고 위 표대로 연결해요. 핀 이름은 뚜껑을 살짝 들면 기판에 적혀 있어요. 확인한 뒤 뚜껑을 다시 덮어요.</li>
+      <li>3색 LED 모듈을 연결해요. R → D9, G → D10, B → D11, − → GND.</li>
+      <li>USB를 꽂고 "움직임 읽기" 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+      <li>전원을 넣고 <strong>30초쯤</strong>은 값이 제멋대로 나와요. 센서가 주변에 익숙해지는 시간이에요. 그동안 센서 앞에서 움직이지 않고 기다려요.</li>
+      <li>손을 흔들어 1이 나오는지, 가만히 있으면 얼마 뒤 0으로 돌아가는지 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={pirRead} title="움직임 읽기" result="센서 앞에서 움직이면 1, 한동안 움직임이 없으면 0이 나와요." />
+  <CodeBlock code={doorLight} title="움직이면 켜지는 조명" result="센서 앞에서 움직이면 흰빛이 켜지고, 움직임이 없으면 몇 초 뒤 꺼져요." />
+  <Callout type="more" title="센서의 주황색 손잡이 두 개">
+    <p>PIR 센서 옆면에는 작은 드라이버로 돌리는 손잡이가 두 개 있어요. 하나는 <strong>감지 거리</strong>(최대 약 7m), 하나는 한 번 감지한 뒤 HIGH를 <strong>유지하는 시간</strong>(약 0.3초~5분)이에요. 손을 멈췄는데도 한동안 1이 나오는 것은 이 유지 시간 때문이에요. 선생님의 안내 없이는 돌리지 않아요.</p>
+  </Callout>
+  <Activity title="이 조명의 틀림 찾기" time="약 4분" kind="관찰">
+    <p>옆 모둠이 움직일 때 내 조명이 켜지나요? 내가 가만히 앉아 있으면 꺼지나요? 찾은 것을 적어요.</p>
+  </Activity>
+  <Memo id="d06p3-pir" label="PIR 조명이 틀리게 동작한 경우" rows={2} placeholder="예: 옆 친구가 지나가도 켜졌다. 가만히 있으니 꺼졌다." />
+
+  <h2 id="rule">활동 2: 규칙 하나짜리 경보기의 성적표</h2>
+  <p>이번에는 2교시의 초음파 센서로 "책상 위 물건 지킴이"를 만들어요. 누가 30cm 안으로 손을 넣으면 경보가 울려요. 규칙은 단 하나, <code>cm &lt; 30</code>이에요.</p>
+  <CodeBlock code={alarm1} title="경보기 1: 규칙 하나" result="30cm 안에 무엇이 들어오면 빨간 불과 함께 삑 소리가 나요." />
+  <Callout type="warn" title="빨간 불만 써요">
+    <p>3색 LED 모듈은 그대로 두고 R(D9)만 켜요. 센서 앞 40cm쯤은 비워 두고, 센서가 책상 바깥의 빈 곳을 향하게 놓아요.</p>
+  </Callout>
+  <Activity title="헛경보와 놓침 세기" time="약 10분" kind="실험">
+    <p>짝과 역할을 나눠요. 한 사람은 시험하고, 한 사람은 세어요.</p>
+    <ol class="steps">
+      <li><strong>아무도 없는 상황 1분</strong>: 센서 앞을 비워 두고 1분 동안 경보가 몇 번 울리는지 세요. 이것이 <strong>헛경보</strong>예요.</li>
+      <li><strong>손 넣기 10번</strong>: 30cm 안으로 손을 넣었다 빼기를 10번 해요. 천천히 5번, <strong>아주 빠르게</strong> 5번. 경보가 울리지 않은 횟수가 <strong>놓침</strong>이에요.</li>
+      <li>아래 표를 채워요.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>헛경보 (1분 동안)</th><th>놓침 (10번 가운데)</th></tr></thead>
+        <tbody>
+          <tr><th>경보기 1: 규칙 하나</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>경보기 2: 연속 3번</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Classify q="헛경보일까요, 놓침일까요?" bins={['헛경보', '놓침']} items={errItems}>
+    일이 없는데 울리면 헛경보, 일이 있는데 울리지 않으면 놓침이에요. 5일차의 헛켜짐과 놓침, 같은 두 종류예요.
+  </Classify>
+  <Callout type="think" title="헛경보는 왜 생겼을까?">
+    <p>시리얼 모니터에서 경보가 울린 줄의 cm 값을 찾아보세요. 0이 보이나요? 2교시에 본 것처럼 0은 "모르겠다"인데, 규칙 <code>cm &lt; 30</code>은 0도 "가깝다"로 판단해요. 가끔 튀는 값 하나가 곧바로 경보가 되는 것이 규칙 하나짜리의 약점이에요.</p>
+  </Callout>
+
+  <h2 id="better">활동 3: 잡음에 속지 않는 경보기</h2>
+  <p>튀는 값은 대개 <strong>한 번</strong> 나오고 사라져요. 진짜 손은 <strong>여러 번 이어서</strong> 가깝게 재져요. 이 차이를 이용해요.</p>
+  <CodeBlock code={alarm2} title="경보기 2: 연속 3번 조건" result="가까운 값이 세 번 이어져야 경보가 울려요. 한 번 튀는 값에는 울리지 않아요." />
+  <Activity title="다시 세기" time="약 6분" kind="실험">
+    <p>경보기 2를 올리고 활동 2와 <strong>똑같은 방법</strong>으로 세어 표의 둘째 줄을 채워요. 그리고 <code>NEED</code>를 10으로 바꿔 한 번 더 해 봐요.</p>
+  </Activity>
+  <Memo id="d06p3-count" label="경보기 1과 2의 헛경보 / 놓침, NEED를 10으로 했을 때 달라진 점" rows={3} placeholder="예: 1번 → 헛경보 4, 놓침 0 / 2번 → 헛경보 0, 놓침 2(빠른 손) / NEED 10 → …" />
+  <Reveal label="생각해 볼 점 보기">
+    <ul>
+      <li>연속 조건을 넣으면 헛경보가 줄어요. 대신 <strong>아주 빠른 손은 놓칠 수 있고</strong>, 경보가 조금 <strong>늦게</strong> 울려요. NEED가 3이면 약 0.3초, 10이면 약 1초가 걸려요.</li>
+      <li>헛경보를 줄이면 놓침이 늘고, 놓침을 줄이면 헛경보가 늘어요. 5일차에 기준값을 움직일 때와 같은 줄다리기예요.</li>
+      <li>어디에 맞출지는 쓰임새가 정해요. 박물관 전시품이라면 놓침이, 밤마다 울리는 집 경보기라면 헛경보가 더 큰 문제예요.</li>
+    </ul>
+  </Reveal>
+  <Callout title="인공지능의 성적도 이렇게 매겨요">
+    <p>"정확도 95%"라는 말만으로는 모자라요. 틀린 5%가 헛경보인지 놓침인지에 따라 쓸 수 있는지가 갈려요. 병을 찾아내는 인공지능은 놓침을, 스팸 메일을 거르는 인공지능은 헛경보(멀쩡한 메일을 버림)를 따로 세어 봐요. 오늘 만든 표가 그 성적표의 가장 단순한 모습이에요.</p>
+  </Callout>
+  <h3>도전: 평균으로 매끄럽게</h3>
+  <p>튀는 값을 다루는 또 다른 방법은 최근 값 몇 개의 평균을 쓰는 것이에요. 3일차 구동 단계의 "전처리"가 바로 이런 일이에요.</p>
+  <Reveal label="코드 보기">
+    <CodeBlock code={avg} title="최근 5개의 평균 (경보기에 덧붙이는 부분)" result="값이 한 번 튀어도 평균은 조금만 움직여요." />
+    <p>평균도 공짜는 아니에요. 진짜 변화에도 천천히 반응하고, 0이 섞이면 평균이 통째로 낮아져요. 0은 평균에 넣기 전에 걸러야 해요.</p>
+  </Reveal>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="PIR 센서가 수동형 센서인 까닭은?" options={['전원이 필요 없어서', '스스로 신호를 내보내지 않고 몸에서 나오는 적외선을 받기만 해서', '사람이 손으로 켜야 해서', '거리를 숫자로 알려 줘서']} answer={1}>
+    신호원을 스스로 만들지 않고 밖에서 오는 것을 받으면 수동형이에요.
+  </Quiz>
+  <Quiz n="2" q="'연속 3번 가까워야 경보' 조건을 넣었을 때 생기는 일로 알맞은 것은?" options={['헛경보와 놓침이 모두 사라진다', '헛경보는 줄지만 빠른 움직임을 놓칠 수 있고 경보가 조금 늦어진다', '센서가 더 멀리 잰다', '놓침이 줄고 헛경보가 늘어난다']} answer={1}>
+    한 번 튀는 값에는 속지 않게 되지만, 그만큼 짧은 진짜 신호도 걸러질 수 있어요.
+  </Quiz>
+  <Quiz n="3" q="밤마다 고양이 때문에 울리는 집 경보기가 있어요. 주인이 결국 경보기를 꺼 버렸다면, 이 시스템의 가장 큰 문제는?" options={['놓침이 많다', '헛경보가 많아 사람이 경보를 믿지 않게 됐다', '통신이 느리다', '센서가 능동형이다']} answer={1}>
+    헛경보가 잦으면 사람이 경보를 무시하거나 꺼 버려요. 그러면 진짜 일이 생겼을 때 아무 소용이 없어요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>센서와 통신: RFID, NFC, 블루투스·BLE, 와이파이</li>
+        <li>센서 시스템을 입력, 처리, 출력으로 분석하기</li>
+        <li>초음파 센서(능동형): 걸린 시간으로 거리 재기, pulseIn</li>
+        <li>내가 만드는 함수</li>
+        <li>PIR 센서(수동형): 적외선의 변화로 움직임 알기</li>
+        <li>헛경보와 놓침 세기, 연속 조건과 평균으로 잡음 줄이기</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>7일차 예고</h3>
+      <ul>
+        <li>검출 대상에 따른 센서의 분류</li>
+        <li>사례 속에서 센서 찾기</li>
+        <li>값 두 개로 판단하기</li>
+      </ul>
+      <p><a href={dayUrl(7)} style="color:#fff">7일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>USB 분리 → 부품 수 확인(초음파 센서, PIR 센서와 뚜껑, 피에조 부저, 3색 LED 모듈) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>
