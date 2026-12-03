@@ -327,7 +327,8 @@ $$('[data-order]').forEach((box) => {
 });
 
 /* 빈칸 채우기 */
-const norm = (s) => s.replace(/\s+/g, '').toLowerCase();
+// 띄어쓰기, 대소문자, 전각 문자(ＰＷＭ), 앞뒤에 붙은 문장 부호와 괄호는 구분하지 않는다
+const norm = (s) => s.normalize('NFKC').replace(/[\s.,!?~'"`()\[\]·:;]+/g, '').toLowerCase();
 $$('[data-fill]').forEach((box) => {
   const inputs = $$('input[data-answer]', box);
   const fb = box.querySelector('[data-fb]');
