@@ -1,0 +1,117 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { u, periodUrl } from '../../lib/url.js';
+
+const safe = `// 3교시 도전 1: 3초 동안 글자가 오지 않으면 LED 끄기 (loop 안)
+  if (Serial.available()) {
+    char data = Serial.read();
+    lastCommand = millis();          // 전역 변수: unsigned long lastCommand = 0;
+    if (data == '1') digitalWrite(LED, HIGH);
+    if (data == '0') digitalWrite(LED, LOW);
+  }
+  if (millis() - lastCommand > 3000) {
+    digitalWrite(LED, LOW);          // 안전한 기본 상태
+  }`;
+---
+<Base title="교사용 · 10일차 운영 메모" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '10일차' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>10일차 운영 메모</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 수행평가 문항, 채점 기준, 학생 정보는 이 쪽에 넣지 않습니다.</p>
+  </Callout>
+
+  <Callout type="warn" title="수업 전에 실물로 꼭 확인할 것">
+    <p>이 회차는 스마트폰, 앱, 블루투스 모듈이 얽혀 있어 <strong>실물 없이 쓴 부분이 가장 많다.</strong> 아래 다섯 가지는 보드 한 대와 스마트폰으로 미리 해 보고, 다르면 알려 주시면 학생용 쪽을 고친다.</p>
+    <ol>
+      <li><strong>이름 바꾸기 명령</strong>: 학생용 쪽은 키트 교안 수정본의 <code>AT+NAME이름</code> → <code>AT+RESET</code> → <code>AT?NAME</code>으로 적었다. 예전 교안에는 다른 방법(<code>RES**D</code> 입력 뒤 이름 입력)이 나온다. 모듈 펌웨어에 따라 다를 수 있다.</li>
+      <li><strong>nRF Toolbox의 화면</strong>: 앱이 여러 번 바뀌어 UART 화면의 버튼 이름(Connect, EDIT 등)이 교안과 다를 수 있다. 글자를 보내고 받는 화면만 찾으면 된다.</li>
+      <li><strong>앱 인벤터 블록 이름</strong>: 확장 파일(<code>edu.mit.appinventor.ble-20240822.aix</code>) 기준으로 StartScanning, DeviceList, StopScanning, Connect(index), WriteStrings를 썼다. 한국어 화면에서는 일부가 번역되어 보인다.</li>
+      <li><strong>UUID</strong>: 키트 교안 15쪽 그림에서 읽은 값이다(서비스 6E400001…, 쓰기 특성 6E400002…).</li>
+      <li><strong>실험실의 "5. 판단을 보드로 보내기"</strong>: 웹 시리얼로 글자를 보드에 쓰는 기능을 새로 넣었다. 가상 포트로 보내는 것까지만 시험했고 실제 보드로는 확인하지 못했다.</li>
+    </ol>
+  </Callout>
+
+  <h2 id="before">수업 전 준비</h2>
+  <ul>
+    <li><strong>스마트폰</strong>: 2교시의 nRF Toolbox는 안드로이드와 아이폰 모두 된다. 3교시의 앱 인벤터는 안드로이드만 확실하다. 모둠마다 안드로이드 한 대가 있도록 짝을 짓는다. 학교의 스마트폰 사용 규정을 미리 확인한다.</li>
+    <li><strong>앱 설치</strong>를 전날 안내한다: nRF Toolbox, MIT AI2 Companion. 수업 중 내려받으면 10분이 든다.</li>
+    <li><strong>앱 인벤터 계정</strong>: 구글 계정으로 들어간다. 학교 계정으로 되는지 확인한다.</li>
+    <li><strong>확장 파일</strong>(<code>…ble-20240822.aix</code>)을 학생 PC에 넣어 두거나 공유 폴더에 올린다. 사이트에는 올리지 않았다(남이 만든 파일).</li>
+    <li><strong>보드 이름</strong>: "IOT + 번호 두 자리"로 통일한다. 두 학교 학생이 섞이면 번호가 겹치지 않게 정해 준다.</li>
+    <li>학교 무선망에서 AI 컴패니언 연결(QR)이 막히면, 앱 인벤터의 <strong>빌드 → 안드로이드 앱(.apk)</strong>으로 내려받아 설치하는 방법을 쓴다. 시간이 더 든다.</li>
+  </ul>
+
+  <h2 id="p1">1교시 · 센서 지도</h2>
+  <p><a href={periodUrl(10, 1)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>5분</th><td>생각 열기</td><td>스마트폰의 센서. Ⅳ단원 소개.</td></tr>
+        <tr><th>12분</th><td>일곱 묶음, 분류</td><td>교과서 Ⅳ단원의 차례가 곧 묶음이다. 교과서를 넘겨 보게 한다.</td></tr>
+        <tr><th>6분</th><td>문제에서 출발하기</td><td>"완벽한 센서는 없다"가 요점.</td></tr>
+        <tr><th>17분</th><td>활동: 센서 지도</td><td>[사자 04-01]의 중심 활동. 성취수준 A·B는 "구조화된 도식"을 요구한다. "잇기"가 그 부분이다. 결과물을 사진으로 남긴다.</td></tr>
+        <tr><th>6분</th><td>생성 AI에게 물을 때</td><td>교과서 Ⅳ단원 생각 열기(128쪽)와 이어진다. 시간이 모자라면 읽기만 한다.</td></tr>
+        <tr><th>4분</th><td>확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>교과서는 Ⅳ-01 "물리량을 감지하는 센서 제어"에 여섯 묶음(빛, 힘, 소리, 물체의 유무, 위치와 움직임, 전기와 자기), Ⅳ-02 "환경을 감지하는 센서 제어"에 환경을 둔다. 교수학습 운영 계획은 여섯 묶음(전기와 자기 없음)으로 적혀 있는데, 교과서를 따라 일곱으로 했다.</li>
+    <li>성취기준 문장은 "환경을 감지하는 센서를 유목화"이다. 계획서의 해석(빛, 힘, 소리 등 주변을 감지하는 센서 전체)을 따랐다.</li>
+    <li>교과서 Ⅳ단원 도입의 사례(응급 안전 안심 서비스)는 수행평가 ①의 상황과 겹쳐 쓰지 않았다.</li>
+  </ul>
+
+  <h2 id="p2">2교시 · 선 없이 이야기하기</h2>
+  <p><a href={periodUrl(10, 2)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>7분</th><td>BLE 보드의 구조</td><td>그림으로 Serial과 BTSerial을 가른다.</td></tr>
+        <tr><th>10분</th><td>실습 1: 이름 바꾸기</td><td>시리얼 모니터의 줄 끝 설정이 가장 흔한 실패 원인이다. 안 되는 모둠은 이름을 바꾸지 않고 넘어가되, 목록에서 신호가 가장 센 것을 고르게 한다.</td></tr>
+        <tr><th>15분</th><td>실습 2: 앱으로 LED·부저</td><td>폰의 "설정 → 블루투스"에서 연결하려는 학생이 많다. 앱 안에서 연결한다.</td></tr>
+        <tr><th>12분</th><td>실습 3: 센서 값 보내기</td><td>millis 설명은 짧게. 11일차에 다시 쓴다.</td></tr>
+        <tr><th>6분</th><td>보안 이야기, 확인 문제</td><td>남의 보드에 연결하는 장난이 생긴다. 금지하기 전에 "왜 되는지"를 먼저 묻는다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>핀이 바뀌는 것</h3>
+  <ul>
+    <li><strong>BLE 모듈이 4·5번을 쓴다.</strong> 3일차부터 버튼을 D5·D6에 꽂아 왔으므로, 블루투스를 쓰는 회차와 프로젝트에서는 버튼을 D2나 D7로 옮긴다. 학생용 쪽에 경고를 넣었다.</li>
+    <li>부저는 사이트의 규칙대로 D8(키트 교안은 D6). LED는 13번 내장 LED를 써서 회로를 줄였다.</li>
+    <li>키트 교안의 코드는 같은 글자로 켜고 끄기를 번갈아 한다(토글). 사이트는 켜기(L)와 끄기(l)를 다른 글자로 나눴다. 글자가 한 번 빠져도 상태가 뒤집히지 않고, "약속"을 설명하기 쉽다.</li>
+    <li><code>tone()</code>과 SoftwareSerial을 함께 써도 우노에서는 타이머가 달라 충돌하지 않는다. 다만 SoftwareSerial이 글자를 받는 순간에는 소리가 조금 떨릴 수 있다.</li>
+  </ul>
+
+  <h2 id="p3">3교시 · 내 앱 만들기, 판단의 자리 (AI 융합)</h2>
+  <p><a href={periodUrl(10, 3)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>25분</th><td>실습 1: 앱 인벤터</td><td>UUID를 잘못 적는 일이 가장 많다. 글자 블록에 붙여 넣게 한다(학생용 쪽에서 복사). 블록 그림은 키트 교안 13~15쪽에 있으니 화면에 띄워 준다.</td></tr>
+        <tr><th>8분</th><td>디버깅 기록지</td><td>"일부러 고장 내고 찾기"는 한 번씩만. 기록지 양식은 11일차와 프로젝트에서 계속 쓴다.</td></tr>
+        <tr><th>12분</th><td>활동: 판단은 어디에서</td><td><strong>AI 융합 지점.</strong> 실험실은 크롬이나 엣지에서만 된다. 시리얼 모니터를 닫아야 연결된다.</td></tr>
+        <tr><th>5분</th><td>확인 문제, 정리</td><td>BLE 스위치를 끄고 반납하게 한다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="teacher" title="3교시가 넘치면">
+    <p>앱 인벤터가 처음인 반은 25분으로 모자란다. 그때는 ① 디버깅의 "일부러 고장 내기"를 줄이고 ② "판단은 어디에서"를 교사 시연으로 바꾼다. 앱 인벤터를 아예 다음 회차로 넘기고 3교시를 디버깅과 "판단의 자리"로 채우는 방법도 있다.</p>
+  </Callout>
+  <CodeBlock code={safe} title="도전 1 예시 답" />
+  <ul>
+    <li><strong>AI 계획과 달라진 점</strong>: 처음 계획은 "웹에서 만든 이미지·소리 분류 모델의 결과를 블루투스로 보드에 보내기"였다. 실물 없이 블루투스 웹 연결을 검증할 수 없어서, 같은 구조(밖에서 판단 → 글자 하나로 명령)를 이미 있는 실험실과 USB로 구현했다. 이미지·소리 분류는 프로젝트 기간의 선택 활동으로 남겨 둔다.</li>
+    <li>실험 ⑥에서 LED가 마지막 상태로 남는 것을 꼭 보게 한다. "안전한 기본 상태"는 프로젝트 평가의 위험 요소 대책과 이어진다.</li>
+    <li>도전 3(앱에서 값 받기)은 블록이 많아 수업 시간에는 어렵다. 프로젝트에서 필요한 모둠에게 안내한다.</li>
+  </ul>
+
+  <h2 id="todo">성취기준과 그 밖의 확인</h2>
+  <ul>
+    <li><strong>성취기준 코드</strong>: 1교시 [사자 04-01], 2·3교시 [사자 04-01]·[사자 02-02-02](센서에 맞는 프로토콜). 교수학습 운영 계획의 5월 3주와 같다.</li>
+    <li>코드는 아두이노 우노 기준으로 컴파일만 확인했다(SoftwareSerial 포함).</li>
+  </ul>
+</Base>

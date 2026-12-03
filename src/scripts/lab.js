@@ -53,8 +53,44 @@ if (root) {
       state.history.push(nums);
       if (state.history.length > MAX_HISTORY) state.history.shift();
       if (state.col >= nums.length) state.col = 0;
+      remoteJudge(nums);
     }
     schedule();
+  }
+
+  // 판단을 보드로 보내기: 받은 값으로 여기(PC)에서 판단하고, 결과를 글자 하나('0' 또는 '1')로 보드에 돌려보낸다.
+  const remote = { on: false, how: 'thr', last: -1, at: 0, count: 0 };
+  function judge(nums) {
+    if (remote.how === 'thr') {
+      const v = nums[state.col];
+      return typeof state.thr === 'number' && typeof v === 'number' ? predict(v) : null;
+    }
+    const pts = knnPoints();
+    const qx = nums[state.kx], qy = nums[state.ky];
+    if (!pts.length || typeof qx !== 'number' || typeof qy !== 'number') return null;
+    return knnVote(pts, qx, qy, state.k, span(pts.map((p) => p.x)), span(pts.map((p) => p.y))).label;
+  }
+  async function sendChar(ch) {
+    if (!port || !port.writable || port.writable.locked) return false;
+    const w = port.writable.getWriter();
+    try { await w.write(new TextEncoder().encode(ch)); return true; } catch { return false; } finally { w.releaseLock(); }
+  }
+  function remoteJudge(nums) {
+    const out = $('[data-lab-remotenow]');
+    if (!out || !remote.on) return;
+    const l = judge(nums);
+    if (l === null) {
+      out.textContent = remote.how === 'thr' ? '먼저 "3. 기준값 시험하기"에서 기준값을 정해 주세요.' : '먼저 "4. 값 두 개로 판단하기"에 쓸 기록(값 두 개)을 모아 주세요.';
+      return;
+    }
+    const now = Date.now();
+    const due = l !== remote.last || now - remote.at > 1000; // 바뀌었을 때, 그리고 1초마다 한 번
+    if (due) {
+      remote.last = l; remote.at = now;
+      sendChar(String(l)).then((ok) => { if (ok) { remote.count += 1; } });
+    }
+    out.textContent = `지금 판단: ${state.names[l]} → 보드로 '${l}' ${port ? `보냄 (지금까지 ${remote.count}번)` : '(보드가 연결되지 않아 화면에만 보여요)'}`;
+    out.dataset.label = String(l);
   }
 
   // 보드 연결 (웹 시리얼)
@@ -536,6 +572,15 @@ ${pts.length > 40 ? '<p class="lab-hint">보드의 기억 공간이 작아서 �
   });
   root.querySelectorAll('[data-lab-sample]').forEach((b) => b.addEventListener('click', () => { loadSample(); syncQ(); }));
   syncQ();
+
+  const remoteOn = $('[data-lab-remoteon]');
+  if (remoteOn) {
+    remoteOn.addEventListener('change', () => {
+      remote.on = remoteOn.checked; remote.last = -1;
+      if (!remote.on) $('[data-lab-remotenow]').textContent = '꺼져 있어요.';
+    });
+    $('[data-lab-remotehow]').addEventListener('change', (e) => { remote.how = e.target.value; remote.last = -1; });
+  }
 
   window.addEventListener('pagehide', () => { disconnect(); });
   syncButtons();

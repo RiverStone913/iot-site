@@ -1,0 +1,36 @@
+---
+// 오렌지 BLE 보드: PC와는 USB(Serial), BLE 모듈과는 D4·D5(BTSerial), 스마트폰과는 전파
+---
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="ble-t ble-d" font-family="inherit">
+  <title id="ble-t">오렌지 BLE 보드의 두 가지 시리얼 통신</title>
+  <desc id="ble-d">왼쪽의 PC는 USB 케이블로 보드와 연결되고 코드에서는 Serial이라고 부른다. 보드 안의 BLE 모듈은 4번, 5번 핀으로 보드와 연결되고 코드에서는 BTSerial이라고 부른다. BLE 모듈은 전파로 오른쪽의 스마트폰과 이야기한다. 보드의 코드가 두 통신 사이에서 글자를 받아 일을 한다.</desc>
+  <g font-size="13" fill="#1b2a31">
+    <rect x="14" y="70" width="110" height="80" rx="10" fill="#f6f8f9" stroke="#c9d3d8" stroke-width="1.5" />
+    <text x="69" y="106" text-anchor="middle" font-weight="700">PC</text>
+    <text x="69" y="126" text-anchor="middle" font-size="12" fill="#56676f">시리얼 모니터</text>
+
+    <rect x="212" y="30" width="250" height="170" rx="12" fill="#fff4e6" stroke="#b85c00" stroke-width="2" />
+    <text x="337" y="54" text-anchor="middle" font-weight="700" fill="#b85c00">오렌지 BLE 보드</text>
+    <rect x="228" y="76" width="96" height="68" rx="8" fill="#fff" stroke="#b85c00" stroke-width="1.5" />
+    <text x="276" y="106" text-anchor="middle" font-weight="700">내 코드</text>
+    <text x="276" y="126" text-anchor="middle" font-size="12" fill="#56676f">글자를 받아 일함</text>
+    <rect x="362" y="76" width="86" height="68" rx="8" fill="#0b3c49" />
+    <text x="405" y="106" text-anchor="middle" font-weight="700" fill="#fff">BLE 모듈</text>
+    <text x="405" y="126" text-anchor="middle" font-size="12" fill="#cfe3e8">스위치 ON</text>
+    <path d="M324 110 H362" stroke="#0b3c49" stroke-width="3" />
+    <text x="343" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#0b3c49">D4 · D5</text>
+    <text x="343" y="184" text-anchor="middle" font-size="12" fill="#56676f" font-family="Consolas, monospace">BTSerial</text>
+
+    <path d="M124 110 H228" stroke="#b85c00" stroke-width="3" />
+    <text x="170" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#b85c00">USB</text>
+    <text x="170" y="130" text-anchor="middle" font-size="12" fill="#56676f" font-family="Consolas, monospace">Serial</text>
+
+    <g fill="none" stroke="#1e7d4f" stroke-width="2.5" stroke-linecap="round">
+      <path d="M476 96 q10 14 0 28" /><path d="M490 86 q18 24 0 48" /><path d="M504 76 q26 34 0 68" />
+    </g>
+    <text x="505" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#1e7d4f">블루투스(BLE)</text>
+    <rect x="548" y="52" width="72" height="118" rx="12" fill="#f6f8f9" stroke="#c9d3d8" stroke-width="1.5" />
+    <text x="584" y="106" text-anchor="middle" font-weight="700">스마트폰</text>
+    <text x="584" y="126" text-anchor="middle" font-size="12" fill="#56676f">앱</text>
+  </g>
+</svg>

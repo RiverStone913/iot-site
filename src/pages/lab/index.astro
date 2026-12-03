@@ -118,7 +118,22 @@ const sketch2 = `  Serial.print(analogRead(A0));   // 값 두 개를 쉼표로 �
       </div>
     </div>
 
-    <h2 id="table">5. 기록 표</h2>
+    <h2 id="remote">5. 판단을 보드로 보내기</h2>
+    <div class="lab-panel">
+      <p>보드는 값을 보내기만 하고, <strong>판단은 이 PC가</strong> 한 뒤 결과를 글자 하나로 돌려보내요. 첫째 라벨이면 <code>0</code>, 둘째 라벨이면 <code>1</code>이에요. 보드에는 "글자를 받으면 켜고 끄는" 코드만 있으면 돼요(10일차 3교시).</p>
+      <div class="mon-form lab-bar">
+        <label>판단 방법
+          <select data-lab-remotehow>
+            <option value="thr">3번의 기준값</option>
+            <option value="knn">4번의 가장 가까운 이웃</option>
+          </select>
+        </label>
+        <label class="mon-check"><input type="checkbox" data-lab-remoteon /> 판단을 보드로 보내기</label>
+      </div>
+      <p class="mon-state" data-lab-remotenow role="status">꺼져 있어요.</p>
+    </div>
+
+    <h2 id="table">6. 기록 표</h2>
     <div class="btn-row lab-tools">
       <button type="button" class="btn btn--ghost" data-lab-csv>CSV로 내려받기</button>
       <button type="button" class="btn btn--ghost" data-lab-clear>모두 지우기</button>

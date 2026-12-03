@@ -1,0 +1,261 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { dayUrl, periodUrl, u } from '../../../lib/url.js';
+
+const appSketch = `#include <SoftwareSerial.h>
+
+SoftwareSerial BTSerial(4, 5);
+const int LED = 13;
+const int BUZZER = 8;
+
+void setup() {
+  Serial.begin(9600);
+  BTSerial.begin(9600);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (BTSerial.available()) {
+    char data = BTSerial.read();
+    Serial.println(data);
+
+    if (data == '1') {             // 내 앱의 "켜기" 버튼
+      digitalWrite(LED, HIGH);
+    } else if (data == '0') {      // 내 앱의 "끄기" 버튼
+      digitalWrite(LED, LOW);
+    } else if (data == 'P') {      // 내 앱의 "소리" 버튼
+      tone(BUZZER, 880, 200);
+    }
+  }
+}`;
+
+const remote = `const int CDS = A0;
+const int LED = 13;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  Serial.println(analogRead(CDS));   // 값만 보낸다. 판단은 하지 않는다
+
+  if (Serial.available()) {          // PC가 판단해서 돌려보낸 글자
+    char data = Serial.read();
+    if (data == '1') digitalWrite(LED, HIGH);
+    if (data == '0') digitalWrite(LED, LOW);
+  }
+  delay(200);
+}`;
+
+const whereItems = [
+  { text: '연결이 끊겨도 계속 판단할 수 있다', answer: 0 },
+  { text: '기록 수천 개와 복잡한 방법을 쓸 수 있다', answer: 1 },
+  { text: '판단 방법을 바꿀 때 보드에 다시 업로드하지 않아도 된다', answer: 1 },
+  { text: '센서 값이 기기 밖으로 나가지 않는다', answer: 0 },
+  { text: '값을 보내고 답을 받는 시간만큼 늦어진다', answer: 1 },
+  { text: '보드의 작은 기억 공간에 들어가는 만큼만 배울 수 있다', answer: 0 },
+];
+---
+<Lesson
+  day={10}
+  period={3}
+  standards={['사자 04-01', '사자 02-02-02']}
+  goals={[
+    '앱 인벤터로 블루투스 제어 앱을 만들어 LED와 부저를 제어할 수 있다.',
+    '안 되는 까닭을 단계별로 좁혀 찾고 디버깅 기록지에 적을 수 있다.',
+    '판단을 보드에서 할 때와 밖(PC, 스마트폰)에서 할 때의 장단점을 비교할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 남의 앱, 내 앱</h2>
+  <p>2교시의 앱은 글자를 보내는 시험용 앱이었어요. 쓰는 사람이 'L'이 무슨 뜻인지 알아야 했어요. 실제 제품의 앱에는 "전등 켜기" 버튼이 있고, 그 버튼이 속에서 약속된 글자를 보내요. 이번 시간에는 그런 앱을 직접 만들어요.</p>
+
+  <h2 id="inventor">실습 1: 앱 인벤터로 제어 앱 만들기</h2>
+  <p><span class="term">앱 인벤터</span>는 블록을 끼워 안드로이드 앱을 만드는 도구예요. 웹 브라우저에서 만들고, 스마트폰의 <strong>MIT AI2 Companion</strong> 앱으로 바로 실행해 볼 수 있어요. 안드로이드 스마트폰이 없으면 짝과 함께 해요.</p>
+  <Activity title="준비" time="약 5분" kind="실습">
+    <ol class="steps">
+      <li>PC에서 앱 인벤터(<code>ai2.appinventor.mit.edu</code>)에 들어가 새 프로젝트를 만들어요. 화면 오른쪽 위에서 언어를 한국어로 바꿀 수 있어요.</li>
+      <li>왼쪽 팔레트 맨 아래 <strong>확장기능(Extension) → 확장기능 가져오기</strong>에서 선생님이 나눠 준 블루투스 확장 파일(<code>…ble….aix</code>)을 골라요. 팔레트에 <strong>BluetoothLE</strong>가 생겨요.</li>
+    </ol>
+  </Activity>
+  <Activity title="화면 만들기 (디자이너)" time="약 7분" kind="실습">
+    <p>아래 부품을 화면에 끌어다 놓고 이름과 글자를 바꿔요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>부품</th><th>이름</th><th>보이는 글자</th><th>하는 일</th></tr></thead>
+        <tbody>
+          <tr><th>버튼</th><td>찾기버튼</td><td>보드 찾기</td><td>주변의 블루투스 기기를 찾는다</td></tr>
+          <tr><th>목록뷰</th><td>기기목록</td><td></td><td>찾은 기기를 보여 주고, 고르면 연결한다</td></tr>
+          <tr><th>레이블</th><td>상태</td><td>연결 안 됨</td><td>지금 상태를 알려 준다</td></tr>
+          <tr><th>버튼</th><td>켜기버튼</td><td>켜기</td><td>'1'을 보낸다</td></tr>
+          <tr><th>버튼</th><td>끄기버튼</td><td>끄기</td><td>'0'을 보낸다</td></tr>
+          <tr><th>버튼</th><td>소리버튼</td><td>소리</td><td>'P'를 보낸다</td></tr>
+          <tr><th>BluetoothLE</th><td>BluetoothLE1</td><td>(보이지 않음)</td><td>블루투스 통신을 맡는다</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Activity title="동작 만들기 (블록)" time="약 13분" kind="실습">
+    <p>먼저 전역 변수 두 개를 만들고 값을 <strong>그대로</strong> 적어요. 우리 보드의 BLE 모듈과 이야기할 때 쓰는 정해진 번호예요. 한 글자라도 틀리면 보내지지 않아요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>전역 변수 이름</th><th>값 (글자 블록)</th></tr></thead>
+        <tbody>
+          <tr><th>SERVICE_UUID</th><td><code>6E400001-B5A3-F393-E0A9-E50E24DCCA9E</code></td></tr>
+          <tr><th>CHARACTERISTIC_UUID</th><td><code>6E400002-B5A3-F393-E0A9-E50E24DCCA9E</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>그다음 "언제 ~ 하면" 블록 여섯 개를 만들어요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>언제</th><th>할 일</th></tr></thead>
+        <tbody>
+          <tr><th>찾기버튼을 클릭했을 때</th><td>BluetoothLE1의 <strong>StartScanning</strong> 호출</td></tr>
+          <tr><th>BluetoothLE1이 기기를 찾았을 때 (DeviceFound)</th><td>기기목록의 <strong>요소 문자열</strong>을 BluetoothLE1의 <strong>DeviceList</strong>로 지정</td></tr>
+          <tr><th>기기목록에서 고른 뒤 (선택 후)</th><td>BluetoothLE1의 <strong>StopScanning</strong> 호출 → <strong>Connect</strong> 호출 (index에 기기목록의 <strong>선택된 항목 번호</strong>)</td></tr>
+          <tr><th>BluetoothLE1이 연결됐을 때 (Connected)</th><td>상태의 텍스트를 "연결됨"으로 지정</td></tr>
+          <tr><th>BluetoothLE1의 연결이 끊겼을 때 (Disconnected)</th><td>상태의 텍스트를 "연결 안 됨"으로 지정</td></tr>
+          <tr><th>켜기버튼을 클릭했을 때</th><td>BluetoothLE1의 <strong>WriteStrings</strong> 호출: serviceUuid에 SERVICE_UUID, characteristicUuid에 CHARACTERISTIC_UUID, utf16은 <strong>거짓</strong>, values에 글자 <code>1</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>끄기버튼과 소리버튼은 켜기버튼의 블록을 복사해 values만 <code>0</code>, <code>P</code>로 바꿔요.</p>
+    <ol class="steps">
+      <li>보드에 아래 코드를 업로드해요. 2교시의 코드에서 약속한 글자만 바꾼 것이에요.</li>
+      <li>앱 인벤터의 <strong>연결 → AI 컴패니언</strong>을 누르고, 스마트폰의 MIT AI2 Companion 앱으로 QR 코드를 찍어요.</li>
+      <li>스마트폰이 블루투스와 위치 권한을 물으면 허용해요. 주변 기기를 찾는 데 필요해요.</li>
+      <li>"보드 찾기" → 목록에서 내 보드 이름 → "연결됨"이 뜨면 켜기, 끄기, 소리를 눌러 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={appSketch} title="내 앱의 글자를 받는 보드 코드" result="켜기를 누르면 LED가 켜지고, 끄기를 누르면 꺼지고, 소리를 누르면 부저가 울려요." />
+  <Callout title="앱과 보드의 약속을 표로">
+    <p>앱을 만드는 사람과 보드 코드를 짜는 사람이 다르면 이 표가 둘 사이의 계약이 돼요. 프로젝트 때에는 표를 먼저 정하고 나눠서 만들어요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>앱의 버튼</th><th>보내는 글자</th><th>보드가 하는 일</th></tr></thead>
+        <tbody>
+          <tr><th>켜기</th><td><code>1</code></td><td>LED 켜기</td></tr>
+          <tr><th>끄기</th><td><code>0</code></td><td>LED 끄기</td></tr>
+          <tr><th>소리</th><td><code>P</code></td><td>부저 0.2초</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Callout>
+
+  <h2 id="debug">디버깅 기록지</h2>
+  <p>블루투스는 거치는 단계가 많아서 한 번에 되는 일이 드물어요. 안 될 때 이것저것 한꺼번에 바꾸면 무엇이 문제였는지 끝내 모르게 돼요. <strong>한 번에 하나만 확인하고, 적어 가며</strong> 좁혀요. 9일차의 "하나만 바꾸기"와 같은 생각이에요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>단계</th><th>확인하는 방법</th><th>여기서 막혔다면</th></tr></thead>
+      <tbody>
+        <tr><th>① 모듈이 켜져 있나</th><td>앱의 목록에 내 보드 이름이 뜨는가</td><td>BLE 스위치, 스마트폰의 블루투스와 위치 권한</td></tr>
+        <tr><th>② 연결이 되나</th><td>앱에 "연결됨"이 뜨는가</td><td>다른 스마트폰이 이미 연결해 있지 않은가, 이름을 잘못 고르지 않았나</td></tr>
+        <tr><th>③ 글자가 보드까지 오나</th><td>PC의 시리얼 모니터에 글자가 찍히는가</td><td>앱의 UUID 두 줄, 4·5번 핀에 다른 부품, <code>BTSerial.begin(9600)</code></td></tr>
+        <tr><th>④ 코드가 알아듣나</th><td>찍힌 글자가 조건문의 글자와 같은가</td><td>대문자와 소문자, 숫자 1과 글자 '1', 약속 표</td></tr>
+        <tr><th>⑤ 출력이 움직이나</th><td>그 핀만 켜는 짧은 코드로 시험</td><td>핀 번호, 부품의 방향, 선</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Activity title="일부러 고장 내고 찾기" time="약 6분" kind="짝과 함께">
+    <p>짝이 눈을 감은 동안 아래 가운데 하나를 몰래 해요. 짝은 위 표의 ①부터 차례로 확인해 원인을 찾고, 기록지에 적어요. 역할을 바꿔 한 번 더 해요.</p>
+    <ul>
+      <li>BLE 스위치를 끈다</li>
+      <li>코드의 <code>'1'</code>을 <code>'I'</code>(대문자 아이)로 바꿔 올린다</li>
+      <li>부저의 선 하나를 뺀다</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>증상</th><th>가설 (어디가 문제일까)</th><th>확인한 방법</th><th>결과</th><th>고친 것</th></tr></thead>
+        <tbody>
+          <tr><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Memo id="d10p3-debug" label="내 디버깅 기록 (증상 / 가설 / 확인한 방법 / 결과 / 고친 것)" rows={4} placeholder="예: 켜기를 눌러도 LED가 안 켜짐 / 글자가 안 오는 것 같다 / 시리얼 모니터 확인 / I가 찍힘 / 조건문의 글자를 1로 고침" />
+  <Quiz q="앱에는 '연결됨'이 뜨는데 시리얼 모니터에 아무 글자도 찍히지 않아요. 가장 먼저 볼 곳은?" options={['LED의 방향', '부저의 선', '앱의 UUID 두 줄과 보드의 4·5번 핀', '조건문의 대소문자']} answer={2}>
+    연결(②)은 됐고 글자가 오지 않으니(③) 그 사이를 봐요. LED, 부저, 조건문은 글자가 온 뒤의 일이에요.
+  </Quiz>
+
+  <h2 id="where">활동: 판단은 어디에서 할까?</h2>
+  <p>오늘 앱은 <strong>사람이</strong> 버튼을 눌러 명령했어요. 버튼 대신 <strong>판단하는 프로그램</strong>이 명령을 보내면 어떨까요? 7일차에는 "가장 가까운 이웃"을 보드 안에 넣었어요. 이번에는 보드가 값만 보내고, 판단은 PC가 한 뒤 결과를 글자 하나로 돌려보내게 해요. 통로는 블루투스 대신 USB를 쓰지만 구조는 같아요.</p>
+  <ol class="flow">
+    <li><b>보드</b>센서 값을 보낸다</li>
+    <li class="is-on"><b>PC</b>기록과 견주어 판단한다</li>
+    <li><b>보드</b>'0'이나 '1'을 받아 LED를 켠다</li>
+  </ol>
+  <Activity title="실험실이 판단하고 보드가 움직이기" time="약 10분" kind="실험">
+    <ol class="steps">
+      <li>BLE 스위치는 그대로 두고, 아래 코드를 업로드해요. 조도 센서 회로(A0)는 2교시 그대로예요.</li>
+      <li>시리얼 모니터를 닫고 <a href={u('lab/')}>센서 데이터 실험실</a>에서 "보드 연결하기"를 눌러요.</li>
+      <li>"2. 라벨 붙여 모으기"에서 밝을 때와 가렸을 때를 10개씩 기록하고, "3. 기준값 시험하기"에서 가장 좋은 기준값을 찾아요.</li>
+      <li>"5. 판단을 보드로 보내기"를 켜요. 센서를 가리면 보드의 LED가 켜지나요?</li>
+      <li>보드의 코드는 그대로 두고, 실험실에서 <strong>기준값만 바꿔</strong> 봐요. 업로드 없이 판단이 바뀌나요?</li>
+      <li>"판단을 보드로 보내기"를 끄거나 "연결 끊기"를 눌러요. LED는 어떻게 되나요? 그 상태에서 센서를 가렸다 뗐다 해 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={remote} title="값만 보내고, 받은 글자대로 움직이는 보드" result="보드는 기준값을 모르고, PC가 보낸 '0'과 '1'대로만 LED를 켜고 꺼요." />
+  <Memo id="d10p3-where" label="⑤ 기준값을 바꿨을 때 / ⑥ 연결을 끊었을 때 일어난 일" rows={3} />
+  <Classify q="어느 쪽의 특징일까요?" bins={['보드 안에서 판단 (7일차)', '밖에서 판단해 명령 (오늘)']} items={whereItems}>
+    안에서 판단하면 끊겨도 움직이고 값이 밖으로 나가지 않아요. 밖에서 판단하면 큰 데이터와 복잡한 방법을 쓸 수 있고 고치기 쉽지만, 늦어지고 연결에 기대요.
+  </Classify>
+  <Callout title="인공지능과 사물 인터넷이 만나는 방식">
+    <p>스마트 스피커는 "부르는 말"은 기기 안에서 알아듣고, 그 뒤의 긴 말은 인터넷 너머의 큰 컴퓨터로 보내 알아들어요. 자동차의 긴급 제동은 연결이 끊겨도 움직여야 하므로 차 안에서 판단해요. 무엇을 안에서 하고 무엇을 밖에서 할지는 <strong>늦어도 되는가, 끊겨도 되는가, 값이 밖으로 나가도 되는가</strong>로 정해요. 3일차의 "판단의 자리"가 여기까지 이어져요.</p>
+  </Callout>
+  <Callout type="think" title="연결이 끊기면?">
+    <p>실험 ⑥에서 LED는 마지막 명령 그대로 멈춰 있었을 거예요. 난방기였다면 켜진 채로 남는 셈이에요. 밖에서 명령을 받는 기기에는 "한동안 명령이 없으면 안전한 상태로 돌아간다"는 규칙이 필요해요.</p>
+  </Callout>
+  <h3>도전</h3>
+  <ol>
+    <li>위 코드에 2교시의 <code>millis()</code>를 써서, 3초 동안 글자가 오지 않으면 LED를 끄게 해 보세요.</li>
+    <li>실험실의 판단 방법을 "4번의 가장 가까운 이웃"으로 바꿔 보세요. 보드의 코드를 고쳐야 하나요?</li>
+    <li>내 앱에 레이블을 하나 더하고, 2교시 실습 3처럼 보드가 보내는 조도 값을 앱에서 받아 보여 주는 방법을 찾아보세요(BluetoothLE의 RegisterForStrings와 StringsReceived).</li>
+  </ol>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="앱의 '켜기' 버튼이 '1'을 보내는데 보드 코드는 data == 'L'을 기다려요. 어떻게 될까요?" options={['LED가 켜진다', '아무 일도 일어나지 않는다', '보드가 꺼진다', '블루투스 연결이 끊긴다']} answer={1}>
+    앱과 보드가 약속한 글자가 달라요. 연결과 전송은 정상이라 오류도 나지 않아서 찾기 어려운 문제예요. 약속 표를 먼저 정하는 까닭이에요.
+  </Quiz>
+  <Quiz n="2" q="디버깅할 때 '한 번에 하나만 바꾸고 확인하기'를 지켜야 하는 까닭은?" options={['빨리 끝내려고', '무엇이 원인이었는지 알 수 있게 하려고', '코드를 짧게 하려고', '전기를 아끼려고']} answer={1}>
+    여러 곳을 한꺼번에 바꾸면 고쳐져도 무엇 때문인지 모르고, 새 문제가 생겨도 어디서 생겼는지 몰라요.
+  </Quiz>
+  <Quiz n="3" q="연결이 끊겨도 반드시 동작해야 하는 기능(예: 과열되면 전원 끊기)의 판단은 어디에 두어야 할까요?" options={['스마트폰 앱', '인터넷 너머의 서버', '기기(보드) 안', '어디든 상관없다']} answer={2}>
+    밖에서 판단하면 연결이 끊겼을 때 멈춰요. 안전과 이어진 판단은 기기 안에 둬요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>센서 지도: 빛, 힘, 소리, 물체의 유무, 위치와 움직임, 전기와 자기, 환경</li>
+        <li>오렌지 BLE 보드: 4·5번 핀, SoftwareSerial, AT 명령</li>
+        <li>글자를 받아 제어하기, 센서 값을 스마트폰으로 보내기, millis</li>
+        <li>앱 인벤터로 제어 앱 만들기, 앱과 보드의 약속 표</li>
+        <li>디버깅 기록지: 단계별로 하나씩 좁히기</li>
+        <li>판단을 안에서 할 때와 밖에서 할 때</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>11일차 예고</h3>
+      <ul>
+        <li>센서 값에 따라 액추에이터를 자동으로 움직이기</li>
+        <li>미션 카드로 시스템 만들기</li>
+        <li>수행평가 ③ 준비</li>
+      </ul>
+      <p><a href={dayUrl(11)} style="color:#fff">11일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>앱에서 연결 끊기 → <strong>BLE 스위치 OFF</strong> → USB 분리 → 부품 수 확인(부저, 조도 센서, 10kΩ 저항, 점퍼선) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

@@ -1,0 +1,193 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import BleFig from '../../../components/figures/BleFig.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const bridge = `#include <SoftwareSerial.h>        // 다른 핀으로 시리얼 통신을 하나 더 만드는 라이브러리
+
+SoftwareSerial BTSerial(4, 5);     // BLE 모듈은 4번, 5번 핀에 붙어 있어요
+
+void setup() {
+  Serial.begin(9600);              // PC와의 통신
+  BTSerial.begin(9600);            // BLE 모듈과의 통신
+}
+
+void loop() {
+  if (BTSerial.available()) {      // 스마트폰에서 온 글자가 있으면
+    Serial.write(BTSerial.read()); // PC 화면에 보여 주기
+  }
+  if (Serial.available()) {        // PC에서 친 글자가 있으면
+    BTSerial.write(Serial.read()); // BLE 모듈로 보내기
+  }
+}`;
+
+const control = `#include <SoftwareSerial.h>
+
+SoftwareSerial BTSerial(4, 5);
+const int LED = 13;                // 보드에 붙어 있는 LED
+const int BUZZER = 8;
+
+void setup() {
+  Serial.begin(9600);
+  BTSerial.begin(9600);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (BTSerial.available()) {
+    char data = BTSerial.read();   // 글자 하나 읽기
+    Serial.println(data);          // 무엇이 왔는지 PC에서 확인
+
+    if (data == 'L') {             // L: LED 켜기
+      digitalWrite(LED, HIGH);
+    } else if (data == 'l') {      // l: LED 끄기
+      digitalWrite(LED, LOW);
+    } else if (data == 'P') {      // P: 부저 0.2초
+      tone(BUZZER, 880, 200);
+    }
+  }
+}`;
+
+const report = `#include <SoftwareSerial.h>
+
+SoftwareSerial BTSerial(4, 5);
+const int CDS = A0;
+const int LED = 13;
+unsigned long lastSend = 0;        // 마지막으로 보낸 시각
+
+void setup() {
+  Serial.begin(9600);
+  BTSerial.begin(9600);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  // 1) 스마트폰에서 온 명령 처리
+  if (BTSerial.available()) {
+    char data = BTSerial.read();
+    if (data == 'L') digitalWrite(LED, HIGH);
+    if (data == 'l') digitalWrite(LED, LOW);
+  }
+
+  // 2) 1초마다 센서 값을 스마트폰으로 보내기
+  if (millis() - lastSend >= 1000) {
+    lastSend = millis();
+    int value = analogRead(CDS);
+    BTSerial.print("light=");
+    BTSerial.println(value);
+    Serial.println(value);         // PC에서도 확인
+  }
+}`;
+---
+<Lesson
+  day={10}
+  period={2}
+  standards={['사자 04-01', '사자 02-02-02']}
+  goals={[
+    '오렌지 BLE 보드에서 블루투스 모듈이 연결된 방식을 설명할 수 있다.',
+    '스마트폰 앱에서 보낸 글자로 LED와 부저를 제어할 수 있다.',
+    '센서 값을 블루투스로 스마트폰에 보내 확인할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 선을 뽑아도 될까?</h2>
+  <p>지금까지 보드는 USB 선으로 PC와만 이야기했어요. 4일차에 통신 방식을 비교하면서 <strong>BLE</strong>(저전력 블루투스)를 배웠어요. 가까운 거리에서, 전기를 적게 쓰며, 스마트폰과 바로 이어지는 방식이었어요. 우리 보드에는 처음부터 BLE 모듈이 붙어 있어요. 오늘 그 스위치를 켜요.</p>
+
+  <h2 id="board">오렌지 BLE 보드</h2>
+  <figure>
+    <BleFig />
+    <figcaption>보드는 시리얼 통신을 두 개 써요. PC와는 Serial, BLE 모듈과는 BTSerial이에요.</figcaption>
+  </figure>
+  <ul>
+    <li>보드 위의 <strong>BLE 스위치</strong>를 ON으로 밀면 BLE 모듈이 켜져요.</li>
+    <li>BLE 모듈은 보드 안에서 <strong>4번, 5번 핀</strong>에 이어져 있어요. 4일차에 배운 UART 통신이에요.</li>
+    <li>0번, 1번 핀의 시리얼(<code>Serial</code>)은 PC가 쓰고 있어서, <code>SoftwareSerial</code> 라이브러리로 4번, 5번에 시리얼을 하나 더 만들어요. 이름은 <code>BTSerial</code>로 지어요.</li>
+    <li>스마트폰 쪽에서 보면 BLE는 "무선으로 바뀐 UART"예요. 글자를 보내면 보드가 <code>BTSerial.read()</code>로 받아요.</li>
+  </ul>
+  <Callout type="warn" title="오늘부터 4번, 5번 핀은 비워 둬요">
+    <p>BLE 스위치가 켜져 있는 동안 4번, 5번 핀은 BLE 모듈이 써요. 3일차에는 버튼을 5번에 꽂았지만, <strong>블루투스를 쓸 때에는 버튼을 2번이나 7번으로 옮겨요.</strong> 4번, 5번에 다른 부품이 꽂혀 있으면 블루투스가 끊기거나 엉뚱한 글자가 들어와요.</p>
+  </Callout>
+  <Quiz q="코드에 Serial과 BTSerial이 함께 나와요. 둘의 차이로 알맞은 것은?" options={['Serial은 PC와, BTSerial은 BLE 모듈(스마트폰)과 주고받는다', 'Serial은 빠르고 BTSerial은 느린 것만 다르다', '둘은 이름만 다르고 완전히 같다', 'Serial은 입력만, BTSerial은 출력만 한다']} answer={0}>
+    Serial은 USB로 PC와, BTSerial은 4·5번 핀으로 BLE 모듈과 이야기해요. 둘을 바꿔 쓰면 글자가 엉뚱한 곳으로 가요.
+  </Quiz>
+
+  <h2 id="name">실습 1: 내 보드에 이름 붙이기</h2>
+  <p>교실에 보드가 스무 대쯤 있어요. 모두 같은 이름이면 어느 것이 내 보드인지 알 수 없어요. 먼저 이름을 바꿔요.</p>
+  <Activity title="이름 바꾸기" time="약 10분" kind="실습">
+    <ol class="steps">
+      <li>4번, 5번 핀에 아무것도 꽂혀 있지 않은지 확인하고, 보드의 <strong>BLE 스위치를 ON</strong>으로 밀어요.</li>
+      <li>아래 "다리 놓기" 코드를 업로드해요. PC에서 친 글자를 BLE 모듈로, BLE 모듈이 한 말을 PC로 옮겨 주는 코드예요.</li>
+      <li>시리얼 모니터를 열고 속도를 <strong>9600</strong>, 줄 끝 설정을 <strong>"line ending 없음"</strong>으로 맞춰요.</li>
+      <li><code>AT+NAME</code> 뒤에 새 이름을 붙여 보내요. 이름은 <strong>IOT + 내 번호 두 자리</strong>로 해요. 예: <code>AT+NAMEIOT07</code></li>
+      <li><code>AT+RESET</code>을 보내 모듈을 다시 시작해요.</li>
+      <li><code>AT?NAME</code>을 보내 이름이 바뀌었는지 확인해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={bridge} title="다리 놓기: PC ↔ BLE 모듈" result="시리얼 모니터에서 친 글자가 BLE 모듈로 가고, 모듈의 대답이 시리얼 모니터에 나와요." />
+  <Memo id="d10p2-name" label="내 보드의 블루투스 이름" rows={1} placeholder="예: IOT07" />
+  <Callout title="AT 명령">
+    <p><code>AT</code>로 시작하는 글은 "데이터가 아니라 모듈 너에게 하는 말"이라는 약속이에요. 이름 바꾸기처럼 모듈의 설정을 바꿀 때 써요. 스마트폰과 <strong>연결되어 있지 않을 때에만</strong> 통해요. 대답이 없으면 스위치, 속도(9600), 줄 끝 설정을 다시 봐요.</p>
+  </Callout>
+
+  <h2 id="app">실습 2: 스마트폰으로 LED와 부저 켜기</h2>
+  <Activity title="앱 준비하기" time="약 5분" kind="실습">
+    <ol class="steps">
+      <li>스마트폰의 앱 장터(Play 스토어, 앱 스토어)에서 <strong>nRF Toolbox</strong>를 찾아 설치해요. 블루투스 칩을 만드는 회사의 시험용 앱이에요. 스마트폰이 없거나 설치가 어려우면 짝과 함께 해요.</li>
+      <li>스마트폰의 블루투스를 켜고 앱을 열어 <strong>UART</strong>를 골라요.</li>
+      <li><strong>Connect</strong>를 누르고 목록에서 <strong>내 보드의 이름</strong>을 골라요. 스마트폰의 "설정 → 블루투스"에서 연결하는 것이 아니라 앱 안에서 연결해요.</li>
+    </ol>
+  </Activity>
+  <Activity title="글자로 제어하기" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: 피에조 부저, 점퍼선. 부저의 +를 D8, −를 GND에 연결해요(2일차와 같아요). LED는 보드에 붙어 있는 13번 LED를 써요.</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 부저를 연결한 뒤 아래 코드를 업로드해요.</li>
+      <li>앱에서 글자 <code>L</code>을 보내요. 보드의 LED가 켜지나요? <code>l</code>(소문자)을 보내면 꺼져요. <code>P</code>를 보내면 부저가 울려요.</li>
+      <li>앱의 <strong>EDIT</strong>로 버튼에 글자를 넣어 두면 누를 때마다 그 글자가 가요. 버튼 세 개를 L, l, P로 만들어요.</li>
+      <li>PC의 시리얼 모니터를 열어 두면 어떤 글자가 왔는지 볼 수 있어요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={control} title="글자를 받아 LED와 부저 제어하기" result="L을 보내면 LED가 켜지고, l을 보내면 꺼지고, P를 보내면 부저가 짧게 울려요." />
+  <Order q="앱의 버튼을 눌러 LED가 켜지기까지의 순서로 놓아 보세요." items={['앱의 버튼을 누른다', "스마트폰이 글자 'L'을 전파로 보낸다", 'BLE 모듈이 받아 4·5번 핀으로 보드에 넘긴다', "코드가 BTSerial.read()로 'L'을 읽는다", "if (data == 'L') 조건이 참이 된다", 'digitalWrite로 LED를 켠다']}>
+    스마트폰 → 전파 → BLE 모듈 → 4·5번 핀 → 내 코드 → LED예요. 안 될 때에는 이 길의 어디에서 끊겼는지를 찾아요(3교시의 디버깅).
+  </Order>
+  <Callout type="think" title="글자 하나가 약속이에요">
+    <p>'L'이 "LED를 켜라"라는 뜻인 것은 앱과 보드가 <strong>그렇게 약속했기 때문</strong>이에요. 4일차에 배운 프로토콜을 내가 직접 만든 셈이에요. 앱이 'L'을 보내는데 코드는 '1'을 기다리면 아무 일도 일어나지 않아요. 대문자와 소문자도 다른 글자예요.</p>
+  </Callout>
+
+  <h2 id="send">실습 3: 센서 값을 스마트폰으로 보내기</h2>
+  <p>이번에는 반대 방향이에요. 보드가 잰 값을 스마트폰이 받아요.</p>
+  <Activity title="조도 값 보내기" time="약 10분" kind="실습">
+    <p><strong>준비물 추가</strong>: 조도 센서, 10kΩ 저항. 5일차와 같은 회로예요(5V → 10kΩ → A0와 만나는 곳 → 조도 센서 → GND).</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 조도 센서 회로를 더해요.</li>
+      <li>아래 코드를 업로드하고 앱에서 다시 연결해요.</li>
+      <li>앱 화면에 <code>light=523</code> 같은 줄이 1초마다 올라오는지 봐요. 센서를 가리면 값이 변하나요?</li>
+      <li>값을 받으면서 <code>L</code>, <code>l</code>도 보내 봐요. 양쪽 방향이 함께 돼요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={report} title="명령도 받고, 센서 값도 보내기" result="스마트폰에 1초마다 조도 값이 올라오고, L과 l로 LED도 제어할 수 있어요." />
+  <Callout title="delay 대신 millis">
+    <p><code>delay(1000)</code>으로 1초를 쉬면 그동안 보드는 스마트폰의 명령을 듣지 못해요. 그래서 <code>millis()</code>로 "마지막으로 보낸 뒤 1초가 지났나?"만 확인하고 바로 넘어가요. 보드가 켜진 뒤 지난 시간을 1000분의 1초 단위로 알려 주는 함수예요. 두 가지 일을 함께 할 때 꼭 필요한 방법이에요.</p>
+  </Callout>
+  <Callout type="warn" title="이름만 알면 누구나 연결할 수 있어요">
+    <p>지금 내 보드에는 암호가 없어요. 옆 모둠이 내 보드의 이름을 골라 연결하면 내 LED를 켤 수 있어요. 4일차의 "위험 요소" 가운데 <strong>허락받지 않은 접근</strong>이 바로 이것이에요. 실습하는 동안에는 남의 보드에 연결하지 않아요. 그리고 실제 제품이라면 무엇이 필요할지 생각해 봐요.</p>
+  </Callout>
+  <Memo id="d10p2-risk" label="암호 없는 블루투스 기기가 실제 제품이라면 생길 수 있는 문제와 막는 방법" rows={3} />
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="오렌지 BLE 보드에서 BLE 모듈이 쓰는 핀은?" options={['0번, 1번', '4번, 5번', '9번, 10번', 'A4, A5']} answer={1}>
+    4번, 5번이에요. 그래서 블루투스를 쓸 때에는 이 두 핀에 다른 부품을 꽂지 않아요.
+  </Quiz>
+  <Quiz n="2" q="앱에서 'L'을 보냈는데 LED가 켜지지 않아요. PC의 시리얼 모니터에는 L이 찍혀요. 어디를 봐야 할까요?" options={['스마트폰의 블루투스가 꺼져 있는지', '보드의 BLE 스위치가 꺼져 있는지', "코드의 조건문(data == 'L')과 LED 핀 번호", '앱이 설치되어 있는지']} answer={2}>
+    시리얼 모니터에 L이 찍혔다면 글자는 보드까지 온 것이에요. 그 뒤의 조건문과 출력 쪽을 봐요.
+  </Quiz>
+  <Quiz n="3" q="센서 값을 1초마다 보내면서 명령도 놓치지 않으려고 delay(1000) 대신 쓴 방법은?" options={['delay(10000)', 'millis()로 지난 시간을 확인하기', 'analogWrite', 'Serial.end()']} answer={1}>
+    delay로 쉬는 동안에는 아무것도 못 해요. millis()로 시간이 됐는지만 확인하면 그 사이에 다른 일을 할 수 있어요.
+  </Quiz>
+  <p>다음 시간에는 남이 만든 앱 대신 <a href={periodUrl(10, 3)}>내 앱을 만들어요</a>.</p>
+</Lesson>
