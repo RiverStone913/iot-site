@@ -7,6 +7,8 @@ import Classify from '../../../components/Classify.astro';
 import Order from '../../../components/Order.astro';
 import Memo from '../../../components/Memo.astro';
 import Reveal from '../../../components/Reveal.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo1 from '../../../components/AssessInfo1.astro';
 import { dayUrl, periodUrl, u } from '../../../lib/url.js';
 
 const partItems = [
@@ -93,25 +95,9 @@ const partItems = [
   </Quiz>
 
   <h2 id="test">수행평가 ① 안내</h2>
-  <div class="table-wrap">
-    <table>
-      <tbody>
-        <tr><th>평가 이름</th><td>사물 인터넷 서비스의 데이터 흐름 및 위험 요소 분석하기</td></tr>
-        <tr><th>방식</th><td>논술형, 25점. 주어진 상황 하나를 읽고 다섯 문항에 답해요.</td></tr>
-        <tr><th>시간</th><td>30분 (안내 3분 + 작성 27분)</td></tr>
-        <tr><th>쓰는 법</th><td>문항마다 정해진 칸 안에 2~4문장으로 써요. 길이보다 <strong>근거와 논리</strong>가 중요해요.</td></tr>
-        <tr><th>준비물</th><td>필기구</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <Callout title="잘 쓰는 방법">
-    <ul>
-      <li>"센서로 잰다"보다 "<strong>무엇을</strong> 재는 <strong>어떤</strong> 센서로"처럼 구체적으로 써요.</li>
-      <li>주장에는 까닭을 붙여요. "~이기 때문에 ~해야 한다."</li>
-      <li>주어진 상황에 맞게 써요. 어느 서비스에나 할 수 있는 말보다 그 상황에서만 나오는 이야기가 좋은 답이에요.</li>
-      <li>상황에 나오지 않은 장치를 제안해도 돼요. 까닭이 알맞으면 인정돼요.</li>
-    </ul>
-  </Callout>
+  <AssessGate no={1}>
+    <AssessInfo1 />
+  </AssessGate>
   <p>평가 중 지킬 것은 <a href={periodUrl(1, 1)}>1일차 1교시</a>의 "평가에서 꼭 지킬 것"과 같아요. 과제지를 받으면 선생님의 안내에 따라요.</p>
 
   <h2 id="march">3월 돌아보기</h2>

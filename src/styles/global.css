@@ -411,3 +411,8 @@ figcaption { font-size: 0.86rem; color: var(--text-soft); margin-top: 8px; line-
 .lab-tablewrap td, .lab-tablewrap th { font-variant-numeric: tabular-nums; }
 kbd { font-family: var(--mono); font-size: 0.85em; background: var(--teal-soft); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; }
 @media (max-width: 640px) { .lab-live { grid-template-columns: 1fr; } }
+
+/* 수행평가 안내: 공개 전 상자 */
+.assess-gate__wait { border: 2px dashed var(--line, #c9d3d8); border-radius: 12px; padding: 1rem 1.2rem; background: #f6f8f9; color: var(--text-soft); }
+.assess-gate__wait p { margin: 0.2rem 0; }
+.assess-gate [hidden] { display: none !important; }
