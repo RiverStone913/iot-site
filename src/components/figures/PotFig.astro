@@ -1,0 +1,29 @@
+---
+---
+<svg viewBox="0 0 640 260" role="img" aria-labelledby="po-t po-d" font-family="inherit">
+  <title id="po-t">가변저항 연결과 값의 변화</title>
+  <desc id="po-d">가변저항의 다리 세 개 가운데 양쪽 끝 다리는 각각 5V와 GND에, 가운데 다리는 보드의 A1 핀에 연결한다. 손잡이를 GND 쪽 끝으로 돌리면 analogRead 값이 0, 가운데에 두면 약 512, 5V 쪽 끝으로 돌리면 1023이 된다.</desc>
+  <rect x="20" y="30" width="140" height="200" rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="76" y="130" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" transform="rotate(-90 76 130)">오렌지보드</text>
+  <g fill="#20282c"><rect x="146" y="63" width="14" height="14" /><rect x="146" y="123" width="14" height="14" /><rect x="146" y="183" width="14" height="14" /></g>
+  <g font-size="14" font-weight="700" fill="#fff" text-anchor="end"><text x="140" y="75">5V</text><text x="140" y="135">A1</text><text x="140" y="195">GND</text></g>
+  <path d="M160 70 H270" stroke="#c0392b" stroke-width="4" stroke-linecap="round" />
+  <path d="M160 130 H270" stroke="#c9a100" stroke-width="4" stroke-linecap="round" />
+  <path d="M160 190 H270" stroke="#20282c" stroke-width="4" stroke-linecap="round" />
+  <rect x="270" y="50" width="56" height="160" rx="10" fill="#2f6f9f" stroke="#1d4a6b" stroke-width="2" />
+  <circle cx="326" cy="130" r="30" fill="#d6dee2" stroke="#56676f" stroke-width="2" />
+  <path d="M326 130 L346 112" stroke="#1b2a31" stroke-width="4" stroke-linecap="round" />
+  <text x="300" y="232" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">가변저항</text>
+  <text x="300" y="249" font-size="11" fill="#56676f" text-anchor="middle">가운데 다리가 A1</text>
+
+  <g transform="translate(410 44)">
+    <text x="100" y="0" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">손잡이 위치와 읽은 값</text>
+    <rect x="0" y="26" width="200" height="14" rx="7" fill="#e3eef1" stroke="#d6dee2" />
+    <g fill="#0b3c49"><circle cx="7" cy="33" r="9" /><circle cx="100" cy="33" r="9" /><circle cx="193" cy="33" r="9" /></g>
+    <g font-size="12" fill="#56676f" text-anchor="middle"><text x="7" y="62">GND 쪽 끝</text><text x="100" y="62">가운데</text><text x="193" y="62">5V 쪽 끝</text></g>
+    <g font-size="20" font-weight="700" fill="#1b2a31" text-anchor="middle"><text x="7" y="92">0</text><text x="100" y="92">512</text><text x="193" y="92">1023</text></g>
+    <text x="100" y="124" font-size="12" fill="#56676f" text-anchor="middle">analogRead(A1)은 0~1023, 모두 1024단계</text>
+    <text x="100" y="150" font-size="12" fill="#56676f" text-anchor="middle">analogWrite는 0~255, 모두 256단계</text>
+    <text x="100" y="176" font-size="12" font-weight="700" fill="#b85c00" text-anchor="middle">범위가 달라서 map으로 맞춰요</text>
+  </g>
+</svg>

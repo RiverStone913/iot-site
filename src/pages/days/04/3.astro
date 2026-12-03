@@ -1,0 +1,154 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import { dayUrl, periodUrl, u } from '../../../lib/url.js';
+
+const partItems = [
+  { text: '주방의 가스 센서와 환풍기 모터', answer: 0 },
+  { text: '센서 값을 서버로 실어 나르는 와이파이', answer: 1 },
+  { text: '집집마다 보낸 값을 저장하고 분석하는 클라우드 서버', answer: 2 },
+  { text: '환풍기 상태를 보여 주고 끌 수 있는 스마트폰 앱', answer: 3 },
+  { text: '등록된 가족만 환풍기를 조종할 수 있게 하는 인증', answer: 4 },
+];
+---
+<Lesson
+  day={4}
+  period={3}
+  standards={['사자 01-01-02', '사자 01-01-03']}
+  goals={[
+    '사물 인터넷 서비스 하나를 데이터의 흐름(수집 → 공유 → 처리 → 조치)과 구성 요소로 설명할 수 있다.',
+    '서비스에서 생길 수 있는 위험 요소를 찾고 대책을 제안할 수 있다.',
+    '3월에 배운 내용을 돌아보고 4월의 센서 수업을 준비한다.',
+  ]}
+>
+  <h2 id="plan">이번 시간의 순서</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><th>약 10분</th><td>되짚기: 데이터의 흐름, 구성 요소, 위험 요소</td></tr>
+        <tr><th>30분</th><td><strong>수행평가 ① (논술)</strong> 안내 3분 + 작성 27분</td></tr>
+        <tr><th>약 10분</th><td>3월 돌아보기, 4월 예고, 정리 정돈</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="warn" title="먼저 정리해요">
+    <p>2교시의 모터 회로는 USB를 뽑고 부품을 키트에 넣어요. 평가 시간에는 책상 위에 필기구만 둬요.</p>
+  </Callout>
+
+  <h2 id="review">되짚기: 서비스 하나를 세 가지로 보기</h2>
+  <p>2교시에 만든 선풍기를 조금 키워서, 가상의 서비스 하나로 연습해 봐요.</p>
+  <div class="card" style="margin-bottom:18px">
+    <span class="tag">연습 사례</span>
+    <h3>주방 자동 환풍기</h3>
+    <p>요리할 때 가스레인지 위의 센서가 연기와 가스를 재요. 값이 높아지면 환풍기가 스스로 돌고, 스마트폰 앱에 "환풍기를 켰어요"라고 알려요. 한 달 동안의 기록으로 필터를 바꿀 때도 알려 줘요.</p>
+  </div>
+
+  <h3>① 데이터의 흐름</h3>
+  <Order q="주방 자동 환풍기에서 일어나는 일을 데이터의 흐름 순서대로 놓아 보세요." items={[
+    '센서가 주방 공기 속 연기와 가스의 양을 잰다',
+    '잰 값을 와이파이로 서버에 보낸다',
+    '값이 기준보다 높은지, 필터를 바꿀 때가 됐는지 판단한다',
+    '환풍기를 돌리고 앱으로 알림을 보낸다',
+  ]}>
+    수집 → 공유 → 처리 → 조치예요. 단계마다 "무엇이, 무엇을, 어디로"를 말할 수 있으면 돼요.
+  </Order>
+
+  <h3>② 구성 요소</h3>
+  <Classify q="주방 자동 환풍기의 각 부분은 어느 구성 요소일까요?" bins={['디바이스', '네트워크', '플랫폼', '응용 서비스', '보안']} items={partItems}>
+    센서와 모터가 달린 사물은 디바이스, 데이터를 실어 나르면 네트워크, 저장하고 분석하면 플랫폼, 사용자가 직접 만나면 응용 서비스예요. 보안은 이 넷을 모두 감싸요.
+  </Classify>
+
+  <h3>③ 위험 요소와 대책</h3>
+  <p>1교시의 네 가지 관점을 다시 써요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>관점</th><th>스스로에게 묻기</th></tr></thead>
+      <tbody>
+        <tr><th>정보가 새어 나간다</th><td>이 데이터로 무엇을 알아낼 수 있을까? 누가 보면 곤란할까?</td></tr>
+        <tr><th>남이 조종한다</th><td>다른 사람이 이 기기를 움직이면 어떤 일이 생길까?</td></tr>
+        <tr><th>통신이나 전원이 끊긴다</th><td>끊긴 동안에도 꼭 되어야 하는 일은 무엇일까?</td></tr>
+        <tr><th>판단이 틀린다</th><td>없는데 있다고 하거나, 있는데 없다고 하면 각각 어떤 일이 생길까?</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Activity title="한 가지씩 말해 보기" time="약 3분" kind="짝 활동">
+    <p>주방 자동 환풍기에서 생길 수 있는 위험 요소 하나와 그 대책을 짝에게 말해 보세요. "어떤 일이 생길 수 있다 → 왜 문제인가 → 이렇게 대비한다" 순서로 말해요.</p>
+  </Activity>
+  <Reveal label="예시 답 보기">
+    <ul>
+      <li><strong>정보</strong>: 환풍기가 도는 시간 기록으로 집에 사람이 있는 시간이 드러나요. → 기록을 암호화해 보내고, 필요한 기간만 보관해요.</li>
+      <li><strong>끊김</strong>: 인터넷이 끊기면 서버가 판단하지 못해 환풍기가 돌지 않아요. → 켜고 끄는 판단은 기기 안에서 하고, 서버에는 기록만 보내요.</li>
+      <li><strong>판단</strong>: 가스가 샜는데 "정상"이라고 판단하면 위험해요. → 기준을 낮게 잡아 의심스러우면 켜고, 센서를 정해진 때마다 점검해요.</li>
+    </ul>
+  </Reveal>
+  <Quiz q="'인터넷이 끊겨도 환풍기는 돌아야 한다'는 요구를 만족하려면?" options={['서버를 더 빠른 것으로 바꾼다', '켜고 끄는 판단을 기기 안에서 한다', '앱의 글자를 크게 한다', '센서를 뺀다']} answer={1}>
+    통신이 끊겨도 되어야 하는 일은 기기 안에서 판단하게 설계해요. 3일차 1교시의 "판단의 자리"예요.
+  </Quiz>
+
+  <h2 id="test">수행평가 ① 안내</h2>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th>평가 이름</th><td>사물 인터넷 서비스의 데이터 흐름 및 위험 요소 분석하기</td></tr>
+        <tr><th>방식</th><td>논술형, 25점. 주어진 상황 하나를 읽고 다섯 문항에 답해요.</td></tr>
+        <tr><th>시간</th><td>30분 (안내 3분 + 작성 27분)</td></tr>
+        <tr><th>쓰는 법</th><td>문항마다 정해진 칸 안에 2~4문장으로 써요. 길이보다 <strong>근거와 논리</strong>가 중요해요.</td></tr>
+        <tr><th>준비물</th><td>필기구</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout title="잘 쓰는 방법">
+    <ul>
+      <li>"센서로 잰다"보다 "<strong>무엇을</strong> 재는 <strong>어떤</strong> 센서로"처럼 구체적으로 써요.</li>
+      <li>주장에는 까닭을 붙여요. "~이기 때문에 ~해야 한다."</li>
+      <li>주어진 상황에 맞게 써요. 어느 서비스에나 할 수 있는 말보다 그 상황에서만 나오는 이야기가 좋은 답이에요.</li>
+      <li>상황에 나오지 않은 장치를 제안해도 돼요. 까닭이 알맞으면 인정돼요.</li>
+    </ul>
+  </Callout>
+  <p>평가 중 지킬 것은 <a href={periodUrl(1, 1)}>1일차 1교시</a>의 "평가에서 꼭 지킬 것"과 같아요. 과제지를 받으면 선생님의 안내에 따라요.</p>
+
+  <h2 id="march">3월 돌아보기</h2>
+  <p>평가를 마친 뒤에 해요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>일차</th><th>개념</th><th>만든 것</th></tr></thead>
+      <tbody>
+        <tr><th><a href={dayUrl(1)}>1일차</a></th><td>사물 인터넷의 개념, 서비스 제공 4단계, 구성 요소</td><td>LED 깜빡이기</td></tr>
+        <tr><th><a href={dayUrl(2)}>2일차</a></th><td>적용 분야와 사례, 규칙과 학습</td><td>시리얼 통신, 신호등, 3색 LED</td></tr>
+        <tr><th><a href={dayUrl(3)}>3일차</a></th><td>디바이스와 구동 단계, 판단의 자리, 라벨</td><td>버튼 스위치, 라벨 기록기, 초인종</td></tr>
+        <tr><th>4일차</th><td>프로토콜, 위험 요소와 대책</td><td>모터, 가변저항, 선풍기</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Memo id="d04p3-march" label="3월에 가장 기억에 남는 것 하나와, 아직 잘 모르겠는 것 하나" rows={3} />
+
+  <h2 id="wrap">4월 예고: 센서의 세계</h2>
+  <div class="split">
+    <div class="card">
+      <h3>지금까지</h3>
+      <ul>
+        <li>입력: 키보드, 버튼, 가변저항 (사람이 직접 넣는 값)</li>
+        <li>출력: LED, 부저, 모터</li>
+        <li>판단: 사람이 정한 규칙</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>4월부터</h3>
+      <ul>
+        <li>입력: 조도, 초음파, 동작 감지, 토양 수분, 온습도 센서 (세상이 넣는 값)</li>
+        <li>센서 값에 라벨을 붙이고 <a href={u('lab/')} style="color:#fff">센서 데이터 실험실</a>에서 기준을 찾아요.</li>
+      </ul>
+      <p><a href={dayUrl(5)} style="color:#fff">5일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>부품 수 확인(DC 모터, 트랜지스터, 다이오드, 330Ω 저항, 가변저항) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

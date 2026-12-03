@@ -1,0 +1,238 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import MotorFig from '../../../components/figures/MotorFig.astro';
+import PotFig from '../../../components/figures/PotFig.astro';
+import { u } from '../../../lib/url.js';
+
+const motorOn = `const int MOTOR = 3;
+
+void setup() {
+  pinMode(MOTOR, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(MOTOR, HIGH);      // 돌리기
+  delay(3000);
+  digitalWrite(MOTOR, LOW);       // 멈추기
+  delay(3000);
+}`;
+
+const motorSpeed = `const int MOTOR = 3;
+
+void setup() {
+  pinMode(MOTOR, OUTPUT);
+}
+
+void loop() {
+  analogWrite(MOTOR, 255);        // 가장 빠르게
+  delay(3000);
+  analogWrite(MOTOR, 150);        // 조금 느리게
+  delay(3000);
+  analogWrite(MOTOR, 0);          // 멈추기
+  delay(2000);
+}`;
+
+const potRead = `const int POT = A1;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int value = analogRead(POT);    // 0~1023 사이의 값
+  Serial.println(value);
+  delay(200);
+}`;
+
+const fan = `const int POT = A1;
+const int MOTOR = 3;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(MOTOR, OUTPUT);
+  Serial.println("pot,speed");    // 첫 줄: 각 칸의 이름
+}
+
+void loop() {
+  int value = analogRead(POT);                // 수집: 0~1023
+  int speed = map(value, 0, 1023, 0, 255);    // 범위 바꾸기: 0~255
+
+  analogWrite(MOTOR, speed);                  // 조치: 그 속도로 돌리기
+
+  Serial.print(value);                        // 기록
+  Serial.print(",");
+  Serial.println(speed);
+  delay(200);
+}`;
+
+const fan3 = `const int POT = A1;
+const int MOTOR = 3;
+
+void setup() {
+  pinMode(MOTOR, OUTPUT);
+}
+
+void loop() {
+  int value = analogRead(POT);
+
+  if (value > 680) {              // 강
+    analogWrite(MOTOR, 255);
+  } else if (value > 340) {       // 약
+    analogWrite(MOTOR, 170);
+  } else {                        // 끔
+    analogWrite(MOTOR, 0);
+  }
+  delay(100);
+}`;
+---
+<Lesson
+  day={4}
+  period={2}
+  standards={['사자 02-01-02', '사자 02-01-03']}
+  goals={[
+    '트랜지스터를 스위치로 써서 DC 모터를 돌리고, analogWrite로 속도를 바꿀 수 있다.',
+    'analogRead로 가변저항의 값을 읽고 map으로 범위를 바꿀 수 있다.',
+    '가변저항으로 속도를 조절하는 선풍기를 만들 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 빛과 소리 다음은</h2>
+  <p>지금까지 보드는 빛(LED)과 소리(부저)로 알려 주기만 했어요. 선풍기, 세탁기, 자동문, 로봇 청소기는 <strong>움직여요</strong>. 움직임을 만드는 가장 흔한 부품이 모터예요.</p>
+  <p>이번 시간에는 모터를 돌리고, 손잡이를 돌려 속도를 조절하는 선풍기를 만들어요.</p>
+
+  <h2 id="motor">DC 모터와 트랜지스터</h2>
+  <p><span class="term">DC 모터</span>는 건전지 같은 직류 전원으로 도는 모터예요. 안쪽의 코일에 전류가 흐르면 바깥쪽 자석과의 사이에 힘이 생겨 축이 돌아요. 구조가 간단하고 속도를 바꾸기 쉬워요. 선을 반대로 연결하면 반대로 돌아요.</p>
+  <Callout type="warn" title="모터를 보드 핀에 바로 연결하면 안 돼요">
+    <p>보드의 핀 하나가 내보낼 수 있는 전류는 LED 하나를 켤 정도로 작아요. 모터는 그보다 훨씬 큰 전류가 필요해서, 핀에 바로 연결하면 돌지 않거나 보드가 망가질 수 있어요.</p>
+  </Callout>
+  <p>그래서 <span class="term">트랜지스터</span>를 써요. 트랜지스터는 작은 신호로 큰 전류의 길을 열고 닫는 <strong>전자 스위치</strong>예요. 보드의 핀은 "열어, 닫아" 신호만 보내고, 모터를 돌리는 큰 전류는 5V 핀에서 따로 흘러요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>부품</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><th>트랜지스터</th><td>3번 핀의 작은 신호로 모터에 흐르는 큰 전류를 켜고 끄는 스위치</td></tr>
+        <tr><th>330Ω 저항</th><td>3번 핀에서 트랜지스터로 가는 신호의 전류를 알맞게 줄여요.</td></tr>
+        <tr><th>다이오드</th><td>전류를 한쪽으로만 흘려요. 모터가 멈출 때 거꾸로 튀어나오는 전기로부터 트랜지스터와 보드를 지켜요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="on">실습 1: 모터 돌리기</h2>
+  <Activity title="모터 회로 만들기" time="약 15분" kind="실습">
+    <p><strong>준비물</strong>: DC 모터, 트랜지스터, 다이오드, 330Ω 저항 1개, 점퍼선, 브레드보드</p>
+    <figure>
+      <MotorFig />
+      <figcaption>트랜지스터의 평평한 면을 마주 보았을 때 왼쪽 다리 → GND, 가운데 다리 → 330Ω → D3, 오른쪽 다리 → 모터. 다이오드의 띠는 5V 쪽.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong> 오늘 회로는 방향이 틀리면 부품이 뜨거워져요. 반드시 뽑고 시작해요.</li>
+      <li>브레드보드 가장자리의 + 줄을 5V에, − 줄을 GND에 이어요.</li>
+      <li>트랜지스터를 다리 세 개가 서로 다른 가로줄에 들어가게 꽂아요.</li>
+      <li>평평한 면을 마주 보고 <strong>왼쪽 다리</strong>를 − 줄에 이어요.</li>
+      <li><strong>가운데 다리</strong>에 330Ω 저항을 연결하고, 저항의 반대쪽을 3번 핀에 이어요.</li>
+      <li><strong>오른쪽 다리</strong>와 같은 줄에 모터의 선 하나와 다이오드의 띠가 <strong>없는</strong> 쪽 다리를 꽂아요.</li>
+      <li>모터의 다른 선과 다이오드의 띠가 <strong>있는</strong> 쪽 다리를 같은 줄에 꽂고, 그 줄을 + 줄에 이어요.</li>
+      <li>짝과 서로의 회로를 그림과 견주어 확인한 뒤 USB를 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={motorOn} title="3초 돌고 3초 쉬기" result="모터가 3초 동안 돌고 3초 동안 멈추기를 되풀이해요." />
+  <Callout type="warn" title="안전">
+    <ul>
+      <li>트랜지스터를 살짝 만져 봐서 <strong>뜨거우면 바로 USB를 뽑아요.</strong> 트랜지스터나 다이오드의 방향이 틀린 것이에요.</li>
+      <li>도는 축에 손가락, 머리카락, 옷소매가 닿지 않게 해요.</li>
+      <li>모터에 달린 선은 가늘어서 잘 끊어져요. 선을 잡아당기지 않아요.</li>
+    </ul>
+  </Callout>
+  <Quiz q="이 회로에서 모터를 돌리는 전류는 어디에서 올까요?" options={['3번 핀', '5V 핀', 'A1 핀', '트랜지스터가 스스로 만든다']} answer={1}>
+    3번 핀은 트랜지스터에 "열어, 닫아" 신호만 보내요. 모터를 돌리는 큰 전류는 5V 핀에서 모터와 트랜지스터를 지나 GND로 흘러요.
+  </Quiz>
+
+  <h2 id="speed">실습 2: 속도 바꾸기</h2>
+  <p>2일차에 LED 밝기를 바꾼 <code>analogWrite</code>를 그대로 써요. 트랜지스터를 아주 빠르게 열었다 닫았다 하면서, 열려 있는 시간의 비율(PWM)로 속도를 조절해요. 3번 핀에 ~ 표시가 있는 것을 확인해 보세요.</p>
+  <CodeBlock code={motorSpeed} title="빠르게 → 느리게 → 멈춤" result="모터가 빠르게 3초, 조금 느리게 3초 돌고 2초 멈춰요." />
+  <Activity title="가장 작은 값 찾기" time="약 4분" kind="실험">
+    <p><code>analogWrite(MOTOR, 150);</code>의 150을 100, 70, 50으로 줄여 가며 업로드해 보세요. 모터가 "윙" 소리만 나고 돌지 못하는 값이 있어요. 내 모터가 돌기 시작하는 가장 작은 값은 얼마인가요?</p>
+  </Activity>
+  <Callout title="왜 작은 값에서는 돌지 않을까?">
+    <p>멈춰 있는 모터를 처음 움직이려면 도는 것을 유지할 때보다 더 큰 힘이 필요해요. 그래서 0이 아닌데도 돌지 못하는 구간이 있어요. 모터마다 그 값이 조금씩 달라요.</p>
+  </Callout>
+
+  <h2 id="pot">가변저항: 돌려서 조절하기</h2>
+  <p><span class="term">가변저항</span>은 손잡이를 돌려 저항의 크기를 바꿀 수 있는 부품이에요. 스피커의 볼륨 손잡이가 가변저항이에요. 다리가 세 개인데, 양쪽 끝 다리 사이에 전체 저항이 있고 가운데 다리가 그 위를 움직여요.</p>
+  <p>버튼은 0과 1 두 가지 값만 알려 줬어요. 가변저항은 <strong>0부터 1023까지</strong> 이어지는 값을 알려 줘요. 이런 값을 읽는 핀이 A0~A5의 <strong>아날로그 입력 핀</strong>이에요.</p>
+  <figure>
+    <PotFig />
+    <figcaption>양쪽 끝 다리는 5V와 GND, 가운데 다리는 A1. 5V와 GND를 서로 바꿔 꽂으면 돌리는 방향만 반대가 돼요.</figcaption>
+  </figure>
+
+  <h2 id="read">실습 3: 가변저항 값 읽기</h2>
+  <Activity title="가변저항 연결하고 값 보기" time="약 8분" kind="실습">
+    <p><strong>준비물 추가</strong>: 가변저항, 점퍼선 3개 (모터 회로는 그대로 둬요)</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>가변저항을 브레드보드에 꽂아요. 다리 세 개가 서로 다른 가로줄에 들어가야 해요. 다리가 약하니 살살 눌러요.</li>
+      <li>양쪽 끝 다리를 + 줄과 − 줄에, 가운데 다리를 A1에 이어요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+      <li>손잡이를 끝에서 끝까지 천천히 돌리며 값을 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={potRead} title="가변저항 값을 시리얼로 보기" result="손잡이를 돌리면 0부터 1023 사이의 숫자가 바뀌어 나와요." />
+  <Callout title="새로 나온 것: analogRead">
+    <p><code>analogRead(핀)</code>은 아날로그 입력 핀의 전압을 0~1023의 숫자로 읽어요. 0V면 0, 5V면 1023이에요. <code>pinMode</code>를 쓰지 않아도 돼요. 왜 1023까지인지는 다음 시간(5일차)에 배워요.</p>
+  </Callout>
+  <Callout type="more" title="그래프로 보기">
+    <p>시리얼 모니터를 닫고 <a href={u('lab/')} target="_blank" rel="noopener">센서 데이터 실험실</a>을 열어 "보드 연결"을 눌러 보세요. 손잡이를 돌리는 대로 그래프가 움직여요. 4월부터 센서 값을 볼 때 이 도구를 써요. 다 본 뒤에는 "연결 끊기"를 눌러야 다시 업로드할 수 있어요.</p>
+  </Callout>
+  <Fill>
+    <p><code>analogRead</code>가 돌려주는 값의 범위는 0부터 <Blank answer="1023" label="첫째 빈칸" />까지예요. <code>analogWrite</code>에 넣을 수 있는 값의 범위는 0부터 <Blank answer="255" label="둘째 빈칸" />까지예요.</p>
+  </Fill>
+
+  <h2 id="fan">실습 4: 속도 조절 선풍기</h2>
+  <p>읽은 값(0~1023)을 모터 속도(0~255)로 바꿔야 해요. 범위가 다른 두 값을 비율에 맞게 바꿔 주는 함수가 <code>map</code>이에요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th colspan="5"><code>map(값, 원래 최소, 원래 최대, 바꿀 최소, 바꿀 최대)</code></th></tr></thead>
+      <tbody>
+        <tr><th>읽은 값</th><td>0</td><td>512</td><td>768</td><td>1023</td></tr>
+        <tr><th>map(값, 0, 1023, 0, 255)</th><td>0</td><td>127</td><td>191</td><td>255</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={fan} title="가변저항으로 모터 속도 조절" result="손잡이를 돌리는 만큼 모터가 빨라지고 느려져요. 시리얼 모니터에 '읽은 값,속도'가 기록돼요." />
+  <ol class="flow">
+    <li><b>수집</b>가변저항 값 읽기 (analogRead)</li>
+    <li class="is-on"><b>처리</b>범위 바꾸기 (map)</li>
+    <li><b>조치</b>모터 속도 정하기 (analogWrite)</li>
+    <li><b>기록</b>시리얼로 남기기</li>
+  </ol>
+  <Quiz q="가변저항을 정확히 가운데에 두어 512가 읽혔다면, map(512, 0, 1023, 0, 255)의 값은 어느 것에 가장 가까울까요?" options={['64', '127', '255', '512']} answer={1}>
+    512는 0~1023의 절반쯤이므로 0~255에서도 절반쯤인 127이 돼요.
+  </Quiz>
+  <h3>도전</h3>
+  <ol>
+    <li><strong>3단 선풍기</strong>: 손잡이 위치에 따라 끔, 약, 강 세 단계로만 바뀌게 해 보세요.</li>
+    <li><strong>거꾸로 손잡이</strong>: 손잡이를 돌릴수록 느려지게 해 보세요. <code>map</code>의 숫자만 바꾸면 돼요.</li>
+    <li><strong>확실히 돌기</strong>: 실습 2에서 찾은 "돌기 시작하는 값"보다 작은 속도는 0으로 바꿔, 윙 소리만 나는 구간을 없애 보세요.</li>
+  </ol>
+  <Reveal label="3단 선풍기 코드 보기">
+    <CodeBlock code={fan3} title="3단 선풍기" result="손잡이가 3분의 1 아래면 꺼지고, 가운데면 약하게, 3분의 2 위면 강하게 돌아요." />
+    <p>여기서 340과 680은 "0~1023을 셋으로 나눈" 숫자예요. 손잡이처럼 값의 뜻이 분명할 때는 기준을 이렇게 정해도 돼요. 하지만 "밝다/어둡다"처럼 뜻이 분명하지 않은 센서 값에서는 기준을 어떻게 정해야 할까요? 다음 시간의 주제예요.</p>
+  </Reveal>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="DC 모터 회로에서 다이오드가 하는 일은?" options={['모터를 더 빠르게 돌린다', '모터가 멈출 때 거꾸로 튀어나오는 전기로부터 부품을 지킨다', '모터의 회전 방향을 바꾼다', '가변저항 값을 읽는다']} answer={1}>
+    다이오드는 전류를 한쪽으로만 흘려, 모터가 멈출 때 생기는 거꾸로 된 전기가 트랜지스터와 보드로 가지 않게 해요.
+  </Quiz>
+  <Quiz n="2" q="버튼과 가변저항의 가장 큰 차이는?" options={['버튼은 출력 장치이고 가변저항은 입력 장치이다', '버튼은 두 가지 값만, 가변저항은 0~1023의 이어지는 값을 알려 준다', '가변저항은 디지털 핀에만 연결한다', '버튼은 전원이 필요 없다']} answer={1}>
+    둘 다 입력 장치예요. 버튼은 digitalRead로 0과 1을, 가변저항은 analogRead로 0~1023을 읽어요.
+  </Quiz>
+  <Quiz n="3" q="map(값, 0, 1023, 255, 0)처럼 바꿀 범위를 거꾸로 쓰면?" options={['오류가 난다', '항상 0이 된다', '값이 커질수록 결과가 작아진다', '아무것도 바뀌지 않는다']} answer={2}>
+    0은 255로, 1023은 0으로 바뀌어요. 손잡이를 돌릴수록 느려지는 선풍기를 만들 수 있어요.
+  </Quiz>
+</Lesson>

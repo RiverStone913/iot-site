@@ -1,0 +1,49 @@
+---
+---
+<svg viewBox="0 0 640 340" role="img" aria-labelledby="mo-t mo-d" font-family="inherit">
+  <title id="mo-t">DC 모터 연결: 트랜지스터를 스위치로 쓰기</title>
+  <desc id="mo-d">트랜지스터의 평평한 면을 마주 보았을 때 왼쪽 다리는 GND로, 가운데 다리는 330옴 저항을 지나 보드의 3번 핀으로, 오른쪽 다리는 모터의 선 하나와 다이오드의 띠가 없는 쪽으로 이어진다. 모터의 다른 선과 다이오드의 띠가 있는 쪽은 5V로 이어진다. 모터를 돌리는 큰 전류는 5V에서 모터와 트랜지스터를 지나 GND로 흐르고, 3번 핀은 그 길을 열고 닫는 신호만 보낸다.</desc>
+  <rect x="20" y="30" width="140" height="290" rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="76" y="175" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" transform="rotate(-90 76 175)">오렌지보드</text>
+  <g fill="#20282c"><rect x="146" y="63" width="14" height="14" /><rect x="146" y="249" width="14" height="14" /><rect x="146" y="293" width="14" height="14" /></g>
+  <g font-size="14" font-weight="700" fill="#fff" text-anchor="end"><text x="140" y="75">5V</text><text x="140" y="261">GND</text><text x="140" y="305">D3</text></g>
+
+  <!-- 5V 줄 -->
+  <path d="M160 70 H540" stroke="#c0392b" stroke-width="4" stroke-linecap="round" />
+  <!-- 모터 -->
+  <path d="M540 70 V102" stroke="#c0392b" stroke-width="4" stroke-linecap="round" />
+  <circle cx="540" cy="130" r="28" fill="#9aa7ad" stroke="#56676f" stroke-width="2" />
+  <text x="540" y="136" font-size="16" font-weight="700" fill="#1b2a31" text-anchor="middle">M</text>
+  <text x="578" y="128" font-size="13" font-weight="700" fill="#0b3c49">DC</text>
+  <text x="578" y="145" font-size="13" font-weight="700" fill="#0b3c49">모터</text>
+  <!-- 모터 아래쪽과 다이오드 아래쪽이 만나는 줄 -->
+  <path d="M540 158 V190 H450" stroke="#20282c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- 다이오드 (띠가 5V 쪽) -->
+  <path d="M450 190 V152" stroke="#20282c" stroke-width="4" stroke-linecap="round" />
+  <rect x="438" y="98" width="24" height="54" rx="4" fill="#20282c" />
+  <rect x="438" y="104" width="24" height="9" fill="#d6dee2" />
+  <path d="M450 98 V70" stroke="#c0392b" stroke-width="4" stroke-linecap="round" />
+  <text x="428" y="122" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="end">다이오드</text>
+  <text x="428" y="139" font-size="11" fill="#56676f" text-anchor="end">띠가 5V 쪽</text>
+  <!-- 트랜지스터: 평평한 면이 보이고 다리가 아래로 -->
+  <path d="M366 204 H434 V232 Q434 240 426 240 H374 Q366 240 366 232 Z" fill="#20282c" />
+  <text x="400" y="227" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">평평한 면</text>
+  <text x="400" y="196" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">트랜지스터</text>
+  <g stroke="#8a9aa1" stroke-width="4" stroke-linecap="round"><path d="M380 240 V256" /><path d="M400 240 V256" /><path d="M420 240 V256" /></g>
+  <!-- 왼쪽 다리 → GND -->
+  <path d="M380 256 H160" stroke="#20282c" stroke-width="4" stroke-linecap="round" />
+  <!-- 가운데 다리 ← 저항 ← D3 -->
+  <path d="M160 300 H200" stroke="#2563a8" stroke-width="4" stroke-linecap="round" />
+  <rect x="200" y="287" width="76" height="26" rx="11" fill="#e9d3a8" stroke="#8a6d3b" stroke-width="2" />
+  <rect x="214" y="288" width="6" height="24" fill="#f28c28" /><rect x="227" y="288" width="6" height="24" fill="#f28c28" /><rect x="240" y="288" width="6" height="24" fill="#7b4a1e" /><rect x="258" y="288" width="6" height="24" fill="#c9a100" />
+  <text x="238" y="330" font-size="12" font-weight="700" fill="#0b3c49" text-anchor="middle">330Ω 저항</text>
+  <path d="M276 300 H400 V256" stroke="#2563a8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- 오른쪽 다리 → 모터와 다이오드 -->
+  <path d="M420 256 V274 H490 V190" stroke="#20282c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="490" cy="190" r="5" fill="#20282c" />
+  <g font-size="11" fill="#56676f">
+    <text x="300" y="248" text-anchor="middle">왼쪽 다리 → GND</text>
+    <text x="340" y="292" text-anchor="middle">가운데 다리 ← D3</text>
+    <text x="498" y="290">오른쪽 다리 → 모터</text>
+  </g>
+</svg>

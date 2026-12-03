@@ -1,0 +1,36 @@
+---
+// 글자 'A'(2진수 01000001)를 UART로 보낼 때의 신호. 낮은 자리부터 보낸다.
+const bits = [
+  { v: 0, name: '시작', kind: 'start' },
+  { v: 1, name: '1', kind: 'data' }, { v: 0, name: '0', kind: 'data' }, { v: 0, name: '0', kind: 'data' }, { v: 0, name: '0', kind: 'data' },
+  { v: 0, name: '0', kind: 'data' }, { v: 0, name: '0', kind: 'data' }, { v: 1, name: '1', kind: 'data' }, { v: 0, name: '0', kind: 'data' },
+  { v: 1, name: '정지', kind: 'stop' },
+];
+const x0 = 80, w = 48, hi = 70, lo = 130;
+const y = (v) => (v ? hi : lo);
+let d = `M44 ${hi} H${x0}`;
+bits.forEach((b, i) => { d += ` V${y(b.v)} H${x0 + (i + 1) * w}`; });
+d += ` V${hi} H${x0 + bits.length * w + 40}`;
+const fill = { start: '#fdebd9', data: '#e3eef1', stop: '#e4f4ea' };
+---
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="ua-t ua-d" font-family="inherit">
+  <title id="ua-t">UART로 글자 A 한 개를 보낼 때의 신호</title>
+  <desc id="ua-d">선은 평소에 높은 상태(HIGH)로 있다. 낮은 상태의 시작 비트 하나로 전송이 시작되고, 데이터 비트 여덟 개(1, 0, 0, 0, 0, 0, 1, 0)가 낮은 자리부터 차례로 지나간 뒤, 높은 상태의 정지 비트 하나로 끝난다. 9600 보드에서는 비트 하나가 약 0.1밀리초이다.</desc>
+  {bits.map((b, i) => (
+    <g>
+      <rect x={x0 + i * w} y="52" width={w} height="96" fill={fill[b.kind]} stroke="#fff" stroke-width="2" />
+      <text x={x0 + i * w + w / 2} y="170" font-size="13" font-weight="700" fill="#1b2a31" text-anchor="middle">{b.name}</text>
+    </g>
+  ))}
+  <path d={d} fill="none" stroke="#0b3c49" stroke-width="3" stroke-linejoin="round" />
+  <text x="2" y={hi + 5} font-size="12" fill="#56676f">HIGH</text>
+  <text x="2" y={lo + 5} font-size="12" fill="#56676f">LOW</text>
+  <text x="60" y="40" font-size="12" fill="#56676f" text-anchor="middle">평소</text>
+  <text x={x0 + w / 2} y="40" font-size="12" font-weight="700" fill="#b85c00" text-anchor="middle">시작 비트</text>
+  <text x={x0 + 5 * w} y="40" font-size="12" font-weight="700" fill="#0b3c49" text-anchor="middle">데이터 비트 8개 (글자 'A')</text>
+  <text x={x0 + 9.5 * w} y="40" font-size="12" font-weight="700" fill="#1e7d4f" text-anchor="middle">정지 비트</text>
+  <path d={`M${x0 + w} 190 H${x0 + 2 * w}`} stroke="#56676f" stroke-width="1.5" />
+  <path d={`M${x0 + w} 184 V196 M${x0 + 2 * w} 184 V196`} stroke="#56676f" stroke-width="1.5" />
+  <text x={x0 + 1.5 * w} y="214" font-size="12" fill="#56676f" text-anchor="middle">비트 하나 = 1/9600초</text>
+  <text x={x0 + 6.5 * w} y="204" font-size="12" fill="#56676f" text-anchor="middle">시간 →</text>
+</svg>
