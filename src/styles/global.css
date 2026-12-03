@@ -427,3 +427,17 @@ kbd { font-family: var(--mono); font-size: 0.85em; background: var(--teal-soft);
 .assess-switch__row input { font: inherit; font-size: 0.95rem; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; min-height: 40px; background: #fff; }
 .assess-switch__msg { margin: 10px 0 0; font-size: 0.9rem; min-height: 1.3em; }
 .assess-switch__msg[data-state='no'] { color: #c0392b; }
+
+/* 웹 리모컨 (/remote/) */
+.rm-pad { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.rm-key { display: grid; gap: 2px; min-height: 76px; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--teal); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.rm-key b { font-size: 1.15rem; }
+.rm-key span { font-size: 0.8rem; color: #cfe3e8; font-family: var(--mono); }
+.rm-key:hover:not(:disabled) { background: var(--teal-2); }
+.rm-key:active:not(:disabled) { background: var(--orange-deep); }
+.rm-key:disabled { background: var(--teal-soft); color: var(--text-soft); cursor: not-allowed; }
+.rm-key:disabled span { color: var(--text-soft); }
+.rm-table input[type='text'] { font: inherit; font-size: 0.95rem; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; min-height: 40px; width: 100%; min-width: 5em; background: #fff; }
+.rm-log { max-height: 260px; overflow-y: auto; white-space: pre-wrap; }
+.lab-warn ul { margin: 4px 0 0; padding-left: 1.2em; }
+.lab-warn p { margin: 0; }

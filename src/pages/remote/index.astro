@@ -1,0 +1,118 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { periodUrl } from '../../lib/url.js';
+
+const sketch = `#include <SoftwareSerial.h>
+
+SoftwareSerial BTSerial(4, 5);
+const int LED = 13;
+const int BUZZER = 8;
+
+void setup() {
+  Serial.begin(9600);
+  BTSerial.begin(9600);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (BTSerial.available()) {
+    char data = BTSerial.read();
+    Serial.println(data);          // 무엇이 왔는지 PC에서 확인
+
+    if (data == '1') {             // "켜기" 버튼
+      digitalWrite(LED, HIGH);
+    } else if (data == '0') {      // "끄기" 버튼
+      digitalWrite(LED, LOW);
+    } else if (data == 'P') {      // "소리" 버튼
+      tone(BUZZER, 880, 200);
+    }
+  }
+}`;
+---
+<Base title="웹 리모컨" description="앱을 설치하지 않고 브라우저에서 오렌지 BLE 보드에 연결해, 내가 만든 버튼으로 글자를 보내는 도구." crumbs={[{ label: '웹 리모컨' }]} wide={true}>
+  <span class="eyebrow">도구</span>
+  <h1>웹 리모컨</h1>
+  <p class="lead">브라우저에서 블루투스로 내 보드에 연결해요. 버튼의 이름과 보낼 글자를 내가 정해요. 앱 인벤터를 쓸 수 없는 스마트폰에서도 내 리모컨을 만들 수 있어요.</p>
+
+  <div data-remote>
+    <h2 id="connect">1. 보드에 연결하기</h2>
+    <div class="lab-panel">
+      <div class="mon-form lab-bar">
+        <label>내 보드 이름의 앞 글자
+          <input type="text" data-rm-prefix value="IOT" maxlength="12" autocomplete="off" />
+        </label>
+        <label class="mon-check"><input type="checkbox" data-rm-all /> 모든 기기 보기</label>
+        <button type="button" class="btn" data-rm-connect>보드 찾아 연결하기</button>
+        <button type="button" class="btn btn--ghost" data-rm-practice>보드 없이 연습하기</button>
+        <button type="button" class="btn btn--ghost" data-rm-disconnect hidden>연결 끊기</button>
+      </div>
+      <p class="mon-state" data-rm-status role="status">보드의 BLE 스위치를 켜고 "보드 찾아 연결하기"를 누른 뒤, 목록에서 내 보드의 이름을 골라요.</p>
+      <div class="lab-warn" data-rm-nosupport hidden>
+        <p><strong>이 브라우저는 블루투스 연결을 지원하지 않아요.</strong></p>
+        <ul>
+          <li><strong>안드로이드</strong>: 크롬으로 이 쪽을 열어요.</li>
+          <li><strong>아이폰, 아이패드</strong>: 사파리와 크롬에서는 되지 않아요. 앱 스토어에서 웹 블루투스 브라우저 <strong>Bluefy</strong>를 설치하고, 그 앱의 주소창에 이 쪽의 주소를 넣어 열어요.</li>
+          <li><strong>PC</strong>: 블루투스가 있는 PC의 크롬이나 엣지에서 돼요.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 id="pad">2. 내 리모컨</h2>
+    <div class="lab-panel">
+      <div class="rm-pad" data-rm-pad></div>
+      <form class="mon-form lab-bar" data-rm-form>
+        <label class="lab-grow">글자를 직접 써서 보내기
+          <input type="text" data-rm-text maxlength="40" autocomplete="off" placeholder="예: L" />
+        </label>
+        <button type="submit" class="btn" data-rm-send>보내기</button>
+      </form>
+    </div>
+
+    <h2 id="edit">3. 버튼 정하기: 앱과 보드의 약속</h2>
+    <div class="lab-panel">
+      <p>버튼의 이름은 사람이 보는 것이고, 보내는 글자는 보드의 코드가 기다리는 것이에요. <strong>이 표와 보드 코드의 조건문이 같아야</strong> 움직여요. 대문자와 소문자는 다른 글자예요.</p>
+      <div class="table-wrap">
+        <table class="rm-table">
+          <thead><tr><th>버튼의 이름</th><th>보내는 글자</th><th></th></tr></thead>
+          <tbody data-rm-rows></tbody>
+        </table>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-rm-add>버튼 더하기</button>
+        <button type="button" class="btn btn--ghost" data-rm-reset>처음 세 개로 되돌리기</button>
+      </div>
+      <p class="lab-hint">버튼은 이 기기의 브라우저에만 저장돼요. 12개까지 만들 수 있어요.</p>
+    </div>
+
+    <h2 id="log">4. 주고받은 글자</h2>
+    <div class="lab-panel">
+      <pre class="lab-log rm-log" data-rm-log tabindex="0" aria-label="주고받은 글자의 기록">아직 주고받은 글자가 없어요.</pre>
+      <div class="btn-row lab-tools">
+        <button type="button" class="btn btn--ghost" data-rm-clear>기록 지우기</button>
+      </div>
+      <p class="lab-hint">보드가 <code>BTSerial.println</code>으로 보낸 값은 "받음"으로 나와요.</p>
+    </div>
+  </div>
+
+  <h2 id="sketch">보드에 올릴 코드</h2>
+  <p>처음 세 버튼(켜기 1, 끄기 0, 소리 P)에 맞는 코드예요. <a href={periodUrl(10, 3)}>10일차 3교시</a>의 코드와 같아요. 버튼을 더하면 <code>else if</code>를 하나 더 써요.</p>
+  <CodeBlock code={sketch} title="글자를 받아 움직이는 보드 코드" result="켜기를 누르면 LED가 켜지고, 끄기를 누르면 꺼지고, 소리를 누르면 부저가 울려요." />
+  <Callout type="warn" title="연결이 안 되면">
+    <ul>
+      <li>보드의 <strong>BLE 스위치</strong>가 켜져 있는지, 스마트폰의 블루투스가 켜져 있는지 봐요.</li>
+      <li>목록에 내 보드가 없으면 "모든 기기 보기"에 표시하고 다시 찾아요. 이름을 바꾸지 않은 보드는 앞 글자가 달라요.</li>
+      <li>보드 하나에는 <strong>한 번에 한 기기만</strong> 연결돼요. 다른 앱이나 다른 스마트폰이 연결해 있으면 먼저 끊어요.</li>
+      <li>안드로이드에서 목록이 비어 있으면 크롬의 위치 권한과 스마트폰의 위치 기능을 켜요. 주변 기기를 찾는 데 필요해요.</li>
+      <li>연결은 됐는데 움직이지 않으면 PC의 시리얼 모니터에 글자가 찍히는지 봐요. 찍히면 조건문의 글자를, 안 찍히면 4번, 5번 핀을 확인해요.</li>
+    </ul>
+  </Callout>
+  <Callout title="이 쪽은 어떻게 보드와 이야기하나요?">
+    <p>브라우저의 <strong>웹 블루투스</strong> 기능을 써요. 앱 인벤터에서 적은 두 줄의 번호(6E400001…, 6E400002…)를 이 쪽도 똑같이 써서 보드의 BLE 모듈에 글자를 써넣어요. 통로가 같으므로 보드의 코드는 앱 인벤터용과 한 글자도 다르지 않아요. 주고받은 글자는 이 기기에만 보이고 서버로 가지 않아요.</p>
+  </Callout>
+</Base>
+
+<script>
+  import '../../scripts/remote.js';
+</script>
