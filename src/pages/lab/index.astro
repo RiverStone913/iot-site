@@ -91,7 +91,34 @@ const sketch2 = `  Serial.print(analogRead(A0));   // 값 두 개를 쉼표로 �
       <div data-lab-result></div>
     </div>
 
-    <h2 id="table">4. 기록 표</h2>
+    <h2 id="knn">4. 값 두 개로 판단하기</h2>
+    <div class="lab-panel" data-lab-knn>
+      <p>값 하나로는 가르기 어려울 때, 값 두 개를 가로와 세로에 놓고 봐요. 새 점이 들어오면 <strong>가장 가까운 이웃 몇 개</strong>의 라벨을 보고 많은 쪽으로 판단해요(k-최근접 이웃).</p>
+      <div data-lab-knnempty>
+        <p class="lab-hint">기록에 값이 두 개 이상 있어야 해요. 값을 쉼표로 나눠 두 개 보내는 코드로 기록하거나, 예시 데이터로 먼저 연습해 보세요.</p>
+        <button type="button" class="btn btn--ghost" data-lab-sample>예시 데이터 불러오기 (교실 온도·습도)</button>
+      </div>
+      <div data-lab-knnmain hidden>
+        <div class="mon-form lab-bar">
+          <label>가로<select data-lab-kx></select></label>
+          <label>세로<select data-lab-ky></select></label>
+          <label>이웃 수 (k)<select data-lab-k><option value="1">1개</option><option value="3">3개</option><option value="5">5개</option><option value="7">7개</option></select></label>
+          <label>새 점: 가로 값<input type="text" inputmode="decimal" data-lab-qx size="6" /></label>
+          <label>새 점: 세로 값<input type="text" inputmode="decimal" data-lab-qy size="6" /></label>
+          <button type="button" class="btn" data-lab-qnow>지금 값을 새 점으로</button>
+          <button type="button" class="btn btn--ghost" data-lab-sample>예시 데이터 불러오기</button>
+        </div>
+        <p class="mon-state" data-lab-knnmsg role="status"></p>
+        <div class="lab-stripwrap">
+          <svg data-lab-scatter viewBox="0 0 640 380" role="img" aria-label="기록한 값 두 개를 가로와 세로에 놓은 점 그림. 같은 내용이 아래 '기록 표'에 있어요."></svg>
+          <div class="lab-tip" data-lab-knntip hidden></div>
+        </div>
+        <p class="lab-hint">◆ 새 점 · 굵은 테두리는 가장 가까운 이웃이에요. 두 값의 범위가 달라도 공평하도록, 각 값을 그 범위로 나눈 뒤 거리를 재요.</p>
+        <div data-lab-knnresult></div>
+      </div>
+    </div>
+
+    <h2 id="table">5. 기록 표</h2>
     <div class="btn-row lab-tools">
       <button type="button" class="btn btn--ghost" data-lab-csv>CSV로 내려받기</button>
       <button type="button" class="btn btn--ghost" data-lab-clear>모두 지우기</button>

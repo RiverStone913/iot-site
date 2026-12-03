@@ -1,0 +1,34 @@
+---
+// 손으로 해 보는 k-최근접 이웃. 가로 20~32도, 세로 34~82%가 같은 길이로 그려져
+// 그림에서 잰 거리가 "범위를 맞춘 거리"와 같다.
+const { answer = false } = Astro.props;
+const L = 70, T = 24, S = 300;
+const X = (t) => L + ((t - 20) / 12) * S;
+const Y = (h) => T + S - ((h - 34) / 48) * S;
+const good = [[21, 40], [22, 60], [23, 45], [24, 70], [25, 50], [26.5, 58]];
+const bad = [[27.5, 70], [28, 62], [29, 50], [30, 70], [28.5, 80], [31, 55]];
+const q = [26.8, 61];
+const near = [[26.5, 58], [28, 62], [27.5, 70]];
+---
+<svg viewBox="0 0 640 380" role="img" aria-labelledby={answer ? 'knna-t knna-d' : 'knn-t knn-d'} font-family="inherit">
+  <title id={answer ? 'knna-t' : 'knn-t'}>온도와 습도로 나타낸 쾌적, 불쾌 기록과 새 점</title>
+  <desc id={answer ? 'knna-d' : 'knn-d'}>가로는 온도(20~32도), 세로는 습도(34~82퍼센트)이다. 쾌적 기록 여섯 개는 왼쪽 아래에, 불쾌 기록 여섯 개는 오른쪽 위에 모여 있다. 새 점은 온도 26.8도, 습도 61퍼센트로 두 무리의 경계에 있다. 새 점에서 가장 가까운 점은 쾌적(26.5도, 58퍼센트)이고, 둘째와 셋째로 가까운 점은 불쾌(28도 62퍼센트, 27.5도 70퍼센트)이다.</desc>
+  {[20, 23, 26, 29, 32].map((t) => (<g><line x1={X(t)} x2={X(t)} y1={T} y2={T + S} stroke="#e3e9ec" /><text x={X(t)} y={T + S + 18} font-size="12" fill="#56676f" text-anchor="middle">{t}</text></g>))}
+  {[34, 46, 58, 70, 82].map((h) => (<g><line x1={L} x2={L + S} y1={Y(h)} y2={Y(h)} stroke="#e3e9ec" /><text x={L - 8} y={Y(h) + 4} font-size="12" fill="#56676f" text-anchor="end">{h}</text></g>))}
+  <text x={L + S / 2} y={T + S + 40} font-size="12" fill="#56676f" text-anchor="middle">온도(℃) →</text>
+  <text x="20" y={T + S / 2} font-size="12" fill="#56676f" text-anchor="middle" transform={`rotate(-90 20 ${T + S / 2})`}>습도(%) →</text>
+  {answer && near.map(([t, h]) => <line x1={X(q[0])} y1={Y(q[1])} x2={X(t)} y2={Y(h)} stroke="#1b2a31" stroke-width="1.5" stroke-dasharray="5 4" />)}
+  {good.map(([t, h]) => <circle cx={X(t)} cy={Y(h)} r="7" fill="#2b74c7" stroke={answer && near.some((n) => n[0] === t && n[1] === h) ? '#1b2a31' : '#fff'} stroke-width={answer && near.some((n) => n[0] === t && n[1] === h) ? 3 : 2} />)}
+  {bad.map(([t, h]) => <rect x={X(t) - 6.5} y={Y(h) - 6.5} width="13" height="13" rx="2" fill="#d97410" stroke={answer && near.some((n) => n[0] === t && n[1] === h) ? '#1b2a31' : '#fff'} stroke-width={answer && near.some((n) => n[0] === t && n[1] === h) ? 3 : 2} />)}
+  <path d={`M${X(q[0])} ${Y(q[1]) - 11} l11 11 l-11 11 l-11 -11 Z`} fill="#1b2a31" stroke="#fff" stroke-width="2" />
+  <g transform="translate(420 60)" font-size="13" fill="#1b2a31">
+    <circle cx="8" cy="0" r="7" fill="#2b74c7" /><text x="24" y="5">쾌적했던 날</text>
+    <rect x="1.5" y="21.5" width="13" height="13" rx="2" fill="#d97410" /><text x="24" y="33">불쾌했던 날</text>
+    <path d="M8 46 l10 10 l-10 10 l-10 -10 Z" fill="#1b2a31" /><text x="24" y="61">새 점: 오늘 (26.8℃, 61%)</text>
+    {answer ? (
+      <g><text x="0" y="100" font-weight="700">가까운 순서</text><text x="0" y="122">① 쾌적 (26.5℃, 58%)</text><text x="0" y="142">② 불쾌 (28℃, 62%)</text><text x="0" y="162">③ 불쾌 (27.5℃, 70%)</text></g>
+    ) : (
+      <g><text x="0" y="100" font-weight="700">오늘은 쾌적할까, 불쾌할까?</text><text x="0" y="122" fill="#56676f">새 점에서 가장 가까운</text><text x="0" y="140" fill="#56676f">점 3개를 찾아보세요.</text></g>
+    )}
+  </g>
+</svg>

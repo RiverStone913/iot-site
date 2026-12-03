@@ -1,0 +1,269 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import KnnFig from '../../../components/figures/KnnFig.astro';
+import { dayUrl, u } from '../../../lib/url.js';
+
+const knn = `#include "DHT.h"
+
+const int DHT_PIN = 2;
+DHT dht(DHT_PIN, DHT11);
+const int R = 9;
+const int G = 10;
+
+// ───── 여기부터: 실험실에서 복사한 데이터로 바꿔 넣는 자리 ─────
+const int N = 12;          // 데이터 개수
+const int K = 3;           // 이웃 수
+// temp
+float dataX[N] = {21, 22, 23, 24, 25, 26.5, 27.5, 28, 29, 30, 28.5, 31};
+// humi
+float dataY[N] = {40, 60, 45, 70, 50, 58, 70, 62, 50, 70, 80, 55};
+// 라벨: 0 = 쾌적, 1 = 불쾌
+byte label[N] = {0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1};
+const float RANGE_X = 10;   // temp의 범위(최대 - 최소)
+const float RANGE_Y = 40;   // humi의 범위
+// ───── 여기까지 ─────
+
+// 새 점 (x, y)에서 가장 가까운 K개를 찾아 많은 쪽 라벨을 돌려주는 함수
+int classify(float x, float y) {
+  bool used[N];                        // 이미 뽑은 점인지 표시
+  for (int i = 0; i < N; i++) {
+    used[i] = false;
+  }
+
+  int votes = 0;                       // 라벨 1이 받은 표
+  for (int n = 0; n < K; n++) {        // 가장 가까운 점을 K번 뽑기
+    int best = -1;
+    float bestD = 0;
+    for (int i = 0; i < N; i++) {
+      if (!used[i]) {
+        float dx = (dataX[i] - x) / RANGE_X;   // 범위로 나눠 공평하게
+        float dy = (dataY[i] - y) / RANGE_Y;
+        float d = dx * dx + dy * dy;           // 거리(의 제곱)
+        if (best == -1 || d < bestD) {
+          best = i;
+          bestD = d;
+        }
+      }
+    }
+    used[best] = true;
+    votes = votes + label[best];
+  }
+
+  if (votes * 2 > K) {                 // 절반보다 많으면 라벨 1
+    return 1;
+  }
+  return 0;
+}
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  Serial.println("temp,humi,result");
+}
+
+void loop() {
+  float temp = dht.readTemperature();
+  float humi = dht.readHumidity();
+  if (isnan(temp) || isnan(humi)) {
+    return;
+  }
+
+  int result = classify(temp, humi);   // 0 또는 1
+
+  digitalWrite(G, result == 0);        // 라벨 0이면 초록
+  digitalWrite(R, result == 1);        // 라벨 1이면 빨강
+
+  Serial.print(temp);
+  Serial.print(",");
+  Serial.print(humi);
+  Serial.print(",");
+  Serial.println(result);
+  delay(2000);
+}`;
+---
+<Lesson
+  day={7}
+  period={3}
+  standards={['사자 03-01-03']}
+  goals={[
+    '값 하나의 기준으로는 가를 수 없는 문제가 있음을 데이터로 확인할 수 있다.',
+    '값 두 개를 점 그림에 놓고, 가장 가까운 이웃의 라벨로 새 점을 판단할 수 있다(k-최근접 이웃).',
+    '이웃 수와 데이터가 판단에 주는 영향을 설명하고, 이 방법의 한계를 말할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 같은 28℃인데</h2>
+  <p>기온이 똑같이 28℃인 날도, 어떤 날은 견딜 만하고 어떤 날은 끈적하고 짜증이 나요. 차이는 <strong>습도</strong>예요. 그렇다고 습도만 보면 될까요? 습도가 80%여도 20℃인 봄비 오는 날은 불쾌하지 않아요.</p>
+  <Quiz q="'불쾌한 날'을 가려내는 규칙으로 가장 알맞은 것은?" options={['온도가 27℃ 이상이면 불쾌', '습도가 65% 이상이면 불쾌', '온도와 습도를 함께 봐야 한다', '센서로는 알 수 없다']} answer={2}>
+    온도만으로도, 습도만으로도 틀리는 날이 생겨요. 5일차의 "숫자 하나로는 못 가르는 것이 있다"가 바로 이런 경우예요.
+  </Quiz>
+  <p>5일차에는 값 <strong>하나</strong>에 기준값 하나를 그었어요. 오늘은 값 <strong>두 개</strong>를 함께 써서 판단해요.</p>
+
+  <h2 id="hand">활동 1: 손으로 판단해 보기</h2>
+  <p>어느 교실에서 여러 날 온도와 습도를 재고, 그날 쾌적했는지 불쾌했는지 라벨을 붙였어요. 값이 두 개이므로 줄이 아니라 <strong>평면</strong>에 점을 찍어요. 가로가 온도, 세로가 습도예요.</p>
+  <figure>
+    <KnnFig />
+    <figcaption>오늘의 값(◆)은 두 무리의 사이에 있어요.</figcaption>
+  </figure>
+  <p>방법은 단순해요. <strong>"비슷한 날은 비슷했을 것이다."</strong> 새 점에서 가장 가까운 점 몇 개를 찾아, 그 점들의 라벨 가운데 많은 쪽으로 판단해요.</p>
+  <Quiz q="새 점(◆)에서 가장 가까운 점 3개의 라벨은?" options={['쾌적 3개', '쾌적 2개, 불쾌 1개', '쾌적 1개, 불쾌 2개', '불쾌 3개']} answer={2}>
+    가장 가까운 점은 쾌적이지만, 둘째와 셋째는 불쾌예요. 2 대 1로 "불쾌"라고 판단해요.
+  </Quiz>
+  <Reveal label="가장 가까운 3개 보기">
+    <figure>
+      <KnnFig answer={true} />
+      <figcaption>굵은 테두리가 가장 가까운 이웃 3개예요.</figcaption>
+    </figure>
+  </Reveal>
+  <Quiz q="같은 그림에서 가장 가까운 점을 1개만 본다면 판단은?" options={['쾌적', '불쾌', '판단할 수 없다', '둘 다']} answer={0}>
+    가장 가까운 한 점은 쾌적이에요. 몇 개를 보느냐에 따라 판단이 달라질 수 있어요.
+  </Quiz>
+  <Callout title="이 방법의 이름: k-최근접 이웃">
+    <p>가장 가까운 이웃 k개를 보고 판단하는 이 방법을 <span class="term">k-최근접 이웃</span>이라고 해요. k는 "몇 개를 볼지"예요. 규칙을 한 줄도 쓰지 않았는데 판단이 나온다는 점이 중요해요. <strong>데이터가 곧 규칙</strong>이에요. 2일차의 "학습으로 판단"에 한 걸음 더 다가갔어요.</p>
+  </Callout>
+
+  <h2 id="lab">활동 2: 실험실에서 해 보기</h2>
+  <Activity title="예시 데이터로 연습" time="약 10분" kind="실험">
+    <ol class="steps">
+      <li><a href={u('lab/')} target="_blank" rel="noopener">센서 데이터 실험실</a>을 열고 "4. 값 두 개로 판단하기"에서 <strong>"예시 데이터 불러오기"</strong>를 눌러요. 지난 기록은 지워지니, 남겨야 하면 먼저 CSV로 내려받아요.</li>
+      <li><strong>값 하나로 해 보기</strong>: "3. 기준값 시험하기"에서 "가장 잘 맞는 기준값 찾기"를 누르고 맞은 수를 적어요. 맨 위 "볼 값"을 humi로 바꿔 한 번 더 해요.</li>
+      <li><strong>값 두 개로 해 보기</strong>: "4. 값 두 개로 판단하기"의 "하나씩 빼고 시험했을 때 맞게 판단"한 수를 적어요.</li>
+      <li>새 점에 온도 27, 습도 60을 넣어 봐요. 어떤 이웃이 뽑히고 어떻게 판단하나요?</li>
+      <li>이웃 수(k)를 1, 3, 5, 7로 바꿔 가며 맞은 수와 새 점의 판단이 어떻게 변하는지 봐요.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>방법</th><th>맞게 판단한 수 (30개 가운데)</th></tr></thead>
+        <tbody>
+          <tr><th>온도 하나의 기준값</th><td class="blank-cell"></td></tr>
+          <tr><th>습도 하나의 기준값</th><td class="blank-cell"></td></tr>
+          <tr><th>값 두 개, 이웃 3개</th><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Memo id="d07p3-lab" label="세 방법의 맞은 수 / k를 바꿨을 때 달라진 점" rows={3} />
+  <Callout type="more" title="'하나씩 빼고 시험'이란?">
+    <p>5일차에 "기준을 찾은 데이터로 다시 시험하면 안 된다"고 했어요. 그런데 데이터가 30개뿐이라 시험용을 따로 떼기 아까워요. 그래서 점 하나를 잠깐 빼고 나머지 29개로 그 점을 맞혀 봐요. 이것을 30개 모두에 대해 되풀이해요. 모든 점이 한 번씩 "처음 보는 문제"가 되는 셈이에요.</p>
+  </Callout>
+  <Callout type="think" title="예시 데이터는 누가 만들었을까?">
+    <p>이 30개는 실제로 잰 값이 아니라 연습용으로 만든 값이에요. 온도와 습도로 계산하는 "불쾌지수" 공식에 사람마다의 차이를 조금 섞어 라벨을 붙였어요. 그래서 경계 근처에는 비슷한 값인데 라벨이 다른 점이 있어요. 실제 데이터에도 이런 일은 늘 있어요.</p>
+  </Callout>
+
+  <h3>이웃을 몇 개 볼까?</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>이웃 수</th><th>좋은 점</th><th>나쁜 점</th></tr></thead>
+      <tbody>
+        <tr><th>적게 (1개)</th><td>가까운 것만 보므로 세밀하게 가른다</td><td>잘못 붙은 라벨 하나, 튀는 값 하나에 그대로 속는다</td></tr>
+        <tr><th>많이 (7개, 그 이상)</th><td>튀는 점 한두 개에 흔들리지 않는다</td><td>멀리 있는 점까지 끼어들어 경계가 뭉개진다. 수가 많은 라벨 쪽으로 쏠린다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>6일차의 "연속 3번" 조건과 닮았어요. 여러 개를 보면 잡음에 강해지지만 무뎌져요. k는 보통 홀수로 정해요. 짝수면 표가 반반으로 갈릴 수 있기 때문이에요.</p>
+
+  <h2 id="mine">활동 3: 내 센서로 해 보기</h2>
+  <p>교실의 온도와 습도는 한 시간 동안 거의 변하지 않아요. 그래서 오늘은 센서 주변을 우리가 바꿔 두 상태를 만들어요.</p>
+  <Activity title="두 상태의 데이터 모으기" time="약 12분" kind="실습">
+    <ol class="steps">
+      <li>보드에 2교시 실습 2의 "온도와 습도 읽기" 코드를 올려요. ("temp,humi"를 보내는 코드)</li>
+      <li>실험실에서 "모두 지우기"를 누른 뒤 "보드 연결"을 눌러요. 라벨 이름을 <strong>"평소"</strong>와 <strong>"숨"</strong>으로 바꿔요.</li>
+      <li><strong>"평소" 10개</strong>: 센서를 그대로 두고 2~3초에 한 번씩 "평소" 단추를 눌러요. 중간에 센서를 손으로 잠깐 감싸 쥐었다가 놓은 뒤의 값도 몇 개 넣어요.</li>
+      <li><strong>"숨" 10개</strong>: 센서에 입김을 불고, 값이 오르는 동안과 내려오는 동안 2~3초에 한 번씩 "숨" 단추를 눌러요.</li>
+      <li>"4. 값 두 개로 판단하기"의 점 그림을 봐요. 두 무리가 어떻게 놓였나요?</li>
+      <li><strong>시험</strong>: 짝이 센서에 무엇인가 해요(입김을 살짝만, 손으로 감싸기, 그대로 두기). 나는 보지 않고 "지금 값을 새 점으로"를 눌러 판단이 맞는지 확인해요. 다섯 번 해요.</li>
+    </ol>
+  </Activity>
+  <Memo id="d07p3-mine" label="두 무리가 놓인 모습 / 시험 5번 가운데 맞은 횟수 / 틀린 경우" rows={3} placeholder="예: 숨은 오른쪽 위로 길게 늘어선다. 5번 중 4번 맞음. 입김이 식어 가는 중간에 '평소'로 틀림." />
+  <Reveal label="생각해 볼 점 보기">
+    <ul>
+      <li>입김은 습도를 크게, 온도를 조금 올려요. 손으로 감싸면 온도가 오르고 습도는 조금만 변해요. 값 두 개를 함께 보면 이 둘을 가를 수 있어요.</li>
+      <li>2교시에 잰 것처럼 습도 센서는 내려갈 때 느려요. 숨을 멈춘 뒤에도 한동안 "숨"으로 판단해요. 센서의 반응 속도가 판단의 빠르기를 정해요.</li>
+      <li>"평소"를 한 자리에서만 모았다면, 자리를 옮기거나 날씨가 바뀌면 "평소"도 달라져요. 5일차의 한계와 같아요.</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="board">활동 4: 보드 혼자 판단하게 하기</h2>
+  <p>지금까지는 판단을 PC의 브라우저가 했어요. 데이터를 보드 안에 넣으면 PC 없이 보드 혼자 판단할 수 있어요. 3일차의 "판단의 자리"를 기기 안으로 옮기는 것이에요.</p>
+  <Activity title="데이터를 코드에 옮기기" time="약 10분" kind="실습">
+    <p><strong>준비물 추가</strong>: 3색 LED 모듈(R → D9, G → D10, − → GND)</p>
+    <ol class="steps">
+      <li>실험실의 "보드 코드에 붙여 넣을 데이터 보기"를 펼쳐 내용을 모두 복사해요.</li>
+      <li>아래 코드를 아두이노 IDE에 붙여 넣고, "여기부터"와 "여기까지" 사이를 복사한 내용으로 바꿔요.</li>
+      <li>실험실에서 "연결 끊기"를 누르고 업로드해요.</li>
+      <li>평소에는 초록, 입김을 불면 빨강이 켜지는지 확인해요. 판단은 2초에 한 번 바뀌어요.</li>
+    </ol>
+    <p>시간이 모자라면 데이터를 바꾸지 않고 그대로 올려도 돼요. 그러면 활동 1의 그림 속 12개 점으로 "쾌적/불쾌"를 판단해요.</p>
+  </Activity>
+  <CodeBlock code={knn} title="보드 안에서 가장 가까운 이웃 찾기" result="센서 값에서 가장 가까운 데이터 3개를 찾아 초록(라벨 0) 또는 빨강(라벨 1)을 켜요." />
+  <Order q="classify 함수가 하는 일을 순서대로 놓아 보세요." items={[
+    '새 점과 모든 데이터 점 사이의 거리를 잰다',
+    '아직 뽑지 않은 점 가운데 가장 가까운 점을 뽑는다',
+    '뽑은 점의 라벨을 표에 더하고, K개가 될 때까지 되풀이한다',
+    '표가 절반보다 많은 쪽의 라벨을 돌려준다',
+  ]}>
+    거리 재기 → 가장 가까운 점 뽑기 → K번 되풀이 → 많은 쪽으로 판단. 손으로 한 것과 똑같아요.
+  </Order>
+  <Callout type="think" title="규칙 코드와 무엇이 다를까?">
+    <p>5일차의 야간등은 <code>if (value &gt;= 기준값)</code> 한 줄이 판단이었어요. 이 코드에는 "몇 ℃ 이상이면"이라는 줄이 어디에도 없어요. 판단을 바꾸고 싶으면 코드를 고치는 것이 아니라 <strong>데이터를 바꿔요.</strong> 대신 데이터가 틀리면 판단도 틀리고, 왜 그렇게 판단했는지 한눈에 보이지 않아요.</p>
+  </Callout>
+
+  <h2 id="limit">이 방법의 한계</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>한계</th><th>왜 생길까</th><th>어떻게 줄일까</th></tr></thead>
+      <tbody>
+        <tr><th>데이터가 없는 곳은 모른다</th><td>가까운 이웃이 사실은 멀리 있는 점일 수 있어서</td><td>쓰일 상황을 골고루 담아 데이터를 모아요</td></tr>
+        <tr><th>한쪽 라벨이 훨씬 많으면 쏠린다</th><td>이웃에 그 라벨이 끼어들 가능성이 커서</td><td>두 라벨의 수를 비슷하게 모아요</td></tr>
+        <tr><th>값의 범위가 다르면 한 값이 판단을 좌우한다</th><td>습도는 수십씩, 온도는 1~2씩 변해서 거리를 그대로 재면 습도만 보게 됨</td><td>각 값을 범위로 나눈 뒤 거리를 재요 (코드의 RANGE)</td></tr>
+        <tr><th>데이터가 많으면 느리고 무겁다</th><td>판단할 때마다 모든 점과 거리를 재야 해서</td><td>작은 보드에는 꼭 필요한 점만 넣어요. 우리 보드는 40개쯤이 한계예요</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="k-최근접 이웃이 새 점을 판단하는 방법은?" options={['모든 점의 평균을 낸다', '가장 가까운 점 k개의 라벨 가운데 많은 쪽을 고른다', '가장 먼 점의 라벨을 고른다', '미리 정한 기준값과 비교한다']} answer={1}>
+    "비슷한 것은 비슷할 것이다"라는 생각으로, 가까운 이웃의 라벨을 따라요.
+  </Quiz>
+  <Quiz n="2" q="k를 1로 했을 때 생기기 쉬운 문제는?" options={['계산이 너무 느려진다', '잘못 붙은 라벨 하나에 그대로 속는다', '수가 많은 라벨 쪽으로 쏠린다', '판단을 할 수 없다']} answer={1}>
+    한 점만 보면 그 점이 틀렸을 때 그대로 틀려요. 여러 개를 보면 한두 개의 잘못에 덜 흔들려요.
+  </Quiz>
+  <Quiz n="3" q="거리를 잴 때 온도와 습도를 각각 범위로 나누는 까닭은?" options={['계산을 빠르게 하려고', '숫자가 크게 변하는 값 하나가 판단을 좌우하지 않게 하려고', '센서의 오차를 없애려고', '보드의 기억 공간을 아끼려고']} answer={1}>
+    습도는 30~80처럼 넓게, 온도는 20~30처럼 좁게 변해요. 그대로 재면 습도의 차이만 크게 반영돼요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>사례 속 센서의 종류와 역할, 센서 조합</li>
+        <li>검출 대상에 따른 분류: 물리량과 화학량</li>
+        <li>센서를 고르는 기준, 반응 속도 재기</li>
+        <li>토양 수분 센서, 온습도 센서와 라이브러리</li>
+        <li>값 두 개로 판단하기: k-최근접 이웃</li>
+        <li>하나씩 빼고 시험하기, 이웃 수의 영향</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>8일차 예고</h3>
+      <ul>
+        <li>출력 신호 형식에 따른 센서의 분류</li>
+        <li>도트 매트릭스로 그림 표시하기</li>
+        <li>LCD에 센서 값 표시하기</li>
+      </ul>
+      <p><a href={dayUrl(8)} style="color:#fff">8일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>실험실 "연결 끊기" → USB 분리 → 토양 수분 센서의 머리를 휴지로 닦기 → 컵의 물 버리기 → 부품 수 확인(토양 수분 센서 머리와 몸통, 온습도 센서, 부저, 3색 LED 모듈) → 키트 반납 → PC 종료</p>
+  </Callout>
+</Lesson>

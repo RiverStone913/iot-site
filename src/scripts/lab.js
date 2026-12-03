@@ -23,10 +23,14 @@ if (root) {
     latest: null,
     lines: [],
     hover: -1,
+    kx: Number.isInteger(saved.kx) ? saved.kx : 0, // 값 두 개로 판단하기: 가로축, 세로축, 이웃 수, 새 점
+    ky: Number.isInteger(saved.ky) ? saved.ky : 1,
+    k: [1, 3, 5, 7].includes(saved.k) ? saved.k : 3,
+    q: Array.isArray(saved.q) && saved.q.length === 2 ? saved.q : [null, null],
   };
   const save = () => {
-    const { names, samples, col, thr, dir, colNames } = state;
-    try { localStorage.setItem(KEY, JSON.stringify({ names, samples, col, thr, dir, colNames })); } catch { /* 저장 공간 부족은 무시 */ }
+    const { names, samples, col, thr, dir, colNames, kx, ky, k, q } = state;
+    try { localStorage.setItem(KEY, JSON.stringify({ names, samples, col, thr, dir, colNames, kx, ky, k, q })); } catch { /* 저장 공간 부족은 무시 */ }
   };
   const colName = (i) => state.colNames[i] || `값${i + 1}`;
   const predict = (v) => ((v >= state.thr) === (state.dir === 1) ? 1 : 0);
@@ -188,6 +192,7 @@ if (root) {
   }
 
   function renderData() {
+    renderKnn();
     const [a, b] = state.names;
     $('[data-lab-add="0"]').textContent = `"${a}"로 기록 (1)`;
     $('[data-lab-add="1"]').textContent = `"${b}"로 기록 (2)`;
@@ -274,6 +279,141 @@ if (root) {
 }</pre>`;
   }
 
+  // ---------- 값 두 개로 판단하기 (k-최근접 이웃) ----------
+  const knnPoints = () => state.samples
+    .map((s, i) => ({ i, l: s.l, x: s.v[state.kx], y: s.v[state.ky] }))
+    .filter((p) => typeof p.x === 'number' && typeof p.y === 'number');
+  const span = (vals) => { const lo = Math.min(...vals), hi = Math.max(...vals); return { lo, r: hi - lo < 1e-9 ? 1 : hi - lo }; };
+  // 두 값의 범위가 서로 달라도 공평하게 재도록, 각 값을 범위로 나눈 뒤 거리를 잰다
+  function knnVote(pts, qx, qy, k, sx, sy) {
+    const near = pts
+      .map((p) => ({ p, d: Math.hypot((p.x - qx) / sx.r, (p.y - qy) / sy.r) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, Math.min(k, pts.length));
+    const votes = [0, 1].map((l) => near.filter((n) => n.p.l === l).length);
+    const label = votes[0] === votes[1] ? near[0].p.l : (votes[1] > votes[0] ? 1 : 0);
+    return { near, votes, label };
+  }
+
+  function renderKnn() {
+    const box = $('[data-lab-knn]');
+    if (!box) return;
+    const width = state.samples.length ? Math.max(...state.samples.map((s) => s.v.length)) : 0;
+    const two = width >= 2;
+    $('[data-lab-knnempty]').hidden = two;
+    $('[data-lab-knnmain]').hidden = !two;
+    if (!two) return;
+    if (state.kx >= width) state.kx = 0;
+    if (state.ky >= width || state.ky === state.kx) state.ky = state.kx === 0 ? 1 : 0;
+    ['kx', 'ky'].forEach((key) => {
+      const sel = $(`[data-lab-${key}]`);
+      const html = Array.from({ length: width }, (_, i) => `<option value="${i}">${esc(colName(i))}</option>`).join('');
+      if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+      sel.value = String(state[key]);
+    });
+    $('[data-lab-k]').value = String(state.k);
+
+    const pts = knnPoints();
+    const svg = $('[data-lab-scatter]');
+    const res = $('[data-lab-knnresult]');
+    const W = 640, H = 380, L = 56, R = 18, T = 16, B = 48;
+    if (!pts.length) { svg.innerHTML = ''; res.innerHTML = ''; return; }
+    const [qx, qy] = state.q;
+    const hasQ = typeof qx === 'number' && typeof qy === 'number';
+    const sx = span(pts.map((p) => p.x)), sy = span(pts.map((p) => p.y));
+    const [x0, x1] = domain(hasQ ? [...pts.map((p) => p.x), qx] : pts.map((p) => p.x));
+    const [y0, y1] = domain(hasQ ? [...pts.map((p) => p.y), qy] : pts.map((p) => p.y));
+    const X = (v) => L + ((v - x0) / (x1 - x0)) * (W - L - R);
+    const Y = (v) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
+    const tick = (v) => fmt(Math.round(v * 10) / 10);
+    let out = '';
+    for (let i = 0; i <= 4; i += 1) {
+      const tx = x0 + ((x1 - x0) * i) / 4, ty = y0 + ((y1 - y0) * i) / 4;
+      out += `<line x1="${X(tx)}" x2="${X(tx)}" y1="${T}" y2="${H - B}" stroke="#eef2f4" /><text x="${X(tx)}" y="${H - B + 18}" text-anchor="middle" font-size="12" fill="#56676f">${tick(tx)}</text>`;
+      out += `<line x1="${L}" x2="${W - R}" y1="${Y(ty)}" y2="${Y(ty)}" stroke="#eef2f4" /><text x="${L - 8}" y="${Y(ty) + 4}" text-anchor="end" font-size="12" fill="#56676f">${tick(ty)}</text>`;
+    }
+    out += `<text x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#56676f">${esc(colName(state.kx))} →</text>`;
+    out += `<text x="14" y="${(T + H - B) / 2}" text-anchor="middle" font-size="12" fill="#56676f" transform="rotate(-90 14 ${(T + H - B) / 2})">${esc(colName(state.ky))} →</text>`;
+
+    const vote = hasQ ? knnVote(pts, qx, qy, state.k, sx, sy) : null;
+    const nearSet = new Set(vote ? vote.near.map((n) => n.p.i) : []);
+    if (vote) vote.near.forEach((n) => { out += `<line x1="${X(qx)}" y1="${Y(qy)}" x2="${X(n.p.x)}" y2="${Y(n.p.y)}" stroke="#1b2a31" stroke-width="1.5" stroke-dasharray="5 4" />`; });
+    pts.forEach((p) => {
+      const cx = X(p.x), cy = Y(p.y), c = COLORS[p.l];
+      const ring = nearSet.has(p.i) ? `stroke="#1b2a31" stroke-width="3"` : `stroke="#fff" stroke-width="2"`;
+      const tip = `${p.i + 1}번 · ${state.names[p.l]} · ${colName(state.kx)} ${fmt(p.x)}, ${colName(state.ky)} ${fmt(p.y)}${nearSet.has(p.i) ? ' · 가까운 이웃' : ''}`;
+      out += p.l === 0
+        ? `<circle class="lab-dot" tabindex="0" cx="${cx}" cy="${cy}" r="6.5" fill="${c}" ${ring} data-tip="${esc(tip)}" />`
+        : `<rect class="lab-dot" tabindex="0" x="${cx - 6}" y="${cy - 6}" width="12" height="12" rx="2" fill="${c}" ${ring} data-tip="${esc(tip)}" />`;
+    });
+    if (hasQ) {
+      const cx = X(qx), cy = Y(qy);
+      out += `<path class="lab-dot" tabindex="0" d="M${cx} ${cy - 11} L${cx + 11} ${cy} L${cx} ${cy + 11} L${cx - 11} ${cy} Z" fill="#1b2a31" stroke="#fff" stroke-width="2" data-tip="${esc(`새 점 · ${colName(state.kx)} ${fmt(qx)}, ${colName(state.ky)} ${fmt(qy)}`)}" />`;
+    }
+    svg.innerHTML = out;
+
+    // 하나씩 빼고 시험: 점 하나를 빼고 나머지로 그 점을 맞혀 본다
+    let html = '';
+    const [a, b] = state.names;
+    if (vote) {
+      html += `<p class="lab-dir">새 점(◆)에서 가장 가까운 ${vote.near.length}개: <span class="lab-key lab-key--a"></span>${esc(a)} ${vote.votes[0]}개, <span class="lab-key lab-key--b"></span>${esc(b)} ${vote.votes[1]}개 → <strong>"${esc(state.names[vote.label])}"</strong>(으)로 판단</p>`;
+    } else {
+      html += '<p class="lab-hint">새 점의 값 두 개를 넣거나 "지금 값을 새 점으로"를 누르면, 가장 가까운 이웃을 찾아 판단해요.</p>';
+    }
+    if (pts.length >= 3) {
+      const miss = [0, 0];
+      pts.forEach((p) => {
+        const others = pts.filter((o) => o.i !== p.i);
+        if (knnVote(others, p.x, p.y, state.k, sx, sy).label !== p.l) miss[p.l] += 1;
+      });
+      const ok = pts.length - miss[0] - miss[1];
+      html += `<ul class="mon-stats">
+        <li><b>${ok} / ${pts.length}</b>하나씩 빼고 시험했을 때 맞게 판단 (${Math.round((ok / pts.length) * 100)}%)</li>
+        <li><b>${miss[0]}</b>"${esc(a)}"인데 "${esc(b)}"(으)로 판단</li>
+        <li><b>${miss[1]}</b>"${esc(b)}"인데 "${esc(a)}"(으)로 판단</li>
+      </ul>`;
+    }
+    const use = pts.slice(0, 40);
+    const arr = (f) => use.map(f).join(', ');
+    html += `<details class="lab-details"><summary>보드 코드에 붙여 넣을 데이터 보기 (${use.length}개)</summary>
+<pre class="lab-code">const int N = ${use.length};          // 데이터 개수
+const int K = ${state.k};           // 이웃 수
+// ${esc(colName(state.kx))}
+float dataX[N] = {${arr((p) => fmt(p.x))}};
+// ${esc(colName(state.ky))}
+float dataY[N] = {${arr((p) => fmt(p.y))}};
+// 라벨: 0 = ${esc(a)}, 1 = ${esc(b)}
+byte label[N] = {${arr((p) => p.l)}};
+const float RANGE_X = ${fmt(sx.r)};   // ${esc(colName(state.kx))}의 범위(최대 - 최소)
+const float RANGE_Y = ${fmt(sy.r)};   // ${esc(colName(state.ky))}의 범위</pre>
+${pts.length > 40 ? '<p class="lab-hint">보드의 기억 공간이 작아서 처음 40개만 옮겨요.</p>' : ''}</details>`;
+    res.innerHTML = html;
+  }
+
+  // 예시 데이터: 여러 날의 교실 온도·습도와 "쾌적/불쾌" 라벨 (연습용으로 만든 값)
+  function loadSample() {
+    if (state.samples.length && !window.confirm(`지금 기록 ${state.samples.length}개를 지우고 예시 데이터를 불러올까요?`)) return;
+    let seed = 20270414;
+    const rnd = () => { // 늘 같은 값이 나오는 난수 (mulberry32)
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const list = [];
+    for (let i = 0; i < 30; i += 1) {
+      const t = Math.round((21 + rnd() * 11) * 2) / 2;
+      const h = Math.round(30 + rnd() * 55);
+      const di = 0.81 * t + 0.01 * h * (0.99 * t - 14.3) + 46.3 + (rnd() - 0.5) * 3; // 불쾌지수에 사람마다의 차이를 조금 섞음
+      list.push({ l: di >= 75 ? 1 : 0, v: [t, h], t: Date.now() + i });
+    }
+    state.samples = list; state.names = ['쾌적', '불쾌']; state.colNames = ['temp', 'humi'];
+    state.col = 0; state.thr = null; state.kx = 0; state.ky = 1; state.q = [null, null];
+    root.querySelectorAll('[data-lab-name]').forEach((inp) => { inp.value = state.names[Number(inp.dataset.labName)]; });
+    $('[data-lab-msg]').textContent = '예시 데이터 30개를 불러왔어요. 실제로 잰 값이 아니라 연습용으로 만든 값이에요.';
+    save(); renderLive(); renderData();
+  }
+
   function findBest() {
     const pts = state.samples.map((s) => ({ l: s.l, v: s.v[state.col] })).filter((p) => typeof p.v === 'number');
     const uniq = [...new Set(pts.map((p) => p.v))].sort((p, q) => p - q);
@@ -356,21 +496,46 @@ if (root) {
   live.addEventListener('pointerleave', () => { state.hover = -1; schedule(); });
 
   // 점 위에 마우스를 올리거나 초점을 주면 값 표시
-  const tip = $('[data-lab-tip]');
-  const strip = $('[data-lab-strip]');
-  const showTip = (el) => {
-    const wrap = strip.parentElement.getBoundingClientRect();
-    const box = el.getBoundingClientRect();
-    tip.textContent = el.dataset.tip;
-    tip.hidden = false;
-    const left = Math.max(4, Math.min(wrap.width - tip.offsetWidth - 4, box.left - wrap.left + box.width / 2 - tip.offsetWidth / 2));
-    tip.style.left = `${left}px`;
-    tip.style.top = `${box.top - wrap.top - tip.offsetHeight - 8}px`;
+  const bindTips = (svg, tip) => {
+    const showTip = (el) => {
+      const wrap = svg.parentElement.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      tip.textContent = el.dataset.tip;
+      tip.hidden = false;
+      const left = Math.max(4, Math.min(wrap.width - tip.offsetWidth - 4, box.left - wrap.left + box.width / 2 - tip.offsetWidth / 2));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${Math.max(0, box.top - wrap.top - tip.offsetHeight - 8)}px`;
+    };
+    svg.addEventListener('pointerover', (e) => { if (e.target.dataset.tip) showTip(e.target); });
+    svg.addEventListener('pointerout', () => { tip.hidden = true; });
+    svg.addEventListener('focusin', (e) => { if (e.target.dataset.tip) showTip(e.target); });
+    svg.addEventListener('focusout', () => { tip.hidden = true; });
   };
-  strip.addEventListener('pointerover', (e) => { if (e.target.dataset.tip) showTip(e.target); });
-  strip.addEventListener('pointerout', () => { tip.hidden = true; });
-  strip.addEventListener('focusin', (e) => { if (e.target.dataset.tip) showTip(e.target); });
-  strip.addEventListener('focusout', () => { tip.hidden = true; });
+  bindTips($('[data-lab-strip]'), $('[data-lab-tip]'));
+  bindTips($('[data-lab-scatter]'), $('[data-lab-knntip]'));
+
+  // 값 두 개로 판단하기
+  ['kx', 'ky'].forEach((key) => $(`[data-lab-${key}]`).addEventListener('change', (e) => {
+    const v = Number(e.target.value), other = key === 'kx' ? 'ky' : 'kx';
+    if (state[other] === v) state[other] = state[key]; // 같은 값을 고르면 두 축을 맞바꾼다
+    state[key] = v; state.q = [null, null]; syncQ(); save(); renderKnn();
+  }));
+  $('[data-lab-k]').addEventListener('change', (e) => { state.k = Number(e.target.value); save(); renderKnn(); });
+  const qInputs = [$('[data-lab-qx]'), $('[data-lab-qy]')];
+  function syncQ() { qInputs.forEach((inp, i) => { if (document.activeElement !== inp) inp.value = typeof state.q[i] === 'number' ? fmt(state.q[i]) : ''; }); }
+  qInputs.forEach((inp, i) => inp.addEventListener('input', () => {
+    const v = Number(inp.value);
+    state.q[i] = inp.value.trim() !== '' && Number.isFinite(v) ? v : null;
+    save(); renderKnn();
+  }));
+  $('[data-lab-qnow]').addEventListener('click', () => {
+    const msg = $('[data-lab-knnmsg]');
+    if (!state.latest || typeof state.latest[state.kx] !== 'number' || typeof state.latest[state.ky] !== 'number') { msg.textContent = '지금 받고 있는 값이 두 개가 아니에요. 값을 직접 적어 넣어도 돼요.'; return; }
+    state.q = [state.latest[state.kx], state.latest[state.ky]]; msg.textContent = '';
+    syncQ(); save(); renderKnn();
+  });
+  root.querySelectorAll('[data-lab-sample]').forEach((b) => b.addEventListener('click', () => { loadSample(); syncQ(); }));
+  syncQ();
 
   window.addEventListener('pagehide', () => { disconnect(); });
   syncButtons();

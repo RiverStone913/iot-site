@@ -1,0 +1,277 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { u } from '../../../lib/url.js';
+
+const soilRead = `const int SOIL = A0;
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int value = analogRead(SOIL);    // 0~1023, 젖을수록 작은 값
+  Serial.println(value);
+  delay(200);
+}`;
+
+const dhtRead = `#include "DHT.h"                   // 온습도 센서 라이브러리 불러오기
+
+const int DHT_PIN = 2;
+DHT dht(DHT_PIN, DHT11);           // 2번 핀에 DHT11 센서가 있다고 알려 주기
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();                     // 센서 준비
+  Serial.println("temp,humi");
+}
+
+void loop() {
+  float temp = dht.readTemperature();   // 온도(℃)
+  float humi = dht.readHumidity();      // 습도(%)
+
+  if (isnan(temp) || isnan(humi)) {     // 읽기에 실패하면 이번에는 건너뛰기
+    return;
+  }
+
+  Serial.print(temp);
+  Serial.print(",");
+  Serial.println(humi);
+  delay(2000);                     // 이 센서는 2초에 한 번만 읽을 수 있어요
+}`;
+
+const both = `#include "DHT.h"
+
+const int SOIL = A0;
+const int DHT_PIN = 2;
+DHT dht(DHT_PIN, DHT11);
+
+void setup() {
+  Serial.begin(9600);
+  dht.begin();
+  Serial.println("soil,humi");
+}
+
+void loop() {
+  int soil = analogRead(SOIL);
+  float humi = dht.readHumidity();
+
+  if (isnan(humi)) {
+    return;
+  }
+
+  Serial.print(soil);
+  Serial.print(",");
+  Serial.println(humi);
+  delay(1000);
+}`;
+
+const spill = `const int SOIL = A0;
+const int BUZZER = 8;
+const int R = 9;
+
+const int WET = 600;               // 기준값: 이보다 작으면 "젖었다" → 내 측정값으로 바꾸기
+const int NEED = 3;                // 연속으로 몇 번 젖어야 경보를 낼지
+
+int count = 0;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BUZZER, OUTPUT);
+  pinMode(R, OUTPUT);
+}
+
+void loop() {
+  int value = analogRead(SOIL);
+  Serial.println(value);
+
+  if (value < WET) {
+    count = count + 1;
+  } else {
+    count = 0;
+  }
+
+  if (count >= NEED) {             // 6일차의 "연속 조건"
+    digitalWrite(R, HIGH);
+    tone(BUZZER, 988, 100);
+  } else {
+    digitalWrite(R, LOW);
+  }
+  delay(200);
+}`;
+---
+<Lesson
+  day={7}
+  period={2}
+  standards={['사자 03-01-03']}
+  goals={[
+    '토양 수분 센서와 온습도 센서를 연결해 값을 읽을 수 있다.',
+    '외부 라이브러리를 설치하고 불러와 쓸 수 있다.',
+    '두 센서의 측정값과 반응 속도를 직접 재서 비교할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 숫자가 없는 것을 숫자로</h2>
+  <p>"축축하다", "눅눅하다", "후텁지근하다"는 느낌이에요. 사람마다 다르고 숫자가 없어요. 센서는 이런 것을 숫자로 바꿔 줘요. 1교시에 표로 정리한 센서 가운데 두 가지를 직접 써 보고, 표에 적힌 말이 맞는지 <strong>재서 확인</strong>해요.</p>
+
+  <h2 id="soil">실습 1: 토양 수분 센서</h2>
+  <p><span class="term">토양 수분 센서</span>는 금속 다리 두 개 사이로 전기가 얼마나 잘 흐르는지를 재요. 전기는 물에서 잘 흐르므로, 다리 사이에 수분이 많을수록 저항이 작아져요. 화분의 흙뿐 아니라 빗물, 물 높이를 감지하는 데도 같은 원리를 써요.</p>
+  <Activity title="연결하고 값 읽기" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: 토양 수분 센서(머리와 몸통), 점퍼선, 물을 조금 담은 컵, 휴지</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>센서 몸통의 핀</th><th>보드</th></tr></thead>
+        <tbody>
+          <tr><th>VCC</th><td>5V</td></tr>
+          <tr><th>GND</th><td>GND</td></tr>
+          <tr><th>A0 (아날로그 출력)</th><td>A0</td></tr>
+          <tr><th>D0 (디지털 출력)</th><td>연결하지 않음</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>센서의 머리(두 갈래로 갈라진 판)와 몸통(작은 기판)을 선 두 개로 이어요. 방향은 상관없어요.</li>
+      <li>몸통의 핀을 위 표대로 보드에 연결해요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={soilRead} title="젖은 정도를 숫자로 읽기" result="공기 중에서는 큰 값, 젖은 곳에 닿으면 작은 값이 나와요." />
+  <Callout type="warn" title="물은 센서의 머리에만">
+    <p>물이 보드, 브레드보드, 센서의 몸통에 닿으면 고장 나요. 컵은 보드에서 멀리, 책상 가장자리가 아닌 곳에 둬요. 머리도 금속 판 부분까지만 담가요. 실습이 끝나면 휴지로 닦아요.</p>
+  </Callout>
+  <Activity title="세 가지 상태 재기" time="약 6분" kind="측정">
+    <p>상태마다 값이 멈출 때까지 기다렸다가 세 번씩 읽어 적어요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>상태</th><th>1회</th><th>2회</th><th>3회</th><th>평균</th></tr></thead>
+        <tbody>
+          <tr><th>① 공기 중 (마른 상태)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>② 물에 적셨다 꼭 짠 휴지로 감쌈</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>③ 물컵에 담금</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Memo id="d07p2-soil" label="토양 수분 센서 평균값 (① / ② / ③)" rows={2} placeholder="예: ① 1021 / ② 640 / ③ 310" />
+  <Quiz q="이 센서에서 값이 작아진다는 것은?" options={['더 말랐다', '더 젖었다', '더 뜨겁다', '더 어둡다']} answer={1}>
+    수분이 많을수록 전기가 잘 흘러 저항이 작아지고, 읽는 값도 작아져요.
+  </Quiz>
+
+  <h2 id="dht">실습 2: 온습도 센서와 라이브러리</h2>
+  <p><span class="term">온습도 센서</span>(DHT11)는 파란 상자 안에 온도를 재는 부분과 습도를 재는 부분이 함께 들어 있어요. 잰 값을 센서 안에서 숫자로 바꾼 뒤, 선 하나로 0과 1의 줄을 보내 줘요. 지금까지 쓴 센서와 다른 점이에요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>조도 센서, 토양 수분 센서</th><th>온습도 센서(DHT11)</th></tr></thead>
+      <tbody>
+        <tr><th>센서가 내보내는 것</th><td>변하는 전압</td><td>정해진 약속대로 보내는 0과 1의 줄</td></tr>
+        <tr><th>읽는 방법</th><td><code>analogRead</code> 한 줄</td><td>약속을 풀어 주는 코드가 필요 → <strong>라이브러리</strong></td></tr>
+        <tr><th>얻는 값</th><td>0~1023 (뜻은 내가 해석)</td><td>25.0℃, 48%처럼 단위가 있는 값</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><span class="term">라이브러리</span>는 다른 사람이 미리 만들어 둔 코드 묶음이에요. 센서와 주고받는 복잡한 약속을 몰라도 <code>dht.readTemperature()</code> 한 줄로 온도를 얻을 수 있어요. 6일차에 만든 <code>readCm()</code> 같은 함수를 남이 만들어 묶어 둔 것이라고 생각하면 돼요.</p>
+  <Activity title="라이브러리 설치하기" time="약 5분" kind="실습">
+    <ol class="steps">
+      <li>아두이노 IDE에서 <strong>스케치 → 라이브러리 포함하기 → 라이브러리 관리</strong>를 열어요.</li>
+      <li>검색 칸에 <code>DHT sensor library</code>를 적어요.</li>
+      <li>"DHT sensor library by Adafruit"의 <strong>설치</strong>를 눌러요.</li>
+      <li>"함께 필요한 라이브러리도 설치할까요?"라고 물으면 <strong>모두 설치</strong>(Install all)를 골라요.</li>
+    </ol>
+    <p>학교 PC에 이미 설치되어 있으면 "설치됨"이라고 나와요. 그러면 건너뛰어요.</p>
+  </Activity>
+  <Activity title="연결하고 값 읽기" time="약 8분" kind="실습">
+    <p><strong>준비물</strong>: 온습도 센서 모듈(DHT11), 점퍼선 3개. 토양 수분 센서는 그대로 둬요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>모듈의 핀</th><th>보드</th></tr></thead>
+        <tbody>
+          <tr><th>+ (VCC)</th><td>5V</td></tr>
+          <tr><th>S 또는 OUT (신호)</th><td>D2</td></tr>
+          <tr><th>− (GND)</th><td>GND</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>모듈 기판에 적힌 글자(+, −, S)를 보고 위 표대로 연결해요. 핀의 순서는 모듈마다 달라요. 꼭 글자를 확인해요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+      <li>센서에 "하~" 하고 입김을 불어 값이 어떻게 변하는지 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={dhtRead} title="온도와 습도 읽기" result="2초마다 '온도,습도'가 한 줄씩 나와요. 예: 24.60,47.00" />
+  <Callout title="새로 나온 것">
+    <ul>
+      <li><code>#include "DHT.h"</code>: 라이브러리를 이 코드에서 쓰겠다는 뜻이에요. 맨 위에 적어요.</li>
+      <li><code>DHT dht(DHT_PIN, DHT11);</code>: "2번 핀의 DHT11 센서"에 <code>dht</code>라는 이름을 붙여요. 그 뒤로는 <code>dht.무엇()</code>으로 일을 시켜요.</li>
+      <li><code>isnan(값)</code>: 값이 "숫자가 아님"인지 물어요. 센서가 읽기에 실패하면 숫자 대신 이것을 돌려줘요. 6일차 초음파 센서의 0처럼 "모르겠다"는 뜻이라서 걸러 내요.</li>
+    </ul>
+  </Callout>
+  <Fill>
+    <p>외부 라이브러리를 쓰려면 코드 맨 위에 <code>#<Blank answer="include" label="첫째 빈칸" /></code>를 적어요. 온도를 읽는 함수는 <code>dht.<Blank answer="readTemperature" label="둘째 빈칸" />()</code>이고, 이 센서는 <Blank answer="2" label="셋째 빈칸" />초에 한 번만 읽을 수 있어요.</p>
+  </Fill>
+
+  <h2 id="compare">실습 3: 두 센서 견주기</h2>
+  <p>1교시에 "센서를 고르는 기준"으로 측정 범위, 정확도, 반응 속도를 들었어요. 두 센서가 얼마나 다른지 재 봐요.</p>
+  <CodeBlock code={both} title="두 센서 함께 읽기" result="1초마다 '토양 수분 값,습도'가 한 줄씩 나와요." />
+  <Activity title="반응 속도 재기" time="약 10분" kind="측정">
+    <p>시리얼 모니터 대신 <a href={u('lab/')} target="_blank" rel="noopener">센서 데이터 실험실</a>을 열어 "보드 연결"을 누르면 변화를 그래프로 볼 수 있어요. "볼 값"에서 soil과 humi를 바꿔 가며 봐요.</p>
+    <ol class="steps">
+      <li><strong>토양 수분 센서</strong>: 머리를 젖은 휴지로 감싸요. 값이 바뀌어 멈출 때까지 몇 초가 걸리나요? 휴지를 떼고 닦았을 때 원래 값으로 돌아오는 데는요?</li>
+      <li><strong>온습도 센서</strong>: 입김을 한 번 불어요. 습도가 가장 높아질 때까지 몇 초가 걸리나요? 원래 값으로 돌아오는 데는요?</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>토양 수분 센서</th><th>온습도 센서(습도)</th></tr></thead>
+        <tbody>
+          <tr><th>변화를 알아채는 데 걸린 시간</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>원래 값으로 돌아오는 데 걸린 시간</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>값이 가만히 있을 때 흔들리는 정도</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Memo id="d07p2-compare" label="두 센서의 반응 속도와 흔들림 비교" rows={3} placeholder="예: 토양 수분은 1초 안에 바뀌고 값이 5쯤 흔들린다. 습도는 오르는 데 6초, 돌아오는 데 1분이 넘는다. …" />
+  <Reveal label="생각해 볼 점 보기">
+    <ul>
+      <li>토양 수분 센서는 닿는 즉시 값이 바뀌어요. 전기가 흐르는 길이 바로 달라지기 때문이에요.</li>
+      <li>습도 센서는 느려요. 센서 속 물질이 수분을 머금고 내보내는 데 시간이 걸려요. 특히 <strong>내려갈 때</strong>가 더 느려요.</li>
+      <li>그래서 "지금 막 물이 쏟아졌는지"는 토양 수분 센서 같은 종류가, "방이 눅눅한지"는 습도 센서가 알맞아요. 빠른 것이 늘 좋은 것은 아니에요. 방의 습도는 천천히 변하므로 느려도 충분해요.</li>
+      <li>DHT11은 습도를 1% 단위로만 알려 줘요. 설명서에 따르면 오차는 습도 ±5%, 온도 ±2℃예요.</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="spill">실습 4: 물 엎질러짐 알리미</h2>
+  <p>토양 수분 센서의 빠른 반응을 살려, 책상에 물이 쏟아지면 바로 알려 주는 장치를 만들어요. 5일차의 기준값과 6일차의 연속 조건을 함께 써요.</p>
+  <Activity title="기준값 정하고 만들기" time="약 8분" kind="실습">
+    <p><strong>준비물 추가</strong>: 피에조 부저(D8), 3색 LED 모듈(R → D9)</p>
+    <ol class="steps">
+      <li>실습 1에서 적은 ① 마른 상태와 ② 젖은 휴지의 평균값을 봐요. 그 사이의 값을 기준값으로 정해요.</li>
+      <li>아래 코드의 <code>WET</code>을 내 기준값으로 바꿔 업로드해요.</li>
+      <li>센서 머리를 마른 휴지 위에 올려 두고, 휴지 끝에 물을 몇 방울 떨어뜨려요. 물이 번져 센서에 닿으면 경보가 울려요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={spill} title="물 엎질러짐 알리미" result="센서가 젖으면 빨간 불과 함께 삑 소리가 나요." />
+  <h3>도전</h3>
+  <ol>
+    <li>젖은 정도에 따라 소리의 높이가 달라지게 해 보세요. (<code>map</code>으로 값을 주파수로)</li>
+    <li>기준값을 "어림"이 아니라 5일차처럼 실험실에서 데이터로 찾아보세요. 라벨은 "말랐다"와 "젖었다".</li>
+  </ol>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="온습도 센서(DHT11)를 쓸 때 라이브러리가 필요한 까닭은?" options={['센서에 전원을 주려고', '센서가 약속대로 보내는 0과 1의 줄을 온도와 습도로 풀어야 해서', '보드의 핀이 모자라서', '센서가 아날로그 전압만 내보내서']} answer={1}>
+    DHT11은 잰 값을 센서 안에서 숫자로 바꿔 정해진 약속대로 보내요. 그 약속을 풀어 주는 코드가 라이브러리에 들어 있어요.
+  </Quiz>
+  <Quiz n="2" q="갑자기 새는 물을 가장 빨리 알아채야 한다면, 오늘 재 본 결과로 볼 때 더 알맞은 센서는?" options={['습도 센서: 공기 속 수분을 재므로', '토양 수분 센서 방식: 물이 닿는 즉시 값이 바뀌므로', '둘 다 똑같다', '조도 센서']} answer={1}>
+    닿는 즉시 전기가 흐르는 길이 바뀌어 값이 바로 달라져요. 습도 센서는 변화를 알아채는 데 몇 초가 걸려요.
+  </Quiz>
+  <Quiz n="3" q="코드의 isnan(humi)가 참이 되는 때는?" options={['습도가 0%일 때', '센서가 값을 읽는 데 실패했을 때', '습도가 100%일 때', '온도가 영하일 때']} answer={1}>
+    읽기에 실패하면 "숫자가 아님"이 돌아와요. 이 값을 계산이나 판단에 쓰면 안 되므로 걸러 내요.
+  </Quiz>
+</Lesson>
