@@ -1,0 +1,546 @@
+<title>IoT 오리엔테이션 미션</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: 오렌지보드의 핀 헤더를 닮은 진행 표시줄 아래, 미션 하나씩 카드로 진행하는 한 열 앱 */
+:root {
+  --bg: #f3f7f7;
+  --surface: #ffffff;
+  --surface-2: #e6f0f1;
+  --ink: #17262c;
+  --ink-soft: #4b5f66;
+  --line: #c9d9dc;
+  --board: #0b3c49;
+  --board-ink: #e8f2f3;
+  --accent: #e67a17;
+  --accent-ink: #ffffff;
+  --teal: #0f7c8c;
+  --good: #2f8f4e;
+  --good-bg: #e3f3e8;
+  --bad: #c2412d;
+  --bad-bg: #fbe7e3;
+  --led-off: #3d5d66;
+  --font-display: "Do Hyeon", "IBM Plex Sans KR", "Malgun Gothic", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1a1e; --surface: #15252b; --surface-2: #1c3139; --ink: #e6eff1; --ink-soft: #a3b8be;
+    --line: #2b444c; --board: #082a33; --board-ink: #d9ebee; --accent: #f08c2e; --accent-ink: #1a1206;
+    --teal: #4fb3c1; --good: #6cc98a; --good-bg: #173326; --bad: #ef7a66; --bad-bg: #3a1d18; --led-off: #2a4148;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1a1e; --surface: #15252b; --surface-2: #1c3139; --ink: #e6eff1; --ink-soft: #a3b8be;
+  --line: #2b444c; --board: #082a33; --board-ink: #d9ebee; --accent: #f08c2e; --accent-ink: #1a1206;
+  --teal: #4fb3c1; --good: #6cc98a; --good-bg: #173326; --bad: #ef7a66; --bad-bg: #3a1d18; --led-off: #2a4148;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 18px; }
+
+/* ---------- 보드 헤더 ---------- */
+.board { background: var(--board); color: var(--board-ink); border-radius: var(--radius); padding: 18px 20px 16px; display: grid; gap: 14px; }
+.board-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.board h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.6rem, 4.5vw, 2.2rem); margin: 0; line-height: 1.2; text-wrap: balance; }
+.board .sub { font-family: var(--font-mono); font-size: .8rem; letter-spacing: .06em; opacity: .8; }
+.pins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.pin { appearance: none; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: inherit; border-radius: 10px;
+  padding: 8px 6px 7px; display: grid; justify-items: center; gap: 4px; cursor: pointer; font: inherit; min-width: 0; }
+.pin:hover { background: rgba(255,255,255,.09); }
+.pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pin[aria-current="step"] { border-color: var(--accent); background: rgba(230,122,23,.16); }
+.led { width: 14px; height: 14px; border-radius: 50%; background: var(--led-off); box-shadow: inset 0 -2px 0 rgba(0,0,0,.25); transition: background .3s, box-shadow .3s; }
+.pin.done .led { background: #ffb347; box-shadow: 0 0 10px 2px rgba(255,170,60,.75); }
+.pin .code { font-family: var(--font-mono); font-size: .72rem; letter-spacing: .08em; opacity: .75; }
+.pin .name { font-size: .82rem; font-weight: 500; text-align: center; line-height: 1.25; }
+
+/* ---------- 미션 카드 ---------- */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px clamp(16px, 4vw, 28px) 24px; display: grid; gap: 16px; min-width: 0; }
+.eyebrow { font-family: var(--font-mono); font-size: .78rem; letter-spacing: .1em; color: var(--teal); text-transform: uppercase; }
+.panel h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.45rem, 4vw, 1.8rem); margin: 0; line-height: 1.25; text-wrap: balance; }
+.lead { margin: 0; color: var(--ink-soft); max-width: 62ch; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.spacer { flex: 1; }
+.btn { appearance: none; font: inherit; font-weight: 700; border-radius: 999px; padding: 10px 20px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn:hover { border-color: var(--teal); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.05); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.score { font-family: var(--font-mono); font-size: .85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* O/X 카드 */
+.scene { background: var(--surface-2); border-radius: 12px; padding: 20px; display: grid; gap: 14px; }
+.scene .count { font-family: var(--font-mono); font-size: .8rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.scene .q { font-size: 1.15rem; font-weight: 700; line-height: 1.5; margin: 0; }
+.ox { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ox button { appearance: none; font-family: var(--font-display); font-size: 2rem; padding: 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.ox button:hover:not([disabled]) { border-color: var(--teal); }
+.ox button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ox button.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.ox button.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.feedback { border-radius: 10px; padding: 12px 14px; font-size: .95rem; }
+.feedback.ok { background: var(--good-bg); color: var(--ink); border-left: 0; }
+.feedback.no { background: var(--bad-bg); color: var(--ink); }
+.feedback b { color: inherit; }
+
+/* 분류 */
+.pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; }
+.chip { appearance: none; font: inherit; font-size: .95rem; font-weight: 500; border-radius: 8px; padding: 6px 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.chip:hover { border-color: var(--teal); }
+.chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.chip.sel { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.chip.shake { animation: shake .35s; border-color: var(--bad); }
+.chip.placed { cursor: default; background: var(--surface-2); border-color: transparent; }
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-5px) } 75% { transform: translateX(5px) } }
+.bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.bin { appearance: none; font: inherit; text-align: left; border: 2px dashed var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 12px; display: grid; gap: 8px; align-content: start; cursor: pointer; min-height: 120px; min-width: 0; }
+.bin:hover { border-color: var(--teal); }
+.bin:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bin.armed { border-style: solid; border-color: var(--accent); }
+.bin .bin-h { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.bin .bin-h span:last-child { font-family: var(--font-mono); font-size: .8rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.bin .bin-d { font-size: .82rem; color: var(--ink-soft); margin-top: -4px; }
+.bin .got { display: flex; flex-wrap: wrap; gap: 6px; }
+.hint { font-size: .9rem; color: var(--ink-soft); min-height: 1.5em; margin: 0; }
+.hint.no { color: var(--bad); }
+.hint.ok { color: var(--good); }
+
+/* 타임라인 */
+.timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.month { appearance: none; font: inherit; color: var(--ink); text-align: left; border: 2px solid var(--line); background: var(--surface); border-radius: 12px; padding: 0; overflow: hidden; display: grid; grid-template-rows: auto 1fr; cursor: pointer; min-width: 0; }
+.month:hover { border-color: var(--teal); }
+.month:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.month.armed { border-color: var(--accent); }
+.month .m-h { background: var(--board); color: var(--board-ink); font-family: var(--font-display); font-size: 1.3rem; padding: 6px 12px; }
+.month .m-b { padding: 10px 12px 12px; display: grid; gap: 8px; align-content: start; font-size: .86rem; }
+.month .topic { color: var(--ink-soft); }
+.tagx { display: inline-block; font-size: .8rem; font-weight: 700; border-radius: 6px; padding: 3px 8px; background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 620px) { .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pins .name { font-size: .74rem; } }
+
+/* 출발점 */
+.form { display: grid; gap: 16px; }
+.field { display: grid; gap: 6px; }
+.field label, .field legend { font-weight: 700; }
+.field input[type=text], .field textarea { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; }
+.field input:focus-visible, .field textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg label { font-weight: 500; border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg input:checked + span { color: var(--accent); }
+.seg label:has(input:checked) { border-color: var(--accent); background: var(--surface-2); }
+.seg label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* 여권 */
+.passport { border: 2px solid var(--board); border-radius: 16px; overflow: hidden; display: grid; }
+.passport .p-h { background: var(--board); color: var(--board-ink); padding: 16px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.passport .p-h strong { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; }
+.passport .p-h span { font-family: var(--font-mono); font-size: .8rem; opacity: .85; }
+.passport .p-b { padding: 18px 20px 20px; display: grid; gap: 14px; background: var(--surface); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.stamp { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+.stamp .s-k { font-family: var(--font-mono); font-size: .75rem; color: var(--ink-soft); letter-spacing: .06em; }
+.stamp .s-v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.stamp.miss .s-v { color: var(--ink-soft); font-weight: 500; }
+.goal { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+.goal .s-k { font-family: var(--font-mono); font-size: .75rem; color: var(--ink-soft); letter-spacing: .06em; }
+.total { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.foot { font-size: .82rem; color: var(--ink-soft); text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="board">
+    <div class="board-top">
+      <h1>IoT 오리엔테이션 미션</h1>
+      <span class="sub">사물 인터넷과 자동화 · 1일차 1교시</span>
+    </div>
+    <nav class="pins" id="pins" aria-label="미션 진행"></nav>
+  </header>
+  <main id="view" class="panel" aria-live="polite"></main>
+  <p class="foot">미션을 마치면 LED가 켜져요. 다섯 개를 모두 켜면 나의 IoT 여권이 완성됩니다.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------- 콘텐츠 ----------------
+  var MISSIONS = [
+    { key: "safe", code: "D2", name: "실습실 안전" },
+    { key: "parts", code: "D3", name: "부품 분류" },
+    { key: "road", code: "D4", name: "로드맵" },
+    { key: "eval", code: "D5", name: "평가 OX" },
+    { key: "me", code: "D6", name: "나의 출발점" }
+  ];
+
+  var SAFE = [
+    { q: "회로를 바꾸기 전에 USB 케이블부터 뽑는다.", a: true, why: "전원이 연결된 채로 선을 옮기면 단락(쇼트)이 생겨 보드와 부품이 고장날 수 있어요." },
+    { q: "5V 핀과 GND 핀을 점퍼선으로 바로 이어서 전기가 흐르는지 확인해 본다.", a: false, why: "5V와 GND를 바로 연결하면 단락이 일어나요. 보드가 고장날 수 있는 가장 위험한 실수입니다." },
+    { q: "실습하면서 과자를 먹는다. 부스러기만 조심하면 괜찮다.", a: false, why: "컴퓨터실에는 물 이외의 음식물을 반입하거나 먹지 않기로 약속했어요." },
+    { q: "보드에서 타는 냄새가 나거나 뜨거워지면 즉시 USB를 뽑고 선생님께 알린다.", a: true, why: "이상 신호가 있으면 전원부터 끊는 것이 원칙이에요. 원인은 선생님과 함께 찾습니다." },
+    { q: "부품이 모자라면 옆 번호 키트에서 빌려 쓰고 그대로 둔다.", a: false, why: "키트 번호는 내 자리 번호예요. 부족한 부품은 선생님께 말하고, 빌렸다면 반드시 돌려놓아요." },
+    { q: "수업이 끝나면 부품 수를 확인하고 키트에 정리한 뒤 컴퓨터를 시스템 종료한다.", a: true, why: "정리 순서: USB 분리 → 부품 수 확인 → 키트 반납 → 의자 넣기 → PC 종료." },
+    { q: "저항은 방향이 없지만 LED는 긴 다리(+)와 짧은 다리(−)를 구분해서 꽂는다.", a: true, why: "LED는 한쪽으로만 전류가 흐르는 다이오드예요. 3교시 실습에서 바로 써먹어요." }
+  ];
+
+  var BINS = [
+    { key: "in", name: "입력 (센서)", desc: "주변을 감지해 값을 읽어요" },
+    { key: "out", name: "출력 (액추에이터)", desc: "빛·소리·움직임을 만들어요" },
+    { key: "show", name: "표시 장치", desc: "글자나 그림을 보여 줘요" },
+    { key: "net", name: "통신", desc: "데이터를 주고받아요" }
+  ];
+  var PARTS = [
+    ["버튼", "in"], ["가변저항", "in"], ["조도 센서", "in"], ["초음파 센서", "in"], ["PIR 인체감지 센서", "in"],
+    ["토양수분 센서", "in"], ["온습도 센서", "in"], ["LED", "out"], ["3색 LED", "out"], ["피에조 부저", "out"],
+    ["DC 모터", "out"], ["서보모터", "out"], ["도트매트릭스", "show"], ["I2C LCD", "show"],
+    ["USB 시리얼", "net"], ["오렌지 BLE 보드", "net"]
+  ];
+  var PART_HINT = {
+    "가변저항": "손잡이를 돌린 정도를 보드가 읽어요. 그러면 입력일까요, 출력일까요?",
+    "버튼": "누름과 뗌을 보드가 읽어 들여요.",
+    "피에조 부저": "보드가 보내는 신호로 소리를 내요.",
+    "서보모터": "보드의 명령대로 각도를 바꿔 움직여요.",
+    "도트매트릭스": "LED가 여러 개 모여 있지만, 역할은 글자와 그림을 보여 주는 것이에요.",
+    "I2C LCD": "I2C는 연결 방식의 이름이고, 이 부품이 하는 일은 글자를 보여 주는 것이에요.",
+    "USB 시리얼": "PC와 보드가 데이터를 주고받는 통로예요.",
+    "오렌지 BLE 보드": "블루투스로 스마트폰과 데이터를 주고받아요."
+  };
+
+  var MONTHS = [
+    { key: "m3", label: "3월", topic: "Ⅰ·Ⅱ 사물 인터넷과 디바이스 · LED, 시리얼, 버튼, 부저, 모터" },
+    { key: "m4", label: "4월", topic: "Ⅲ 센서의 이해 · 조도, 초음파, PIR, 토양수분, 온습도" },
+    { key: "m5", label: "5월", topic: "Ⅲ 센서 분류 → Ⅳ 센서 제어 · 서보, LCD, 블루투스 앱" },
+    { key: "m6", label: "6~7월", topic: "사물 인터넷 프로젝트 · 문제 발견 → 설계 → 제작 → 개선 → 발표" }
+  ];
+  var EVALS = [
+    { id: "e1", name: "① 논술: 데이터 흐름 및 위험 요소 분석", m: "m3", when: "3월 4주", hint: "서비스 제공 4단계와 구성 요소를 배운 뒤, 3월 안에 치러요." },
+    { id: "e2", name: "② 논술: 실측 데이터 기반 센서·통신 방식 선정", m: "m5", when: "5월 2주", hint: "센서를 직접 측정하고 분류 기준까지 배운 다음에 치러요. 분류는 4월 말~5월 초에 배워요." },
+    { id: "e3", name: "③ 실기: 미션 기반 센서 자동화 시스템", m: "m5", when: "5월 4주", hint: "블루투스(BLE) 앱 연결까지 배운 뒤에 미션 카드를 뽑아요." },
+    { id: "e4", name: "④ 프로젝트: 사용자 중심 문제 해결", m: "m6", when: "6월 2주~7월 2주", hint: "학기 마지막, 여러 주에 걸쳐 단계별로 평가해요." }
+  ];
+
+  var EVALQ = [
+    { q: "이 과목은 수행평가 100%이고, 지필평가(중간·기말고사)는 없다.", a: true, why: "4개 수행평가 영역이 각각 25%씩, 합쳐서 100%예요." },
+    { q: "네 영역 중 논술형은 2개, 실기형은 2개다.", a: true, why: "① ② 논술(합 50%), ③ ④ 실기예요." },
+    { q: "생성형 AI가 써 준 글을 그대로 제출해도, 사용 기록만 남기면 인정된다.", a: false, why: "AI 활용은 허용된 활동에서만, 기록을 남기고, 내 생각으로 다시 써야 해요. 그대로 제출하면 인정되지 않아요." },
+    { q: "수행평가 날 결석하면 같은 수준의 다른 문항으로 추가 평가를 받을 수 있다.", a: true, why: "결시자는 추가 평가가 원칙이에요. 미리 알면 선생님께 먼저 알려 주세요." },
+    { q: "프로젝트에서 친구들이 써 준 동료평가 점수가 내 성적에 그대로 더해진다.", a: false, why: "자기평가와 동료평가는 점수에 반영하지 않고 피드백 자료로 활용해요." },
+    { q: "각 영역은 평가요소 5개 × 5점 = 25점으로 채점한다.", a: true, why: "평가요소마다 5·4·3·2점 수준이 정해져 있고, 채점 기준은 평가 전에 미리 안내해요." }
+  ];
+
+  // ---------------- 상태 ----------------
+  var KEY = "iot-orientation-day1";
+  function fresh() {
+    return {
+      cur: 0,
+      safe: { i: 0, picked: null, score: 0, done: false },
+      parts: { placed: {}, firstTry: {}, tried: {}, done: false },
+      road: { placed: {}, tried: {}, firstTry: {}, done: false },
+      eval: { i: 0, picked: null, score: 0, done: false },
+      me: { name: "", school: "", exp: "", interest: "", goal: "", done: false },
+      finishedAt: ""
+    };
+  }
+  var S = fresh();
+  try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); if (o && o.safe) S = Object.assign(fresh(), o); } } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var view = document.getElementById("view");
+  var pinsEl = document.getElementById("pins");
+  var selPart = null, selEval = null;
+
+  function el(tag, attrs, kids) {
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "class") n.className = attrs[k];
+      else if (k === "text") n.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+      else n.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  function doneCount() { return MISSIONS.filter(function (m) { return S[m.key].done; }).length; }
+
+  function renderPins() {
+    pinsEl.textContent = "";
+    MISSIONS.forEach(function (m, i) {
+      var b = el("button", { class: "pin" + (S[m.key].done ? " done" : ""), type: "button", "aria-label": m.name + (S[m.key].done ? " (완료)" : ""),
+        onclick: function () { S.cur = i; save(); render(); } }, [
+        el("span", { class: "led" }), el("span", { class: "code", text: m.code }), el("span", { class: "name", text: m.name })
+      ]);
+      if (S.cur === i) b.setAttribute("aria-current", "step");
+      pinsEl.appendChild(b);
+    });
+  }
+
+  function head(m, title, lead) {
+    return [el("div", { class: "eyebrow", text: "미션 " + m.code + " · " + m.name }), el("h2", { text: title }), lead ? el("p", { class: "lead", text: lead }) : null];
+  }
+  function navRow(canNext) {
+    var last = S.cur === MISSIONS.length - 1;
+    var next = el("button", { class: "btn primary", type: "button", text: last ? "나의 IoT 여권 보기" : "다음 미션 →",
+      onclick: function () { if (last) { S.cur = 5; } else { S.cur++; } save(); render(); } });
+    next.disabled = !canNext;
+    if (!canNext) next.title = "이 미션을 마치면 넘어갈 수 있어요";
+    return el("div", { class: "row" }, [
+      S.cur > 0 ? el("button", { class: "btn", type: "button", text: "← 이전 미션", onclick: function () { S.cur--; save(); render(); } }) : null,
+      el("span", { class: "spacer" }),
+      next
+    ]);
+  }
+
+  // ---------- O/X 공용 ----------
+  function oxMission(m, st, items, title, lead) {
+    var nodes = head(m, title, lead);
+    if (st.i >= items.length) {
+      st.done = true; save(); renderPins();
+      nodes.push(el("div", { class: "scene" }, [
+        el("p", { class: "q", text: "모든 문제를 풀었어요!" }),
+        el("p", { class: "score", text: "첫 시도 정답 " + st.score + " / " + items.length }),
+        el("div", { class: "row" }, [el("button", { class: "btn", type: "button", text: "처음부터 다시", onclick: function () { st.i = 0; st.score = 0; st.picked = null; st.done = false; save(); render(); } })])
+      ]));
+      nodes.push(navRow(true));
+      return nodes;
+    }
+    var it = items[st.i];
+    var scene = el("div", { class: "scene" }, [
+      el("div", { class: "count", text: "상황 " + (st.i + 1) + " / " + items.length + "   ·   정답 " + st.score }),
+      el("p", { class: "q", text: it.q })
+    ]);
+    var ox = el("div", { class: "ox", role: "group", "aria-label": "O 또는 X 선택" });
+    [true, false].forEach(function (v) {
+      var b = el("button", { type: "button", text: v ? "O" : "X", "aria-label": v ? "맞다 (O)" : "아니다 (X)" });
+      if (st.picked !== null) {
+        b.disabled = true;
+        if (v === it.a) b.className = "right"; else if (v === st.picked) b.className = "wrong";
+      }
+      b.addEventListener("click", function () {
+        if (st.picked !== null) return;
+        st.picked = v; if (v === it.a) st.score++; save(); render();
+      });
+      ox.appendChild(b);
+    });
+    scene.appendChild(ox);
+    if (st.picked !== null) {
+      var ok = st.picked === it.a;
+      scene.appendChild(el("div", { class: "feedback " + (ok ? "ok" : "no") }, [el("b", { text: ok ? "정답! " : "아쉬워요. " }), it.why]));
+      scene.appendChild(el("div", { class: "row" }, [el("span", { class: "spacer" }),
+        el("button", { class: "btn primary", type: "button", text: st.i === items.length - 1 ? "결과 보기" : "다음 상황 →", onclick: function () { st.i++; st.picked = null; save(); render(); } })]));
+    }
+    nodes.push(scene);
+    nodes.push(navRow(st.done));
+    return nodes;
+  }
+
+  // ---------- 부품 분류 ----------
+  function partsMission(m) {
+    var st = S.parts;
+    var nodes = head(m, "키트 부품을 제자리에!", "부품을 먼저 누르고, 들어갈 상자를 누르세요. 모든 부품을 옮기면 LED가 켜져요.");
+    var hint = el("p", { class: "hint", id: "parts-hint" });
+    var pool = el("div", { class: "pool", role: "group", "aria-label": "분류할 부품" });
+    var left = PARTS.filter(function (p) { return !st.placed[p[0]]; });
+    left.forEach(function (p) {
+      var c = el("button", { class: "chip" + (selPart === p[0] ? " sel" : ""), type: "button", text: p[0], "aria-pressed": selPart === p[0] ? "true" : "false",
+        onclick: function () { selPart = selPart === p[0] ? null : p[0]; render(); } });
+      pool.appendChild(c);
+    });
+    if (!left.length) pool.appendChild(el("span", { class: "hint ok", text: "모든 부품을 분류했어요." }));
+    var bins = el("div", { class: "bins" });
+    BINS.forEach(function (b) {
+      var got = PARTS.filter(function (p) { return st.placed[p[0]] === b.key; });
+      var total = PARTS.filter(function (p) { return p[1] === b.key; }).length;
+      var gotEl = el("div", { class: "got" });
+      got.forEach(function (p) { gotEl.appendChild(el("span", { class: "chip placed", text: p[0] })); });
+      var bin = el("button", { class: "bin" + (selPart ? " armed" : ""), type: "button", "aria-label": b.name + " 상자에 넣기" }, [
+        el("div", { class: "bin-h" }, [el("span", { text: b.name }), el("span", { text: got.length + "/" + total })]),
+        el("div", { class: "bin-d", text: b.desc }), gotEl
+      ]);
+      bin.addEventListener("click", function () {
+        if (!selPart) { hint.className = "hint"; hint.textContent = "먼저 위에서 부품을 하나 고르세요."; return; }
+        var part = PARTS.filter(function (p) { return p[0] === selPart; })[0];
+        var name = selPart;
+        if (part[1] === b.key) {
+          st.placed[name] = b.key;
+          if (!st.tried[name]) st.firstTry[name] = true;
+          selPart = null;
+          if (Object.keys(st.placed).length === PARTS.length) st.done = true;
+          save(); render();
+          var h = document.getElementById("parts-hint"); if (h) { h.className = "hint ok"; h.textContent = name + " → " + b.name + " 정답!"; }
+        } else {
+          st.tried[name] = true; save();
+          hint.className = "hint no";
+          hint.textContent = name + "은(는) 여기가 아니에요. " + (PART_HINT[name] || "이 부품이 보드에 값을 보내는지, 보드의 명령을 받는지 생각해 보세요.");
+          var chips = pool.querySelectorAll(".chip");
+          for (var i = 0; i < chips.length; i++) if (chips[i].textContent === name) { var ch = chips[i]; ch.classList.remove("shake"); void ch.offsetWidth; ch.classList.add("shake"); }
+        }
+      });
+      bins.appendChild(bin);
+    });
+    var first = Object.keys(st.firstTry).length;
+    nodes.push(pool, hint, bins,
+      el("div", { class: "row" }, [el("span", { class: "score", text: "옮긴 부품 " + Object.keys(st.placed).length + " / " + PARTS.length + "   ·   한 번에 맞힌 부품 " + first }),
+        el("span", { class: "spacer" }),
+        el("button", { class: "btn", type: "button", text: "다시 섞기", onclick: function () { st.placed = {}; st.firstTry = {}; st.tried = {}; st.done = false; selPart = null; save(); render(); } })]),
+      navRow(st.done));
+    return nodes;
+  }
+
+  // ---------- 로드맵 ----------
+  function roadMission(m) {
+    var st = S.road;
+    var nodes = head(m, "수행평가는 언제 볼까?", "평가 카드를 고른 뒤, 그 평가를 치르는 달을 누르세요. 배우는 내용과 평가 시기를 연결해 보세요.");
+    var hint = el("p", { class: "hint", id: "road-hint" });
+    var pool = el("div", { class: "pool", role: "group", "aria-label": "수행평가 카드" });
+    EVALS.filter(function (e) { return !st.placed[e.id]; }).forEach(function (e) {
+      pool.appendChild(el("button", { class: "chip" + (selEval === e.id ? " sel" : ""), type: "button", text: e.name, "aria-pressed": selEval === e.id ? "true" : "false",
+        onclick: function () { selEval = selEval === e.id ? null : e.id; render(); } }));
+    });
+    if (!pool.childNodes.length) pool.appendChild(el("span", { class: "hint ok", text: "네 개의 수행평가를 모두 배치했어요." }));
+    var tl = el("div", { class: "timeline" });
+    MONTHS.forEach(function (mo) {
+      var body = el("div", { class: "m-b" }, [el("span", { class: "topic", text: mo.topic })]);
+      EVALS.filter(function (e) { return st.placed[e.id] === mo.key; }).forEach(function (e) {
+        body.appendChild(el("span", { class: "tagx", text: e.name.split(":")[0] + " · " + e.when }));
+      });
+      var b = el("button", { class: "month" + (selEval ? " armed" : ""), type: "button", "aria-label": mo.label + "에 놓기" }, [el("span", { class: "m-h", text: mo.label }), body]);
+      b.addEventListener("click", function () {
+        if (!selEval) { hint.className = "hint"; hint.textContent = "먼저 위에서 평가 카드를 하나 고르세요."; return; }
+        var e = EVALS.filter(function (x) { return x.id === selEval; })[0];
+        if (e.m === mo.key) {
+          st.placed[e.id] = mo.key; if (!st.tried[e.id]) st.firstTry[e.id] = true; selEval = null;
+          if (Object.keys(st.placed).length === EVALS.length) st.done = true;
+          save(); render();
+          var h = document.getElementById("road-hint"); if (h) { h.className = "hint ok"; h.textContent = "정답! " + e.when + "에 치러요."; }
+        } else {
+          st.tried[e.id] = true; save();
+          hint.className = "hint no"; hint.textContent = mo.label + "이(가) 아니에요. " + e.hint;
+        }
+      });
+      tl.appendChild(b);
+    });
+    var note = st.done ? el("div", { class: "feedback ok" }, [el("b", { text: "4월에는 수행평가가 없어요. " }), "센서를 하나씩 직접 다뤄 보는 달이에요. 이때 익힌 센서가 5월 평가의 재료가 됩니다."]) : null;
+    nodes.push(pool, hint, tl, note,
+      el("div", { class: "row" }, [el("span", { class: "score", text: "배치 " + Object.keys(st.placed).length + " / " + EVALS.length + "   ·   한 번에 맞힘 " + Object.keys(st.firstTry).length }),
+        el("span", { class: "spacer" }),
+        el("button", { class: "btn", type: "button", text: "다시 하기", onclick: function () { st.placed = {}; st.firstTry = {}; st.tried = {}; st.done = false; selEval = null; save(); render(); } })]),
+      navRow(st.done));
+    return nodes;
+  }
+
+  // ---------- 출발점 ----------
+  function meMission(m) {
+    var st = S.me;
+    var nodes = head(m, "나의 출발점 기록하기", "정답은 없어요. 지금의 나를 적어 두면, 한 학기 뒤에 얼마나 자랐는지 비교할 수 있어요. 이 내용은 내 기기에만 저장돼요.");
+    var form = el("form", { class: "form", novalidate: "novalidate" });
+    function textField(id, label, val, ph, area) {
+      var input = area ? el("textarea", { id: id, rows: "3", placeholder: ph }) : el("input", { id: id, type: "text", placeholder: ph, autocomplete: "off" });
+      input.value = val || "";
+      return el("div", { class: "field" }, [el("label", { for: id, text: label }), input]);
+    }
+    function seg(id, legend, opts, val) {
+      var fs = el("fieldset", { class: "field" }, [el("legend", { text: legend })]);
+      var wrap = el("div", { class: "seg" });
+      opts.forEach(function (o, i) {
+        var inp = el("input", { type: "radio", name: id, id: id + "-" + i, value: o });
+        if (val === o) inp.checked = true;
+        wrap.appendChild(el("label", { for: id + "-" + i }, [inp, el("span", { text: o })]));
+      });
+      fs.appendChild(wrap);
+      return fs;
+    }
+    form.appendChild(textField("me-name", "이름 (불리고 싶은 이름)", st.name, "예: 민결"));
+    form.appendChild(textField("me-school", "학교", st.school, "예: 와우고"));
+    form.appendChild(seg("me-exp", "아두이노·코딩 경험", ["처음이에요", "조금 해 봤어요", "많이 해 봤어요"], st.exp));
+    form.appendChild(seg("me-int", "사물 인터넷에 대한 흥미", ["1", "2", "3", "4", "5"], st.interest));
+    form.appendChild(textField("me-goal", "한 학기 뒤 만들어 보고 싶은 것", st.goal, "예: 비가 올 것 같으면 우산을 챙기라고 알려 주는 현관 장치", true));
+    var msg = el("p", { class: "hint", id: "me-msg" });
+    form.appendChild(msg);
+    form.appendChild(el("div", { class: "row" }, [el("span", { class: "spacer" }), el("button", { class: "btn primary", type: "submit", text: st.done ? "다시 저장하기" : "저장하고 LED 켜기" })]));
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var f = function (id) { return (document.getElementById(id).value || "").trim(); };
+      var r = function (n) { var x = form.querySelector('input[name="' + n + '"]:checked'); return x ? x.value : ""; };
+      var miss = [];
+      if (!f("me-name")) miss.push("이름");
+      if (!r("me-exp")) miss.push("코딩 경험");
+      if (!r("me-int")) miss.push("흥미");
+      if (!f("me-goal")) miss.push("만들고 싶은 것");
+      if (miss.length) { msg.className = "hint no"; msg.textContent = miss.join(", ") + " 항목을 채워 주세요."; return; }
+      st.name = f("me-name"); st.school = f("me-school"); st.exp = r("me-exp"); st.interest = r("me-int"); st.goal = f("me-goal"); st.done = true;
+      save(); render();
+      var mm = document.getElementById("me-msg"); if (mm) { mm.className = "hint ok"; mm.textContent = "저장했어요. 아래 버튼으로 IoT 여권을 확인하세요."; }
+    });
+    nodes.push(form, navRow(st.done));
+    return nodes;
+  }
+
+  // ---------- 여권 ----------
+  function passport() {
+    if (doneCount() === 5 && !S.finishedAt) {
+      var d = new Date(); S.finishedAt = d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); save();
+    }
+    var tot = S.safe.score + Object.keys(S.parts.firstTry).length + Object.keys(S.road.firstTry).length + S.eval.score;
+    var max = SAFE.length + PARTS.length + EVALS.length + EVALQ.length;
+    var nodes = [el("div", { class: "eyebrow", text: "완성" }), el("h2", { text: doneCount() === 5 ? "나의 IoT 여권" : "아직 켜지지 않은 LED가 있어요" })];
+    if (doneCount() < 5) {
+      nodes.push(el("p", { class: "lead", text: "위의 핀에서 꺼진 LED를 눌러 남은 미션을 마치면 여권이 완성돼요." }));
+    }
+    var stamps = el("div", { class: "stamps" });
+    [["D2 실습실 안전", S.safe.done, S.safe.score + " / " + SAFE.length],
+     ["D3 부품 분류", S.parts.done, Object.keys(S.parts.firstTry).length + " / " + PARTS.length],
+     ["D4 로드맵", S.road.done, Object.keys(S.road.firstTry).length + " / " + EVALS.length],
+     ["D5 평가 OX", S.eval.done, S.eval.score + " / " + EVALQ.length],
+     ["D6 나의 출발점", S.me.done, S.me.done ? "기록 완료" : "-"]].forEach(function (s) {
+      stamps.appendChild(el("div", { class: "stamp" + (s[1] ? "" : " miss") }, [el("span", { class: "s-k", text: s[0] }), el("span", { class: "s-v", text: s[1] ? s[2] : "미완료" })]));
+    });
+    var pp = el("div", { class: "passport" }, [
+      el("div", { class: "p-h" }, [el("strong", { text: (S.me.name || "이름 미입력") + (S.me.school ? " · " + S.me.school : "") }), el("span", { text: S.finishedAt ? "완성 " + S.finishedAt : "진행 중" })]),
+      el("div", { class: "p-b" }, [
+        el("div", { class: "row" }, [el("span", { class: "total", text: tot + " / " + max }), el("span", { class: "score", text: "첫 시도 정답 수 (출발점 기록 제외)" })]),
+        stamps,
+        el("div", { class: "goal" }, [el("div", { class: "s-k", text: "한 학기 뒤 만들고 싶은 것" }), el("div", { text: S.me.goal || "아직 기록하지 않았어요." })]),
+        el("div", { class: "row" }, [el("span", { class: "score", text: "코딩 경험: " + (S.me.exp || "-") + "   ·   흥미: " + (S.me.interest ? S.me.interest + " / 5" : "-") })])
+      ])
+    ]);
+    nodes.push(pp);
+    nodes.push(el("p", { class: "lead", text: "여권 화면을 선생님께 보여 주고, 첫 시간 설문(구글 폼)에도 같은 내용을 적어 주세요. 학기 말(7월) 프로젝트 발표 때 이 목표를 다시 꺼내 봅니다." }));
+    nodes.push(el("div", { class: "row" }, [
+      el("button", { class: "btn", type: "button", text: "← 미션으로 돌아가기", onclick: function () { S.cur = 4; save(); render(); } }),
+      el("span", { class: "spacer" }),
+      el("button", { class: "btn", type: "button", id: "reset-btn", text: "처음부터 다시 하기", onclick: function (ev) {
+        var b = ev.currentTarget;
+        if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "한 번 더 누르면 모든 기록이 지워져요"; return; }
+        S = fresh(); selPart = null; selEval = null; save(); render();
+      } })
+    ]));
+    return nodes;
+  }
+
+  function render() {
+    renderPins();
+    view.textContent = "";
+    var nodes;
+    if (S.cur === 0) nodes = oxMission(MISSIONS[0], S.safe, SAFE, "이 행동, 해도 될까?", "컴퓨터실과 키트 사용 약속을 떠올리며 O 또는 X를 고르세요.");
+    else if (S.cur === 1) nodes = partsMission(MISSIONS[1]);
+    else if (S.cur === 2) nodes = roadMission(MISSIONS[2]);
+    else if (S.cur === 3) nodes = oxMission(MISSIONS[3], S.eval, EVALQ, "평가 안내, 제대로 들었나요?", "수행평가 안내 내용을 떠올리며 O 또는 X를 고르세요.");
+    else if (S.cur === 4) nodes = meMission(MISSIONS[4]);
+    else nodes = passport();
+    nodes.forEach(function (n) { if (n) view.appendChild(n); });
+  }
+
+  render();
+})();
+</script>

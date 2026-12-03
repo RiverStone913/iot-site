@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { course, days, months, assessments } from '../data/course.js';
-import { dayUrl, periodUrl } from '../lib/url.js';
+import { u, dayUrl, periodUrl } from '../lib/url.js';
 
 const first = days.find((d) => d.ready);
 ---
@@ -18,6 +18,11 @@ const first = days.find((d) => d.ready);
     <li class="card"><h3>수업 순서대로</h3><p>1일차부터 16일차까지, 하루 수업이 1·2·3교시 세 쪽으로 나뉘어 있어요.</p></li>
     <li class="card"><h3>읽고, 풀고, 만들고</h3><p>설명을 읽다가 나오는 문제는 누르면 바로 채점돼요. 실습 코드는 복사해서 쓸 수 있어요.</p></li>
     <li class="card"><h3>결석했다면</h3><p>빠진 날의 쪽을 처음부터 따라 하면 돼요. 막히는 곳은 다음 시간에 물어보세요.</p></li>
+  </ul>
+
+  <h2 id="tools">도구</h2>
+  <ul class="cards">
+    <li class="card"><span class="tag">4월부터 사용</span><h3><a href={u('lab/')}>센서 데이터 실험실</a></h3><p>보드가 보내는 센서 값을 그래프로 보고, 라벨을 붙여 모으고, 기준값을 데이터로 정해 봐요. PC의 크롬이나 엣지에서 열어요.</p></li>
   </ul>
 
   <h2 id="days">수업 목록</h2>

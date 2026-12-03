@@ -6,6 +6,7 @@ import Quiz from '../../../components/Quiz.astro';
 import Classify from '../../../components/Classify.astro';
 import Memo from '../../../components/Memo.astro';
 import { assessments } from '../../../data/course.js';
+import { u } from '../../../lib/url.js';
 
 const kitItems = [
   { text: '버튼', answer: 0 },
@@ -123,6 +124,13 @@ const evalDesc = {
   <Quiz q="이 과목의 평가에 대한 설명으로 맞는 것은?" options={['중간·기말 지필평가가 50%이다', '수행평가 네 영역이 25%씩이다', '수행평가는 집에서 해 와서 낸다', '프로젝트는 발표만 평가한다']} answer={1}>
     지필평가 없이 수행평가 100%예요. 모든 평가는 수업 시간 안에 이루어져요.
   </Quiz>
+
+  <h2 id="mission">오리엔테이션 미션: IoT 여권 만들기</h2>
+  <Activity title="미션 다섯 개로 오늘 내용 확인하기" time="약 10분">
+    <p>실습실 안전, 부품 분류, 로드맵, 평가 OX, 나의 출발점. 미션을 하나 마칠 때마다 LED가 켜지고, 다섯 개를 모두 켜면 나의 IoT 여권이 완성돼요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('apps/orientation/')} target="_blank" rel="noopener">오리엔테이션 미션 열기 (새 창)</a></p>
+    <p>미션에 적은 내용은 이 기기에만 저장돼요.</p>
+  </Activity>
 
   <h2 id="survey">첫 시간 설문: 나를 소개해요</h2>
   <Activity title="첫 시간 설문" time="약 15분">

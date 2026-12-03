@@ -1,0 +1,121 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+
+const sketch = `void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int value = analogRead(A0);     // A0에 연결한 센서 값 (0~1023)
+  Serial.println(value);          // 한 줄에 숫자 하나
+  delay(200);                     // 1초에 5번
+}`;
+
+const sketch2 = `  Serial.print(analogRead(A0));   // 값 두 개를 쉼표로 나눠 한 줄에
+  Serial.print(",");
+  Serial.println(analogRead(A1));`;
+---
+<Base title="센서 데이터 실험실" description="보드가 보내는 센서 값을 그래프로 보고, 라벨을 붙여 모으고, 기준값을 데이터로 정해 보는 도구." crumbs={[{ label: '센서 데이터 실험실' }]} wide={true}>
+  <span class="eyebrow">도구</span>
+  <h1>센서 데이터 실험실</h1>
+  <p class="lead">보드가 시리얼로 보내는 숫자를 받아 그래프로 보고, "이때는 무엇이었다"는 라벨을 붙여 모아요. 모은 데이터로 기준값이 얼마나 잘 맞는지 시험해요.</p>
+
+  <div data-lab>
+    <h2 id="connect">1. 값 받기</h2>
+    <div class="lab-panel">
+      <div class="mon-form lab-bar">
+        <label>통신 속도
+          <select data-lab-baud>
+            <option value="9600" selected>9600</option>
+            <option value="115200">115200</option>
+          </select>
+        </label>
+        <button type="button" class="btn" data-lab-connect>보드 연결</button>
+        <button type="button" class="btn btn--ghost" data-lab-disconnect hidden>연결 끊기</button>
+        <button type="button" class="btn btn--ghost" data-lab-sim>가상 센서로 연습하기</button>
+        <label data-lab-simbox hidden>가상 환경
+          <select data-lab-simenv>
+            <option value="0">밝은 곳</option>
+            <option value="1">어두운 곳</option>
+          </select>
+        </label>
+        <label data-lab-colwrap hidden>볼 값
+          <select data-lab-col><option value="0">값1</option></select>
+        </label>
+      </div>
+      <p class="mon-state lab-status" data-lab-status role="status">보드를 USB로 연결하고 "보드 연결"을 누른 뒤, 목록에서 보드의 포트를 골라요.</p>
+      <p class="lab-warn" data-lab-nosupport hidden>이 브라우저는 보드 연결을 지원하지 않아요. PC의 크롬이나 엣지에서 열어 주세요. 가상 센서 연습은 여기서도 할 수 있어요.</p>
+      <div class="lab-live">
+        <div class="lab-now"><span data-lab-nowname>지금 값</span><b data-lab-now>–</b></div>
+        <svg data-lab-live viewBox="0 0 640 220" role="img" aria-label="최근에 받은 값의 꺾은선 그래프. 같은 값은 아래 '받은 줄'에 글자로 나와요."></svg>
+      </div>
+      <details class="lab-details">
+        <summary>받은 줄 보기 (최근 8줄)</summary>
+        <pre class="lab-log" data-lab-log>아직 받은 줄이 없어요.</pre>
+      </details>
+    </div>
+
+    <h2 id="label">2. 라벨 붙여 모으기</h2>
+    <div class="lab-panel">
+      <div class="mon-form lab-bar">
+        <label><span><span class="lab-key lab-key--a"></span>라벨 A 이름</span><input type="text" data-lab-name="0" maxlength="12" /></label>
+        <label><span><span class="lab-key lab-key--b"></span>라벨 B 이름</span><input type="text" data-lab-name="1" maxlength="12" /></label>
+      </div>
+      <p>센서를 그 상황에 두고, 맞는 라벨 단추를 눌러요. 누르는 순간의 값이 라벨과 함께 기록돼요. 키보드 <kbd>1</kbd>, <kbd>2</kbd>로도 돼요.</p>
+      <div class="btn-row">
+        <button type="button" class="btn lab-add lab-add--a" data-lab-add="0">A로 기록 (1)</button>
+        <button type="button" class="btn lab-add lab-add--b" data-lab-add="1">B로 기록 (2)</button>
+        <button type="button" class="btn btn--ghost" data-lab-undo>마지막 기록 지우기</button>
+      </div>
+      <p class="mon-state" data-lab-msg role="status"></p>
+      <p class="lab-count" data-lab-count></p>
+    </div>
+
+    <h2 id="threshold">3. 기준값 시험하기</h2>
+    <div class="lab-panel">
+      <div class="lab-stripwrap">
+        <svg data-lab-strip viewBox="0 0 640 190" role="img" aria-label="라벨별로 기록한 값을 점으로 나타낸 그림. 같은 내용이 아래 '기록 표'에 있어요."></svg>
+        <div class="lab-tip" data-lab-tip hidden></div>
+      </div>
+      <div data-lab-thrbox hidden>
+        <div class="mon-form lab-bar">
+          <label class="lab-grow">기준값 움직이기<input type="range" data-lab-thr /></label>
+          <label>기준값<input type="text" inputmode="decimal" data-lab-thrnum size="6" /></label>
+          <button type="button" class="btn btn--ghost" data-lab-flip>방향 바꾸기</button>
+          <button type="button" class="btn" data-lab-best>가장 잘 맞는 기준값 찾기</button>
+        </div>
+        <p class="lab-dir">지금 규칙: <strong data-lab-dirtext></strong></p>
+      </div>
+      <div data-lab-result></div>
+    </div>
+
+    <h2 id="table">4. 기록 표</h2>
+    <div class="btn-row lab-tools">
+      <button type="button" class="btn btn--ghost" data-lab-csv>CSV로 내려받기</button>
+      <button type="button" class="btn btn--ghost" data-lab-clear>모두 지우기</button>
+    </div>
+    <div class="table-wrap lab-tablewrap"><table data-lab-table></table></div>
+  </div>
+
+  <h2 id="sketch">보드에 올릴 코드</h2>
+  <p>실험실은 <strong>한 줄에 숫자가 들어 있는 글</strong>이면 무엇이든 받아요. 가장 간단한 코드는 아래와 같아요.</p>
+  <CodeBlock code={sketch} title="센서 값 보내기" result="시리얼로 0~1023 사이의 숫자가 1초에 5번씩 나와요." />
+  <p>값을 두 개 이상 보내려면 쉼표로 나눠 한 줄에 보내요. 실험실의 "볼 값"에서 골라 볼 수 있어요.</p>
+  <CodeBlock code={sketch2} title="값 두 개 보내기 (loop 안)" />
+  <Callout type="warn" title="연결이 안 되면">
+    <ul>
+      <li>아두이노 IDE의 <strong>시리얼 모니터를 닫아요.</strong> 포트는 한 번에 한 프로그램만 쓸 수 있어요. 반대로 코드를 업로드할 때는 여기서 "연결 끊기"를 먼저 눌러요.</li>
+      <li>통신 속도가 코드의 <code>Serial.begin</code> 숫자와 같은지 확인해요.</li>
+      <li>PC의 크롬이나 엣지에서만 돼요. 휴대 전화에서는 되지 않아요.</li>
+    </ul>
+  </Callout>
+  <Callout title="기록은 어디에 남나요?">
+    <p>이 기기의 브라우저에만 남아요. 서버로 보내지 않아요. 다른 PC에서 이어 하려면 CSV로 내려받아 두세요.</p>
+  </Callout>
+</Base>
+
+<script>
+  import '../../scripts/lab.js';
+</script>

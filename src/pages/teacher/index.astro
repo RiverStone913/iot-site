@@ -21,6 +21,12 @@ const ready = days.filter((d) => d.ready);
     {ready.map((d) => <li><a href={u(`teacher/${pad(d.n)}/`)}>{d.n}일차 · {d.title}</a></li>)}
   </ul>
 
+  <h2 id="tools">도구</h2>
+  <ul>
+    <li><a href={u('lab/')}>센서 데이터 실험실</a> — 5일차부터 사용. 보드 없이 "가상 센서로 연습하기"로 미리 해 볼 수 있어요.</li>
+    <li><a href={u('apps/orientation/')}>오리엔테이션 미션</a> — 1일차 1교시</li>
+  </ul>
+
   <h2 id="ai">AI 융합 수업 계획</h2>
   <p><a href={u('teacher/ai/')}>회차별 AI 융합 활동 계획 보기</a></p>
 </Base>
