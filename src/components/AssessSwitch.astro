@@ -1,0 +1,60 @@
+---
+// 교사용: 수행평가 안내를 학생용 쪽에 공개할지 고르는 버튼. 교사용 열쇠가 있어야 바뀐다.
+import { ASSESS_OPEN, TRACK_URL } from '../data/config.js';
+const { no } = Astro.props;
+const fallback = (ASSESS_OPEN[no] || '').trim();
+---
+<div class="assess-switch" data-assess-switch data-no={no} data-url={TRACK_URL} data-fallback={fallback}>
+  <p class="assess-switch__now">지금 상태: <strong data-as-now>확인하는 중…</strong></p>
+  <div class="assess-switch__row">
+    <label>교사용 열쇠 <input type="password" data-as-key autocomplete="off" /></label>
+    <button type="button" class="btn" data-as-set="open">공개</button>
+    <button type="button" class="btn btn--ghost" data-as-set="closed">비공개</button>
+  </div>
+  <p class="assess-switch__msg" data-as-msg role="status"></p>
+</div>
+<script is:inline>
+  (() => {
+    if (window.__assessSwitch) return;
+    window.__assessSwitch = true;
+    const ERR = {
+      'bad-key': '열쇠가 맞지 않아요.',
+      'key-not-set': '기록 서버의 스크립트에 교사용 열쇠(TEACHER_KEY)가 아직 정해지지 않았어요.',
+      'unknown-action': '기록 서버의 스크립트가 예전 판이에요. backend/설치 안내.md 의 "수행평가 안내 공개 기능"대로 새 판으로 바꿔 주세요.',
+    };
+    const post = async (url, body) => {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+      return res.json();
+    };
+    document.querySelectorAll('[data-assess-switch]').forEach((box) => {
+      const { no, url, fallback } = box.dataset;
+      const now = box.querySelector('[data-as-now]');
+      const msg = box.querySelector('[data-as-msg]');
+      const key = box.querySelector('[data-as-key]');
+      const say = (t, bad) => { msg.textContent = t; msg.dataset.state = bad ? 'no' : 'ok'; };
+      const show = (state) => {
+        const s = state ? state[no] : '';
+        now.textContent = s === 'open' ? '공개 (학생용 쪽에 보여요)'
+          : s === 'closed' ? '비공개 (학생용 쪽에 보이지 않아요)'
+          : `아직 고르지 않음 (${fallback ? `예비 날짜 ${fallback}부터 공개` : '비공개'})`;
+        box.dataset.state = s || 'unset';
+      };
+      try { key.value = sessionStorage.getItem('iot:monkey') || ''; } catch { /* 무시 */ }
+      if (!url) { now.textContent = '기록 서버 주소가 설정되지 않아 버튼을 쓸 수 없어요.'; return; }
+      post(url, { action: 'assess-get' })
+        .then((d) => { if (d.ok) show(d.assess); else { now.textContent = '확인하지 못했어요.'; say(ERR[d.error] || `오류: ${d.error}`, true); } })
+        .catch(() => { now.textContent = '기록 서버에 연결하지 못했어요.'; });
+      box.querySelectorAll('[data-as-set]').forEach((btn) => btn.addEventListener('click', async () => {
+        if (!key.value) { say('교사용 열쇠를 입력해 주세요.', true); return; }
+        say('바꾸는 중…');
+        try {
+          const d = await post(url, { action: 'assess-set', key: key.value, no, open: btn.dataset.asSet === 'open' });
+          if (!d.ok) { say(ERR[d.error] || `바꾸지 못했어요. (${d.error})`, true); return; }
+          try { sessionStorage.setItem('iot:monkey', key.value); } catch { /* 무시 */ }
+          show(d.assess);
+          say(`${new Date().toLocaleTimeString('ko-KR')}에 바꿨어요. 학생 화면에는 30초 안에 반영돼요.`);
+        } catch { say('기록 서버에 연결하지 못했어요.', true); }
+      }));
+    });
+  })();
+</script>

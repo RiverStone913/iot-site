@@ -1,0 +1,117 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo2 from '../../../components/AssessInfo2.astro';
+import { dayUrl, u } from '../../../lib/url.js';
+
+const basisItems = [
+  { text: '"이 센서는 습도, 곧 화학량을 감지한다"', answer: 0 },
+  { text: '"이 센서는 analogRead로 읽는 아날로그 센서다"', answer: 1 },
+  { text: '"이 센서는 빛을 받으면 저항이 줄어드는 광 센서다"', answer: 2 },
+  { text: '"이 센서는 I2C로 값을 보내는 통신형이다"', answer: 1 },
+  { text: '"이 센서는 거리라는 물리량을 감지한다"', answer: 0 },
+  { text: '"이 센서는 홀 효과를 이용하는 전자기 센서다"', answer: 2 },
+];
+---
+<Lesson
+  day={9}
+  period={3}
+  standards={['사자 03-02-01', '사자 03-02-02', '사자 03-02-03']}
+  goals={[
+    '직접 잰 데이터를 근거로 상황에 알맞은 센서를 고르고 까닭을 글로 쓸 수 있다.',
+    'Ⅲ단원에서 배운 센서의 원리와 세 가지 분류 기준을 정리할 수 있다.',
+  ]}
+>
+  <h2 id="test">수행평가 ② 2부: 논술</h2>
+  <p>2교시에 잰 기록표를 돌려받아 논술을 써요. 선생님의 안내에 따라 진행해요.</p>
+  <AssessGate no={2}>
+    <AssessInfo2 />
+  </AssessGate>
+  <Callout title="평가가 끝난 뒤">
+    <p>과제지를 내고 나면 아래 "Ⅲ단원 정리"를 조용히 풀어요. 다른 친구가 아직 쓰고 있을 수 있어요.</p>
+  </Callout>
+
+  <h2 id="wrap3">Ⅲ단원 정리: 센서의 이해</h2>
+  <p>5일차부터 9일차까지 Ⅲ단원을 배웠어요. 센서가 하는 일을 처음부터 끝까지 이어 봐요.</p>
+  <Order q="조도 센서의 값이 조명을 켜기까지의 순서로 놓아 보세요." items={['빛의 밝기가 변한다', '센서의 저항이 변한다', 'A0 핀의 전압이 변한다', 'A/D 변환기가 전압을 0~1023의 숫자로 바꾼다', '코드가 숫자를 기준값과 비교한다', 'LED를 켠다']}>
+    세상의 변화 → 변환 → 전기 신호 → 숫자 → 판단 → 출력이에요. 앞의 셋은 센서, 넷째는 보드, 다섯째는 코드가 맡아요.
+  </Order>
+  <h3>센서를 나누는 세 가지 기준</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>기준</th><th>묻는 것</th><th>나눈 결과</th><th>배운 날</th></tr></thead>
+      <tbody>
+        <tr><th>검출 대상</th><td>무엇을 감지하나</td><td>물리량 / 화학량</td><td>7일차</td></tr>
+        <tr><th>출력 신호 형식</th><td>어떤 신호를 내보내나</td><td>디지털 / 아날로그 / 통신형</td><td>8일차</td></tr>
+        <tr><th>변환 현상</th><td>어떤 원리로 바꾸나</td><td>역학 / 전자기 / 광 / 온도 / 화학</td><td>9일차</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Classify q="어느 기준으로 한 말일까요?" bins={['검출 대상', '출력 신호 형식', '변환 현상']} items={basisItems}>
+    "무엇을"이면 검출 대상, "어떤 신호로, 어떻게 읽나"이면 출력 신호 형식, "어떤 원리로"이면 변환 현상이에요.
+  </Classify>
+  <Quiz n="1" q="수동형 센서와 능동형 센서의 차이로 알맞은 것은?" options={['수동형은 밖에서 오는 신호에 반응하고, 능동형은 스스로 신호를 내보낸 뒤 돌아오는 것을 본다', '수동형은 디지털, 능동형은 아날로그다', '수동형은 싸고 능동형은 비싸다', '수동형은 전기가 필요 없다']} answer={0}>
+    조도 센서와 PIR은 밖에서 오는 빛과 적외선에 반응하는 수동형, 초음파 센서는 스스로 소리를 쏘는 능동형이에요(5·6일차).
+  </Quiz>
+  <Quiz n="2" q="A/D 변환이 필요한 까닭은?" options={['센서의 전압을 키우려고', '끊김 없이 변하는 전압을 컴퓨터가 다룰 수 있는 숫자로 바꾸려고', '전기를 아끼려고', '센서를 빨리 읽으려고']} answer={1}>
+    보드의 프로그램은 숫자만 다뤄요. 아날로그 전압을 0~1023의 숫자로 바꾸는 것이 A/D 변환이에요.
+  </Quiz>
+  <Quiz n="3" q="센서를 고를 때 살필 것으로 알맞지 않은 것은?" options={['감지하려는 대상에 반응하는가', '그 환경에서 무엇에 속을 수 있는가', '필요한 만큼 정확하고 빠른가', '센서의 색이 보드와 어울리는가']} answer={3}>
+    무엇을 재는지, 어떤 원리라서 무엇에 약한지, 정확도·속도·값·전력이 쓰임에 맞는지를 살펴요.
+  </Quiz>
+
+  <h2 id="data">돌아보기: 데이터로 판단하기</h2>
+  <p>Ⅲ단원 내내 한 가지 일을 되풀이했어요. <strong>재고, 기록하고, 그 데이터로 판단하는 방법을 정하는 일</strong>이에요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>날</th><th>한 일</th><th>배운 생각</th></tr></thead>
+      <tbody>
+        <tr><th>5일차</th><td>밝음/어두움 데이터로 기준값 찾기</td><td>기준은 데이터에서 찾는다. 찾는 데 쓴 데이터와 시험하는 데이터를 나눈다</td></tr>
+        <tr><th>6일차</th><td>헛경보와 놓침 줄이기</td><td>틀림에는 두 종류가 있고, 어느 쪽이 더 나쁜지는 쓰임에 달렸다</td></tr>
+        <tr><th>7일차</th><td>값 두 개와 가장 가까운 이웃</td><td>기준을 사람이 정하지 않고 예시에서 배우게 할 수 있다</td></tr>
+        <tr><th>8일차</th><td>판단의 근거를 화면에 보여 주기</td><td>왜 그렇게 판단했는지 보여야 고칠 수 있다</td></tr>
+        <tr><th>9일차</th><td>잘 재는 방법, 측정으로 센서 고르기</td><td>데이터가 엉성하면 판단도 엉성하다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Activity title="오늘 측정을 돌아보기" time="약 5분" kind="혼자">
+    <p>오늘 잰 데이터를 내일 다른 사람이 받아 쓴다면, 믿고 쓸 수 있을까요? 2교시의 "믿을 수 있게 재려면" 여섯 가지 가운데 내가 잘 지킨 것 하나와 다음에 고칠 것 하나를 적어요. (평가에 들어가지 않아요.)</p>
+  </Activity>
+  <Memo id="d09p3-reflect" label="잘 지킨 것 하나 / 다음에 고칠 것 하나" rows={3} />
+  <Reveal label="더 해 보기: 실험실에서 내 측정 다시 보기">
+    <p>시간이 남으면 <a href={u('lab/')}>센서 데이터 실험실</a>에 보드를 연결해, 2교시의 TMP36 값을 그래프로 봐요. 숫자로 볼 때는 안 보이던 흔들림과 튀는 값이 한눈에 보여요.</p>
+  </Reveal>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>변환 현상에 따른 분류: 역학, 전자기, 광, 온도, 화학</li>
+        <li>저항 변화, 광전 효과, 홀 효과, 압전 효과</li>
+        <li>아날로그 온도 센서(TMP36): 숫자 → 전압 → 온도</li>
+        <li>잘 재는 방법: 여러 번, 평균, 하나만 바꾸기, 튀는 값 표시</li>
+        <li>측정 데이터를 근거로 센서 고르기</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>10일차 예고</h3>
+      <ul>
+        <li>Ⅳ단원 시작: 센서 지도 만들기</li>
+        <li>블루투스(BLE)로 스마트폰과 연결하기</li>
+        <li>디버깅 기록지 쓰기</li>
+      </ul>
+      <p><a href={dayUrl(10)} style="color:#fff">10일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>USB 분리 → 부품 수 확인(받은 센서 두 가지, TMP36, 점퍼선) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

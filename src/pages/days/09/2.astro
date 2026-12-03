@@ -1,0 +1,157 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo2 from '../../../components/AssessInfo2.astro';
+import Tmp36Fig from '../../../components/figures/Tmp36Fig.astro';
+
+const tmpRead = `const int TMP = A1;                // TMP36의 가운데 다리
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  int value = analogRead(TMP);               // 0~1023
+  float voltage = value * 5.0 / 1023;        // 전압(V)으로 바꾸기
+  float celsius = (voltage - 0.5) * 100;     // 온도(℃)로 바꾸기
+
+  Serial.print("value = ");
+  Serial.print(value);
+  Serial.print("  temp = ");
+  Serial.println(celsius);
+  delay(500);
+}`;
+
+const tmpAvg = `const int TMP = A1;
+const int COUNT = 10;              // 한 번에 재는 횟수
+
+float toCelsius(int value) {
+  return (value * 5.0 / 1023 - 0.5) * 100;
+}
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  long sum = 0;
+  int low = 1023;                  // 가장 작은 값
+  int high = 0;                    // 가장 큰 값
+
+  for (int i = 0; i < COUNT; i++) {
+    int value = analogRead(TMP);
+    sum = sum + value;
+    if (value < low) low = value;
+    if (value > high) high = value;
+    delay(50);
+  }
+  float average = (float)sum / COUNT;
+
+  Serial.print("min = ");
+  Serial.print(toCelsius(low));
+  Serial.print("  max = ");
+  Serial.print(toCelsius(high));
+  Serial.print("  avg = ");
+  Serial.println((average * 5.0 / 1023 - 0.5) * 100);
+  delay(500);
+}`;
+---
+<Lesson
+  day={9}
+  period={2}
+  standards={['사자 03-01-01', '사자 03-02-03']}
+  goals={[
+    '아날로그 온도 센서(TMP36)를 연결하고 읽은 값을 온도로 바꿀 수 있다.',
+    '같은 조건에서 여러 번 재어 값의 흔들림을 확인하고 평균으로 대표값을 구할 수 있다.',
+    '믿을 수 있는 측정을 위해 지켜야 할 것을 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 한 번 잰 값을 믿어도 될까?</h2>
+  <p>체온계로 열을 쟀더니 37.6℃가 나왔어요. 바로 다시 쟀더니 36.9℃예요. 어느 쪽이 맞을까요? 5일차부터 우리는 센서 값으로 기준을 정하고 판단을 내렸어요. 그 판단은 <strong>데이터가 믿을 만할 때에만</strong> 믿을 수 있어요. 인공지능도 마찬가지예요. 잘못 잰 데이터로 배우면 잘못 판단해요.</p>
+  <p>이번 시간 앞부분에는 새 센서 하나로 "잘 재는 방법"을 연습하고, 뒷부분에는 수행평가 ② 1부(측정 활동)를 해요.</p>
+
+  <h2 id="tmp">실습 1: 아날로그 온도 센서</h2>
+  <p><span class="term">TMP36</span>은 온도가 오르면 내보내는 전압이 오르는 온도 센서예요. 8일차의 말로 하면 아날로그 센서, 1교시의 말로 하면 온도 센서예요. −40~125℃를 잴 수 있고, 오차는 ±2℃쯤이에요.</p>
+  <figure>
+    <Tmp36Fig />
+    <figcaption>다리 순서를 틀리면 센서가 뜨거워져요. 꽂기 전에 방향을 확인해요.</figcaption>
+  </figure>
+  <Activity title="TMP36 연결하고 읽기" time="약 8분" kind="실습">
+    <p><strong>준비물</strong>: TMP36 온도 센서, 점퍼선 3개</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>머리에 <strong>TMP</strong>라고 적힌 부품을 찾아요. 4일차에 쓴 트랜지스터(2N2222)와 모양이 똑같으니 글자를 꼭 확인해요.</li>
+      <li>다리 세 개가 브레드보드의 <strong>서로 다른 줄</strong>에 들어가게 꽂아요.</li>
+      <li>평평한 면을 마주 보고 왼쪽 다리 → <strong>5V</strong>, 가운데 다리 → <strong>A1</strong>, 오른쪽 다리 → <strong>GND</strong>.</li>
+      <li>짝이 방향을 확인한 뒤 USB를 꽂고 아래 코드를 업로드해요.</li>
+      <li>센서를 만져 봐서 <strong>뜨거우면 바로 USB를 뽑아요.</strong> 방향이 거꾸로예요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={tmpRead} title="온도 읽기" result="value = 153  temp = 24.78 처럼 읽은 값과 온도가 함께 나와요." />
+  <Callout title="숫자가 온도가 되기까지">
+    <p>1교시의 흐름이 코드 세 줄에 그대로 들어 있어요.</p>
+    <ol>
+      <li>센서: 온도 → 전압 (10mV가 1℃, 0℃일 때 0.5V)</li>
+      <li>보드의 A/D 변환: 전압 → 0~1023의 숫자 (<code>analogRead</code>)</li>
+      <li>코드: 숫자 → 전압 → 온도 (<code>value * 5.0 / 1023</code>, <code>(voltage - 0.5) * 100</code>)</li>
+    </ol>
+    <p>7일차의 온습도 센서는 이 계산을 센서와 라이브러리가 대신 해 줬어요. 아날로그 센서는 숫자의 뜻을 내가 풀어야 해요.</p>
+  </Callout>
+  <Fill>
+    <p><code>analogRead</code>의 1단계는 전압으로 약 5 ÷ 1023 ≒ 0.0049V, 곧 약 4.9mV예요. TMP36은 10mV가 1℃이므로, 읽은 값이 1 변하면 온도는 약 <Blank answer="0.5|0.49|0.5℃|0.49℃|0.5도" label="첫째 빈칸" />℃ 변해요. 그래서 이 센서와 보드로는 0.1℃의 차이를 구별할 수 <Blank answer="없어요|없다|없음|없습니다" label="둘째 빈칸" />.</p>
+  </Fill>
+
+  <h2 id="quality">실습 2: 잘 재는 방법</h2>
+  <Activity title="가만히 둔 센서를 지켜보기" time="약 4분" kind="관찰">
+    <p>센서에 손을 대지 않고 30초 동안 시리얼 모니터를 봐요. 온도는 변하지 않았을 텐데 값은 어떤가요? 가장 작은 값과 가장 큰 값을 적어요.</p>
+  </Activity>
+  <Memo id="d09p2-noise" label="가만히 둔 30초 동안의 가장 작은 온도와 가장 큰 온도" rows={1} placeholder="예: 24.29 ~ 25.27" />
+  <p>값이 한두 단계씩 오르내려요. 5일차에 배운 <strong>잡음</strong>이에요. 한 번 잰 값은 이 흔들림 가운데 우연히 걸린 하나일 뿐이에요. 그래서 여러 번 재고 <strong>평균</strong>을 내요.</p>
+  <CodeBlock code={tmpAvg} title="10번 재서 가장 작은 값, 가장 큰 값, 평균 구하기" result="min, max는 흔들리지만 avg는 훨씬 덜 흔들려요." />
+  <Activity title="세 가지 확인하기" time="약 8분" kind="실험">
+    <ol class="steps">
+      <li><strong>평균의 힘</strong>: avg가 min, max보다 덜 흔들리는지 봐요. <code>COUNT</code>를 3으로, 30으로 바꾸면 어떻게 달라지나요?</li>
+      <li><strong>센서마다 다르다</strong>: 같은 책상 위에 있는 짝의 센서와 avg를 견줘 봐요. 같은 온도인데 몇 ℃ 차이가 나나요?</li>
+      <li><strong>튀는 값</strong>: A1의 점퍼선을 손가락으로 톡 건드려 봐요. min이나 max에 엉뚱한 값이 찍히나요? 그때 avg는 얼마나 끌려가나요?</li>
+    </ol>
+  </Activity>
+  <Memo id="d09p2-three" label="세 가지에서 본 것 (평균 / 짝과의 차이 / 튀는 값)" rows={3} />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>믿을 수 있게 재려면</th><th>까닭</th></tr></thead>
+      <tbody>
+        <tr><th>여러 번 재고 평균을 낸다</th><td>한 번의 값에는 잡음이 섞여 있다</td></tr>
+        <tr><th>조건을 바꾼 뒤 값이 자리 잡을 때까지 기다린다</th><td>센서가 새 온도에 이르는 데 시간이 걸린다</td></tr>
+        <tr><th>바꾸려는 것 하나만 바꾼다</th><td>둘을 함께 바꾸면 무엇 때문에 변했는지 알 수 없다</td></tr>
+        <tr><th>튀는 값은 지우지 말고 표시해 둔다</th><td>실수인지 실제로 일어난 일인지는 나중에 따져야 한다</td></tr>
+        <tr><th>조건과 단위를 함께 적는다</th><td>"153"만 적으면 나중에 아무도 뜻을 모른다</td></tr>
+        <tr><th>같은 센서로 견준다</th><td>센서마다 조금씩 다르다. 변화를 볼 때는 같은 센서의 앞뒤를 견준다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="think" title="쓰레기를 넣으면 쓰레기가 나온다">
+    <p>데이터로 배우는 인공지능에 대해 오래전부터 하는 말이에요. 5일차의 기준값 찾기, 7일차의 가장 가까운 이웃을 떠올려 봐요. 기록할 때 선이 흔들려 튄 값이 "밝음"으로 저장됐다면, 그 한 점이 기준값을 엉뚱한 곳으로 끌고 가요. 판단하는 방법을 아무리 잘 만들어도 재는 일이 엉성하면 소용이 없어요.</p>
+  </Callout>
+  <Quiz q="같은 조건에서 세 번 쟀더니 24.8, 25.3, 41.2가 나왔어요. 가장 알맞은 처리는?" options={['세 값의 평균 30.4를 대표값으로 쓴다', '41.2를 조용히 지우고 두 값의 평균만 적는다', '세 값을 모두 적고, 41.2는 튀는 값으로 표시한 뒤 까닭을 살피고 가능하면 다시 잰다', '가장 큰 값 41.2를 쓴다']} answer={2}>
+    튀는 값을 평균에 그대로 넣으면 대표값이 끌려가요. 그렇다고 몰래 지우면 데이터를 고친 것이 돼요. 기록은 남기고, 표시하고, 까닭을 찾아요.
+  </Quiz>
+  <Quiz q="'따뜻하게 하면 값이 얼마나 변하나'를 보려고 해요. 센서를 따뜻하게 하면서 동시에 다른 자리로 옮겼어요. 무엇이 문제일까요?" options={['문제없다', '바뀐 것이 두 가지라서 값의 변화가 무엇 때문인지 알 수 없다', '센서가 고장 난다', '평균을 낼 수 없다']} answer={1}>
+    한 번에 하나만 바꿔야 그 변화의 까닭을 말할 수 있어요.
+  </Quiz>
+
+  <h2 id="test">수행평가 ② 1부: 측정 활동</h2>
+  <p>이제 수행평가 ② 1부를 시작해요. 선생님의 안내에 따라 진행해요.</p>
+  <AssessGate no={2}>
+    <AssessInfo2 />
+  </AssessGate>
+  <Callout type="warn" title="회로를 바꿀 때">
+    <p>받은 센서로 회로를 바꾸기 전에 <strong>USB를 먼저 뽑아요.</strong> 연결을 마치면 전원선(5V, GND)의 방향을 한 번 더 확인하고 꽂아요.</p>
+  </Callout>
+</Lesson>

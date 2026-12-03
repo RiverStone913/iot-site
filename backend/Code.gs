@@ -4,6 +4,7 @@
  * 구글 스프레드시트에 붙여 쓰는 스크립트다. 설치 방법은 같은 폴더의 "설치 안내.md"를 본다.
  *  - 학생 쪽: 문제를 확인할 때마다 { action: 'log', events: [...] } 를 보낸다 → "기록" 시트에 한 줄씩 쌓인다.
  *  - 교사 쪽: { action: 'read', key, day } 를 보낸다 → 열쇠가 맞으면 그 일차의 기록과 "명단" 시트를 돌려준다.
+ *  - 수행평가 안내 공개: { action: 'assess-get' } 은 누구나(공개 여부만), { action: 'assess-set', key, no, open } 은 열쇠가 맞아야 한다.
  */
 
 // ★ 반드시 바꾸세요. 교사용 모니터링 화면에서 입력하는 열쇠다. 학생에게 알려 주지 않는다.
@@ -45,6 +46,8 @@ function doPost(e) {
   try {
     if (body.action === 'log') return out_(saveLog_(body));
     if (body.action === 'read') return out_(readLog_(body));
+    if (body.action === 'assess-get') return out_({ ok: true, assess: assessState_() });
+    if (body.action === 'assess-set') return out_(assessSet_(body));
     return out_({ ok: false, error: 'unknown-action' });
   } catch (err) {
     return out_({ ok: false, error: 'server', detail: String(err) });
@@ -111,12 +114,41 @@ function saveLog_(body) {
   return { ok: true, saved: rows.length };
 }
 
-function readLog_(body) {
-  if (TEACHER_KEY.indexOf('여기에') === 0) return { ok: false, error: 'key-not-set' };
+// 열쇠가 맞으면 '' 를, 아니면 오류 이름을 돌려준다.
+function keyError_(body) {
+  if (TEACHER_KEY.indexOf('여기에') === 0) return 'key-not-set';
   if (String(body.key || '') !== TEACHER_KEY) {
     Utilities.sleep(1500); // 열쇠를 마구 넣어 보는 시도를 늦춘다
-    return { ok: false, error: 'bad-key' };
+    return 'bad-key';
   }
+  return '';
+}
+
+// 수행평가 안내 공개 여부. 'open'(공개), 'closed'(비공개), ''(아직 고르지 않음: 사이트 설정 파일의 날짜를 따름)
+const ASSESS_NOS = ['1', '2', '3', '4'];
+
+function assessState_() {
+  const props = PropertiesService.getScriptProperties();
+  const state = {};
+  ASSESS_NOS.forEach(function (no) {
+    const v = props.getProperty('assess_' + no);
+    state[no] = v === 'open' || v === 'closed' ? v : '';
+  });
+  return state;
+}
+
+function assessSet_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const no = String(body.no || '');
+  if (ASSESS_NOS.indexOf(no) < 0) return { ok: false, error: 'bad-no' };
+  PropertiesService.getScriptProperties().setProperty('assess_' + no, body.open === true ? 'open' : 'closed');
+  return { ok: true, assess: assessState_() };
+}
+
+function readLog_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
   const day = String(body.day || '');
   if (!/^d\d{2}$/.test(day)) return { ok: false, error: 'bad-day' };
 

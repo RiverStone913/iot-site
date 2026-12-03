@@ -1,13 +1,14 @@
 ---
-// 수행평가 안내를 정해 둔 날짜부터 학생용 쪽에 보여 준다.
-// 공개 날짜는 src/data/config.js 의 ASSESS_OPEN 에서 바꾼다. 비워 두면 공개하지 않는다.
-import { ASSESS_OPEN } from '../data/config.js';
+// 수행평가 안내를 교사가 공개했을 때만 학생용 쪽에 보여 준다.
+// 공개 여부는 교사용 쪽의 "공개 / 비공개" 버튼(AssessSwitch)이 기록 서버에 저장한다.
+// 버튼을 누른 적이 없거나 서버에 닿지 못하면 src/data/config.js 의 ASSESS_OPEN 날짜를 따른다.
+import { ASSESS_OPEN, TRACK_URL } from '../data/config.js';
 import { assessments } from '../data/course.js';
 const { no } = Astro.props;
 const open = (ASSESS_OPEN[no] || '').trim();
 const a = assessments[no];
 ---
-<div class="assess-gate" data-assess-gate data-open={open}>
+<div class="assess-gate" data-assess-gate data-no={no} data-open={open} data-url={TRACK_URL}>
   <div class="assess-gate__wait" data-assess-wait>
     <p><strong>수행평가 {a.no} 안내는 아직 공개되지 않았어요.</strong></p>
     <p data-assess-when>선생님이 공개하면 이 자리에 나타나요.</p>
@@ -18,28 +19,55 @@ const a = assessments[no];
 </div>
 <script is:inline>
   (() => {
+    if (window.__assessGate) return;
+    window.__assessGate = true;
+    const KEY = 'iot:assess';
+    const gates = () => [...document.querySelectorAll('[data-assess-gate]')];
+    let server = null; // { '1': 'open' | 'closed' | '' , ... } 또는 null(모름)
+    try { server = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { /* 무시 */ }
+
     const toTime = (s) => {
       if (!s) return NaN;
       // '2027-03-24' 는 그날 0시, '2027-03-24 10:40' 은 그 시각 (모두 한국 시간)
       const m = s.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/);
       return m ? Date.parse(`${m[1]}T${m[2] || '00:00'}:00+09:00`) : NaN;
     };
-    const check = () => {
-      document.querySelectorAll('[data-assess-gate]').forEach((g) => {
-        const t = toTime(g.dataset.open);
+    const render = () => {
+      gates().forEach((g) => {
         const body = g.querySelector('[data-assess-body]');
         const wait = g.querySelector('[data-assess-wait]');
-        if (!Number.isNaN(t) && Date.now() >= t) {
-          body.hidden = false; wait.hidden = true;
-        } else if (!Number.isNaN(t)) {
-          const d = new Date(t);
-          const hm = g.dataset.open.length > 10 ? ` ${g.dataset.open.slice(11)}` : '';
-          g.querySelector('[data-assess-when]').textContent =
-            `${d.toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' })}${hm}에 공개돼요. 그때 이 쪽을 새로 고쳐 보세요.`;
+        const when = g.querySelector('[data-assess-when]');
+        const s = server ? server[g.dataset.no] : '';
+        const t = toTime(g.dataset.open);
+        let show = false;
+        let msg = '선생님이 공개하면 이 자리에 나타나요.';
+        if (s === 'open') show = true;
+        else if (s === 'closed') show = false;
+        else if (!Number.isNaN(t)) {
+          if (Date.now() >= t) show = true;
+          else {
+            const hm = g.dataset.open.length > 10 ? ` ${g.dataset.open.slice(11)}` : '';
+            msg = `${new Date(t).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' })}${hm}에 공개돼요.`;
+          }
         }
+        body.hidden = !show; wait.hidden = show; when.textContent = msg;
       });
     };
-    check();
-    setInterval(check, 30000);
+    const ask = async () => {
+      const url = gates()[0]?.dataset.url;
+      if (!url) return;
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'assess-get' }) });
+        const data = await res.json();
+        if (data.ok && data.assess) {
+          server = data.assess;
+          try { sessionStorage.setItem(KEY, JSON.stringify(server)); } catch { /* 무시 */ }
+        }
+      } catch { /* 서버에 닿지 못하면 앞서 알던 상태나 날짜를 따른다 */ }
+      render();
+    };
+    render();
+    ask();
+    setInterval(ask, 30000);
   })();
 </script>

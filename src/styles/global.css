@@ -416,3 +416,14 @@ kbd { font-family: var(--mono); font-size: 0.85em; background: var(--teal-soft);
 .assess-gate__wait { border: 2px dashed var(--line, #c9d3d8); border-radius: 12px; padding: 1rem 1.2rem; background: #f6f8f9; color: var(--text-soft); }
 .assess-gate__wait p { margin: 0.2rem 0; }
 .assess-gate [hidden] { display: none !important; }
+
+/* 교사용: 수행평가 안내 공개 버튼 */
+.assess-switch { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 1rem 0; }
+.assess-switch__now { margin: 0 0 10px; }
+.assess-switch[data-state='open'] [data-as-now] { color: #1e7d4f; }
+.assess-switch[data-state='closed'] [data-as-now] { color: #c0392b; }
+.assess-switch__row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.assess-switch__row label { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 700; color: var(--teal); }
+.assess-switch__row input { font: inherit; font-size: 0.95rem; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; min-height: 40px; background: #fff; }
+.assess-switch__msg { margin: 10px 0 0; font-size: 0.9rem; min-height: 1.3em; }
+.assess-switch__msg[data-state='no'] { color: #c0392b; }
