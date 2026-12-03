@@ -79,7 +79,7 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
               {days.filter((d) => d.month === m.key).map((d) => (
                 <li class:list={['side__day', { 'is-planned': !d.ready, 'is-open': d.n === day }]}>
                   <a href={dayUrl(d.n)} aria-current={d.n === day && !period ? 'page' : undefined}>
-                    <span class="num">{d.n}일</span>
+                    <span class="num">{d.n}일차</span>
                     <span>{d.title}</span>
                   </a>
                   {d.ready && d.n === day && (
