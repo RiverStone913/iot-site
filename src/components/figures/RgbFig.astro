@@ -1,0 +1,37 @@
+<svg viewBox="0 0 620 250" role="img" aria-labelledby="rgb-t rgb-d" font-family="inherit">
+  <title id="rgb-t">3색 LED 모듈 연결과 빛의 혼합</title>
+  <desc id="rgb-d">3색 LED 모듈의 R 핀은 보드의 9번, G 핀은 10번, B 핀은 11번, 마이너스 핀은 GND에 연결한다. 오른쪽 그림은 빛의 혼합으로, 빨강과 초록이 겹치면 노랑, 초록과 파랑이 겹치면 청록, 빨강과 파랑이 겹치면 자홍, 셋이 모두 겹치면 흰색이 된다.</desc>
+  <rect x="20" y="30" width="130" height="190" rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="76" y="125" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" transform="rotate(-90 76 125)">오렌지보드</text>
+  <g font-size="13" font-weight="700" fill="#fff" text-anchor="end">
+    <text x="130" y="65">D9</text><text x="130" y="105">D10</text><text x="130" y="145">D11</text><text x="130" y="195">GND</text>
+  </g>
+  <g fill="#20282c"><rect x="136" y="53" width="14" height="14" /><rect x="136" y="93" width="14" height="14" /><rect x="136" y="133" width="14" height="14" /><rect x="136" y="183" width="14" height="14" /></g>
+  <path d="M150 60 H250" stroke="#c0392b" stroke-width="4" stroke-linecap="round" />
+  <path d="M150 100 H250" stroke="#1e7d4f" stroke-width="4" stroke-linecap="round" />
+  <path d="M150 140 H250" stroke="#2563a8" stroke-width="4" stroke-linecap="round" />
+  <path d="M150 190 H250" stroke="#20282c" stroke-width="4" stroke-linecap="round" />
+  <rect x="250" y="36" width="110" height="178" rx="8" fill="#20282c" />
+  <g font-size="14" font-weight="700" fill="#fff"><text x="262" y="65">R</text><text x="262" y="105">G</text><text x="262" y="145">B</text><text x="262" y="195">−</text></g>
+  <circle cx="322" cy="120" r="24" fill="#f5f7f8" stroke="#9db3bb" stroke-width="2" />
+  <text x="305" y="234" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">3색 LED 모듈</text>
+
+  <g style="mix-blend-mode:normal">
+    <rect x="400" y="20" width="200" height="200" rx="12" fill="#10181c" />
+    <g style="mix-blend-mode:screen">
+      <circle cx="500" cy="92" r="52" fill="#ff0000" />
+      <circle cx="466" cy="148" r="52" fill="#00ff00" style="mix-blend-mode:screen" />
+      <circle cx="534" cy="148" r="52" fill="#0000ff" style="mix-blend-mode:screen" />
+    </g>
+    <g font-size="12" font-weight="700" text-anchor="middle">
+      <text x="500" y="72" fill="#fff">빨강</text>
+      <text x="446" y="172" fill="#10181c">초록</text>
+      <text x="554" y="172" fill="#fff">파랑</text>
+      <text x="470" y="116" fill="#10181c">노랑</text>
+      <text x="531" y="116" fill="#10181c">자홍</text>
+      <text x="500" y="170" fill="#10181c">청록</text>
+      <text x="500" y="136" fill="#10181c">흰색</text>
+    </g>
+  </g>
+  <text x="500" y="238" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">빛은 섞을수록 밝아져요</text>
+</svg>

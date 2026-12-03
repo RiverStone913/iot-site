@@ -1,0 +1,7 @@
+---
+const { label = '정답 보기' } = Astro.props;
+---
+<details class="reveal">
+  <summary>{label}</summary>
+  <slot />
+</details>

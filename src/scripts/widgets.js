@@ -1,0 +1,390 @@
+// 모든 페이지에서 쓰는 작은 상호 작용 모음. 외부 라이브러리 없이 동작한다.
+import { TRACK_URL, SID_PATTERN } from '../data/config.js';
+
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const store = {
+  get(key) {
+    try { return localStorage.getItem('iot:' + key); } catch { return null; }
+  },
+  set(key, value) {
+    try { localStorage.setItem('iot:' + key, value); } catch { /* 저장이 막힌 환경에서도 그대로 동작 */ }
+  },
+  json(key, fallback) {
+    try { return JSON.parse(this.get(key)) ?? fallback; } catch { return fallback; }
+  },
+};
+
+function setFb(el, ok, okText, noText) {
+  if (!el) return;
+  el.textContent = ok ? okText : noText;
+  el.dataset.state = ok ? 'ok' : 'no';
+  el.hidden = false;
+}
+
+/* ------------------------------------------------------------------
+   접속(학교 + 학번)과 채점 기록
+   - 수업 쪽(body[data-page])에서만 동작한다.
+   - 문제를 확인할 때마다 결과를 이 기기에 저장하고, TRACK_URL이 있으면 선생님 쪽으로 보낸다.
+   - 한 번 맞힌 문제는 그 뒤로 다시 기록하지 않는다(첫 시도 결과와 시도 횟수가 남는다).
+------------------------------------------------------------------- */
+const page = document.body.dataset.page || '';
+if (document.body.dataset.teacher) store.set('teacher', '1'); // 교사용 쪽을 연 기기
+const isTeacher = store.get('teacher') === '1';
+let who = store.json('who', null);
+if (who && !(typeof who.school === 'string' && SID_PATTERN.test(String(who.sid)))) who = null;
+
+const progKey = () => `prog:${who.school}:${who.sid}`;
+let prog = who ? store.json(progKey(), {}) : {};
+let queue = store.json('queue', []);
+let sendState = 'idle'; // idle | ok | fail
+let sending = false;
+let flushTimer = 0;
+
+const scored = page ? $$('[data-quiz], [data-classify], [data-order], [data-fill]') : [];
+scored.forEach((w, i) => { w.dataset.qid = `${page}-${i + 1}`; });
+
+const kindOf = (w) => ('quiz' in w.dataset ? '선택' : 'classify' in w.dataset ? '분류' : 'order' in w.dataset ? '순서' : '빈칸');
+const labelOf = (w) => (w.querySelector('.widget__q')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+function enqueue(ev) {
+  queue = store.json('queue', []);
+  queue.push({ ...ev, school: who.school, sid: String(who.sid), ts: Date.now() });
+  if (queue.length > 400) queue = queue.slice(-400);
+  store.set('queue', JSON.stringify(queue));
+  clearTimeout(flushTimer);
+  flushTimer = setTimeout(() => flush(), 1200 + Math.random() * 1500);
+}
+
+async function flush(keepalive = false) {
+  if (!TRACK_URL || sending || queue.length === 0) return;
+  sending = true;
+  const batch = queue.slice(0, 40);
+  try {
+    // Content-Type을 text/plain으로 보내야 사전 요청(preflight) 없이 Apps Script에 닿는다.
+    const res = await fetch(TRACK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'log', events: batch }),
+      keepalive,
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'rejected');
+    const sent = new Set(batch.map((e) => `${e.sid}|${e.item}|${e.try}|${e.ts}`));
+    queue = store.json('queue', []).filter((e) => !sent.has(`${e.sid}|${e.item}|${e.try}|${e.ts}`));
+    store.set('queue', JSON.stringify(queue));
+    sendState = 'ok';
+  } catch {
+    sendState = 'fail';
+  }
+  sending = false;
+  renderMine();
+  if (queue.length && sendState === 'ok') flushTimer = setTimeout(() => flush(), 800);
+}
+
+/** 문제 하나의 채점 결과를 기록한다. right/total은 부분 점수(분류·순서·빈칸)에 쓴다. */
+function record(w, ok, right = ok ? 1 : 0, total = 1) {
+  if (!page || !who || isTeacher) return;
+  const id = w.dataset.qid;
+  const p = prog[id] || { tries: 0, ok: false, first: null, right: 0, total };
+  if (p.ok) return; // 이미 맞힌 문제
+  p.tries += 1;
+  if (p.first === null) p.first = ok;
+  p.ok = ok;
+  p.right = right;
+  p.total = total;
+  prog[id] = p;
+  store.set(progKey(), JSON.stringify(prog));
+  enqueue({ page, item: id, kind: kindOf(w), label: labelOf(w), ok, right, total, try: p.tries });
+  renderStatus(w);
+  renderMine();
+}
+
+function renderStatus(w) {
+  const p = prog[w.dataset.qid];
+  let el = w.querySelector('[data-status]');
+  if (!p) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('p');
+    el.className = 'widget__status';
+    el.dataset.status = '';
+    w.appendChild(el);
+  }
+  el.dataset.state = p.ok ? 'ok' : 'no';
+  el.textContent = p.ok
+    ? (p.tries === 1 ? '기록됨 · 한 번에 맞혔어요' : `기록됨 · ${p.tries}번째 시도에 맞혔어요`)
+    : `기록됨 · ${p.tries}번 시도, 아직 못 맞혔어요`;
+}
+
+function renderMine() {
+  const box = document.querySelector('[data-mywork]');
+  if (!box) return;
+  if (scored.length === 0) { box.hidden = true; return; }
+  box.hidden = false;
+  const body = box.querySelector('[data-mywork-body]');
+  if (isTeacher) {
+    body.innerHTML = '<p>교사용 기기로 표시되어 있어 이 기기의 풀이는 기록하지 않아요.</p>';
+    return;
+  }
+  if (!who) { body.innerHTML = '<p>학교와 학번을 입력하면 풀이 결과가 기록돼요.</p>'; return; }
+  const rows = scored.map((w, i) => ({ n: i + 1, id: w.dataset.qid, p: prog[w.dataset.qid] }));
+  const tried = rows.filter((r) => r.p).length;
+  const right = rows.filter((r) => r.p?.ok).length;
+  const first = rows.filter((r) => r.p?.ok && r.p.tries === 1).length;
+  const pending = queue.length;
+  let send;
+  if (!TRACK_URL) send = '지금은 이 기기에만 저장돼요. (선생님 화면 연결 전)';
+  else if (pending === 0) send = tried ? '선생님 화면에 모두 전송했어요.' : '문제를 풀면 선생님 화면에 전송돼요.';
+  else if (sendState === 'fail') send = `전송하지 못한 기록이 ${pending}건 있어요. 인터넷이 연결되면 다시 보내요.`;
+  else send = `전송 중… (${pending}건)`;
+  body.innerHTML = `
+    <p class="mywork__sum">문제 <b>${rows.length}</b>개 가운데 <b>${tried}</b>개를 풀었고, <b>${right}</b>개를 맞혔어요. 한 번에 맞힌 문제는 <b>${first}</b>개예요.</p>
+    <ol class="mywork__dots">${rows.map((r) => {
+      const st = !r.p ? 'none' : r.p.ok ? (r.p.tries === 1 ? 'first' : 'retry') : 'no';
+      const txt = { none: '아직 안 풀었어요', first: '한 번에 맞힘', retry: `${r.p?.tries}번째에 맞힘`, no: `${r.p?.tries}번 시도, 아직 오답` }[st];
+      return `<li><a href="#q-${r.n}" data-st="${st}" title="${r.n}번: ${txt}"><span class="sr-only">${r.n}번 ${txt}</span><span aria-hidden="true">${r.n}</span></a></li>`;
+    }).join('')}</ol>
+    <p class="mywork__legend"><span data-st="first"></span>한 번에 맞힘 <span data-st="retry"></span>다시 풀어 맞힘 <span data-st="no"></span>아직 오답 <span data-st="none"></span>안 풂</p>
+    <p class="mywork__send" data-send="${!TRACK_URL ? 'off' : pending === 0 ? 'ok' : sendState === 'fail' ? 'fail' : 'busy'}">${send}</p>`;
+}
+
+/* 접속 창 */
+const login = document.querySelector('[data-login]');
+const whoBtn = document.querySelector('[data-who]');
+if (whoBtn) {
+  if (isTeacher) { whoBtn.textContent = '교사용 기기'; whoBtn.disabled = true; whoBtn.hidden = false; }
+  else if (who) { whoBtn.textContent = `${who.school} ${who.sid}`; whoBtn.title = '학번 바꾸기'; whoBtn.hidden = false; }
+}
+if (login) {
+  const form = login.querySelector('form');
+  const err = login.querySelector('[data-login-err]');
+  const cancel = login.querySelector('[data-login-cancel]');
+  const sidInput = form.elements.sid;
+  const open = (canCancel) => {
+    cancel.hidden = !canCancel;
+    if (who) {
+      sidInput.value = who.sid;
+      const r = $$('input[name="school"]', form).find((x) => x.value === who.school);
+      if (r) r.checked = true;
+    }
+    err.hidden = true;
+    login.showModal();
+  };
+  // 학번을 넣기 전에는 Esc로 닫을 수 없다.
+  login.addEventListener('cancel', (e) => { if (cancel.hidden) e.preventDefault(); });
+  cancel.addEventListener('click', () => login.close());
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const school = form.elements.school.value;
+    const sid = sidInput.value.trim();
+    if (!school) { err.textContent = '학교를 골라 주세요.'; err.hidden = false; return; }
+    if (!SID_PATTERN.test(sid)) { err.textContent = '학번은 숫자 4~5자리로 적어 주세요. 예: 20315'; err.hidden = false; sidInput.focus(); return; }
+    store.set('who', JSON.stringify({ school, sid }));
+    location.reload();
+  });
+  whoBtn?.addEventListener('click', () => open(true));
+  if (page && !who && !isTeacher) open(false);
+}
+
+if (page && who && !isTeacher) {
+  scored.forEach((w, i) => { w.id ||= `q-${i + 1}`; renderStatus(w); });
+  // 접속 기록: 쪽마다 한 번. 이 쪽의 문제 수를 함께 보내 모니터링 화면이 열을 미리 만들 수 있게 한다.
+  const vkey = `visit:${page}:${who.school}:${who.sid}`;
+  let seen = false;
+  try { seen = sessionStorage.getItem(vkey) === '1'; sessionStorage.setItem(vkey, '1'); } catch { /* 무시 */ }
+  if (!seen) enqueue({ page, item: '_visit', kind: '접속', label: '', ok: true, right: 0, total: scored.length, try: 0 });
+  else if (queue.length) flushTimer = setTimeout(() => flush(), 1500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
+  setInterval(() => { if (queue.length) flush(); }, 30000);
+} else {
+  scored.forEach((w, i) => { w.id ||= `q-${i + 1}`; });
+}
+renderMine();
+
+/* 단원 목록 서랍 (좁은 화면) */
+const toggle = document.querySelector('[data-drawer-toggle]');
+function setDrawer(open) {
+  document.body.dataset.drawer = open ? 'open' : 'closed';
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.querySelector('.sr-only').textContent = open ? '수업 목록 닫기' : '수업 목록 열기';
+  }
+}
+toggle?.addEventListener('click', () => setDrawer(document.body.dataset.drawer !== 'open'));
+document.querySelector('[data-scrim]')?.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
+
+/* 이 페이지의 목차 */
+$$('[data-toc]').forEach((toc) => {
+  const heads = $$('main h2[id]:not(#goals-h):not(#mywork-h)');
+  if (heads.length < 3) { toc.closest('.toc')?.remove(); return; }
+  toc.innerHTML = heads.map((h) => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join('');
+});
+
+/* 객관식·OX */
+$$('[data-quiz]').forEach((quiz) => {
+  const opts = $$('[data-opt]', quiz);
+  const fb = quiz.querySelector('[data-fb]');
+  const explain = quiz.querySelector('[data-explain]');
+  opts.forEach((btn) => btn.addEventListener('click', () => {
+    const ok = btn.dataset.opt === quiz.dataset.answer;
+    opts.forEach((o) => { o.classList.remove('is-right', 'is-wrong'); o.setAttribute('aria-pressed', 'false'); });
+    btn.classList.add(ok ? 'is-right' : 'is-wrong');
+    btn.setAttribute('aria-pressed', 'true');
+    setFb(fb, ok, '맞았어요.', '아니에요. 다시 골라 보세요.');
+    if (explain) explain.hidden = !ok;
+    record(quiz, ok);
+  }));
+});
+
+/* 분류하기 */
+$$('[data-classify]').forEach((box) => {
+  const rows = $$('[data-item]', box);
+  const fb = box.querySelector('[data-fb]');
+  const explain = box.querySelector('[data-explain]');
+  rows.forEach((row) => {
+    const bins = $$('[data-bin]', row);
+    bins.forEach((b) => b.addEventListener('click', () => {
+      bins.forEach((o) => o.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      delete row.dataset.state;
+    }));
+  });
+  box.querySelector('[data-check]')?.addEventListener('click', () => {
+    let right = 0;
+    let picked = 0;
+    rows.forEach((row) => {
+      const sel = row.querySelector('[data-bin][aria-pressed="true"]');
+      if (!sel) { delete row.dataset.state; return; }
+      picked += 1;
+      const ok = sel.dataset.bin === row.dataset.answer;
+      row.dataset.state = ok ? 'ok' : 'no';
+      if (ok) right += 1;
+    });
+    if (picked < rows.length) {
+      setFb(fb, false, '', `아직 고르지 않은 것이 ${rows.length - picked}개 있어요.`);
+      return;
+    }
+    const all = right === rows.length;
+    setFb(fb, all, '모두 맞았어요.', `${rows.length}개 중 ${right}개 맞았어요. ✗ 표시를 다시 생각해 보세요.`);
+    if (explain) explain.hidden = !all;
+    record(box, all, right, rows.length);
+  });
+  box.querySelector('[data-reset]')?.addEventListener('click', () => {
+    rows.forEach((row) => {
+      delete row.dataset.state;
+      $$('[data-bin]', row).forEach((o) => o.setAttribute('aria-pressed', 'false'));
+    });
+    if (fb) fb.hidden = true;
+    if (explain) explain.hidden = true;
+  });
+});
+
+/* 순서 맞추기 */
+$$('[data-order]').forEach((box) => {
+  const list = box.querySelector('ol');
+  const fb = box.querySelector('[data-fb]');
+  const explain = box.querySelector('[data-explain]');
+  const clear = () => {
+    $$('li', list).forEach((li) => delete li.dataset.state);
+    if (fb) fb.hidden = true;
+  };
+  const shuffle = () => {
+    const items = $$('li', list);
+    if (items.length < 2) return;
+    let order;
+    do {
+      order = items.map((li) => li).sort(() => Math.random() - 0.5);
+    } while (order.every((li, i) => Number(li.dataset.idx) === i));
+    order.forEach((li) => list.appendChild(li));
+    clear();
+    if (explain) explain.hidden = true;
+  };
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-move]');
+    if (!btn) return;
+    const li = btn.closest('li');
+    if (btn.dataset.move === 'up' && li.previousElementSibling) list.insertBefore(li, li.previousElementSibling);
+    if (btn.dataset.move === 'down' && li.nextElementSibling) list.insertBefore(li.nextElementSibling, li);
+    clear();
+    btn.focus();
+  });
+  box.querySelector('[data-check]')?.addEventListener('click', () => {
+    let right = 0;
+    const items = $$('li', list);
+    items.forEach((li, i) => {
+      const ok = Number(li.dataset.idx) === i;
+      li.dataset.state = ok ? 'ok' : 'no';
+      if (ok) right += 1;
+    });
+    const all = right === items.length;
+    setFb(fb, all, '순서가 맞았어요.', '아직 순서가 달라요. 붉게 표시된 칸을 옮겨 보세요.');
+    if (explain) explain.hidden = !all;
+    record(box, all, right, items.length);
+  });
+  box.querySelector('[data-reset]')?.addEventListener('click', shuffle);
+  shuffle();
+});
+
+/* 빈칸 채우기 */
+const norm = (s) => s.replace(/\s+/g, '').toLowerCase();
+$$('[data-fill]').forEach((box) => {
+  const inputs = $$('input[data-answer]', box);
+  const fb = box.querySelector('[data-fb]');
+  box.querySelector('[data-check]')?.addEventListener('click', () => {
+    let right = 0;
+    inputs.forEach((inp) => {
+      const answers = inp.dataset.answer.split('|').map(norm);
+      const ok = answers.includes(norm(inp.value));
+      inp.dataset.state = ok ? 'ok' : 'no';
+      if (ok) right += 1;
+    });
+    const all = right === inputs.length;
+    setFb(fb, all, '모두 맞았어요.', `${inputs.length}칸 중 ${right}칸 맞았어요.`);
+    record(box, all, right, inputs.length);
+  });
+  box.querySelector('[data-reset]')?.addEventListener('click', () => {
+    inputs.forEach((inp) => { inp.value = ''; delete inp.dataset.state; });
+    if (fb) fb.hidden = true;
+  });
+});
+
+/* 체크리스트 (이 기기에 저장) */
+$$('[data-checklist]').forEach((box) => {
+  const key = 'check:' + box.dataset.checklist;
+  const inputs = $$('input[type="checkbox"]', box);
+  const count = box.querySelector('[data-count]');
+  let saved = [];
+  try { saved = JSON.parse(store.get(key) || '[]'); } catch { saved = []; }
+  const render = () => {
+    const done = inputs.filter((i) => i.checked).length;
+    if (count) count.textContent = done === inputs.length ? '모두 끝났어요. 옆 친구 것도 확인해 주세요.' : `${inputs.length}개 중 ${done}개 완료`;
+  };
+  inputs.forEach((inp, i) => {
+    inp.checked = Boolean(saved[i]);
+    inp.addEventListener('change', () => {
+      store.set(key, JSON.stringify(inputs.map((x) => x.checked)));
+      render();
+    });
+  });
+  render();
+});
+
+/* 메모 (이 기기에 저장) */
+$$('textarea[data-memo]').forEach((ta) => {
+  const key = 'memo:' + ta.dataset.memo;
+  ta.value = store.get(key) || '';
+  ta.addEventListener('input', () => store.set(key, ta.value));
+});
+
+/* 코드 복사 */
+$$('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
+  const code = btn.closest('.code')?.querySelector('pre')?.innerText ?? '';
+  try {
+    await navigator.clipboard.writeText(code);
+    btn.textContent = '복사했어요';
+  } catch {
+    btn.textContent = '복사하지 못했어요';
+  }
+  setTimeout(() => { btn.textContent = '코드 복사'; }, 1600);
+}));

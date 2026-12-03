@@ -1,0 +1,12 @@
+---
+import { Code } from 'astro:components';
+const { code, lang = 'cpp', title = '아두이노 스케치', result = '' } = Astro.props;
+---
+<div class="code">
+  <div class="code__bar">
+    <span>{title}</span>
+    <button type="button" class="code__copy" data-copy>코드 복사</button>
+  </div>
+  <Code code={code} lang={lang} theme="dark-plus" />
+  {result && <div class="code__result"><b>기대하는 동작</b>{result}</div>}
+</div>

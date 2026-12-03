@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { days } from '../../data/course.js';
+import { u, pad } from '../../lib/url.js';
+
+const ready = days.filter((d) => d.ready);
+---
+<Base title="교사용" noindex={true} teacher={true} crumbs={[{ label: '교사용' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>교사용 쪽 모음</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 학생 풀이 기록은 열쇠를 넣어야만 보여요.</p>
+  </Callout>
+
+  <h2 id="monitor">풀이 모니터링</h2>
+  <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('teacher/monitor/')}>모니터링 화면 열기</a></p>
+
+  <h2 id="notes">일차별 운영 메모</h2>
+  <ul>
+    {ready.map((d) => <li><a href={u(`teacher/${pad(d.n)}/`)}>{d.n}일차 · {d.title}</a></li>)}
+  </ul>
+
+  <h2 id="ai">AI 융합 수업 계획</h2>
+  <p><a href={u('teacher/ai/')}>회차별 AI 융합 활동 계획 보기</a></p>
+</Base>

@@ -1,0 +1,12 @@
+---
+// items: [{ title, desc }]. 체크 상태는 이 기기에만 저장된다.
+const { id, items } = Astro.props;
+---
+<div class="widget" data-checklist={id}>
+  <ul class="checklist">
+    {items.map((it) => (
+      <li><label><input type="checkbox" /><span><b>{it.title}</b><span>{it.desc}</span></span></label></li>
+    ))}
+  </ul>
+  <p class="fb" data-count aria-live="polite" style="color:var(--teal-2)"></p>
+</div>

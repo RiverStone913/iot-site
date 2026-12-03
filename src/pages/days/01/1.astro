@@ -1,0 +1,153 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import { assessments } from '../../../data/course.js';
+
+const kitItems = [
+  { text: '버튼', answer: 0 },
+  { text: '3색 LED', answer: 1 },
+  { text: '초음파 센서', answer: 0 },
+  { text: '피에조 부저', answer: 1 },
+  { text: '온습도 센서', answer: 0 },
+  { text: '서보모터', answer: 1 },
+];
+const evalDesc = {
+  1: '생활 속 서비스 시나리오의 데이터 흐름을 설계하고, 위험과 대책을 근거를 들어 써요.',
+  2: '직접 측정한 센서 값을 근거로, 상황에 맞는 센서와 통신 방식을 골라요.',
+  3: '미션 카드를 뽑아 센서 2종과 블루투스로 자동화 시스템을 만들고 시연해요.',
+  4: '사용자의 불편을 찾아 시제품을 만들고, 테스트하고, 고치고, 발표해요.',
+};
+---
+<Lesson
+  day={1}
+  period={1}
+  goals={[
+    '이 과목에서 무엇을 배우고 어떻게 평가받는지 말할 수 있다.',
+    '컴퓨터실과 키트를 안전하게 쓰는 약속을 지킬 수 있다.',
+    '키트 부품을 입력 장치와 출력 장치로 나눌 수 있다.',
+  ]}
+>
+  <h2 id="hello">우리 수업은 이렇게 운영돼요</h2>
+  <ul class="cards">
+    <li class="card"><span class="tag">누구와</span><h3>세 학교가 함께</h3><p>와우고, 봉담고, 화담고 학생이 함께 듣는 공동교육과정이에요.</p></li>
+    <li class="card"><span class="tag">언제</span><h3>수요일 3시간 연속</h3><p>50분씩 3교시, 한 학기 동안 16번 만나요. 모두 48시간이에요.</p></li>
+    <li class="card"><span class="tag">무엇으로</span><h3>오렌지보드 키트</h3><p>매시간 키트로 직접 회로를 만들고 코드를 올려요.</p></li>
+  </ul>
+  <Callout type="think" title="이 수업에서 기억할 한 가지">
+    <p>정답보다 시도를 기록하는 수업이에요. 질문은 언제든 환영하고, 실습 중에 막히면 손을 들거나 옆 친구에게 먼저 물어보세요.</p>
+  </Callout>
+
+  <h2 id="rules">컴퓨터실과 키트 사용 약속</h2>
+  <ol class="steps">
+    <li><strong>자리</strong> — 정해진 자리에 앉고, 자리와 같은 번호의 키트를 써요.</li>
+    <li><strong>음식</strong> — 물 말고는 음식을 가져오거나 먹지 않아요.</li>
+    <li><strong>전원</strong> — 회로를 바꿀 때는 USB를 먼저 뽑고 나서 연결해요.</li>
+    <li><strong>부품</strong> — 수업이 끝나면 부품 수를 확인하고 키트에 정리해요.</li>
+    <li><strong>마무리</strong> — 의자를 넣고 컴퓨터를 시스템 종료해요.</li>
+  </ol>
+  <Callout type="warn" title="이것만은 꼭 지켜요">
+    <p>5V 핀과 GND 핀을 선으로 바로 이으면 보드가 고장 날 수 있어요. 이상한 냄새가 나거나 뜨거워지면 바로 USB를 뽑고 선생님께 알려 주세요.</p>
+  </Callout>
+  <Quiz q="LED를 다른 핀으로 옮겨 꽂으려고 해요. 가장 먼저 할 일은?" options={['점퍼선을 뽑는다', 'USB 케이블을 뽑는다', '코드를 다시 업로드한다', '리셋 버튼을 누른다']} answer={1}>
+    전기가 흐르는 상태에서 선을 옮기면 잘못 닿아 부품이나 보드가 상할 수 있어요. 전원(USB)을 먼저 끊는 습관을 들여요.
+  </Quiz>
+
+  <h2 id="subject">어떤 과목일까?</h2>
+  <p class="lead">사물에 센서와 통신을 더해 데이터를 모으고, 그 데이터로 스스로 판단해 움직이는 시스템을 직접 만들어 보는 과목이에요.</p>
+  <ul class="cards">
+    <li class="card"><span class="tag">센서</span><h3>감지한다</h3><p>빛, 거리, 온도, 습도, 움직임을 숫자로 읽어요.</p></li>
+    <li class="card"><span class="tag">통신</span><h3>연결한다</h3><p>시리얼, I2C, 블루투스로 데이터를 주고받아요.</p></li>
+    <li class="card"><span class="tag">자동화</span><h3>움직인다</h3><p>조건에 따라 LED, 부저, 모터를 스스로 제어해요.</p></li>
+  </ul>
+  <p>교과서는 『사물인터넷과 센서제어』를 쓰지만, 수업은 키트 실습을 중심으로 진행해요. 이론은 같은 날 실습과 이어서 배워요.</p>
+
+  <h2 id="roadmap">한 학기 로드맵</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시기</th><th>배우는 내용</th><th>키트 실습</th><th>수행평가</th></tr></thead>
+      <tbody>
+        <tr><th>3월</th><td>Ⅰ·Ⅱ 사물 인터넷과 디바이스</td><td>LED, 시리얼, 버튼, 부저, 모터</td><td>논술 ① (3월 4주)</td></tr>
+        <tr><th>4월</th><td>Ⅲ 센서의 이해</td><td>조도, 초음파, PIR, 토양수분, 온습도</td><td></td></tr>
+        <tr><th>5월</th><td>Ⅲ 센서 분류 → Ⅳ 센서 제어</td><td>서보모터, LCD, 블루투스(BLE) 앱</td><td>논술 ② (5월 2주)<br />실기 ③ (5월 4주)</td></tr>
+        <tr><th>6~7월</th><td>사물 인터넷 프로젝트</td><td>문제 발견 → 설계 → 제작 → 개선 → 발표</td><td>프로젝트 ④ (6월 2주~7월 2주)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="kit">우리가 쓸 도구: 오렌지보드 지니어스 키트</h2>
+  <p><span class="term">오렌지보드</span>는 아두이노 우노와 호환되는 보드예요. 입력 장치와 출력 장치를 제어하는 작은 컴퓨터라고 생각하면 돼요.</p>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th>입력 (센서)</th><td>버튼, 가변저항, 조도, 초음파, PIR, 토양수분, 온습도</td></tr>
+        <tr><th>출력 (액추에이터)</th><td>LED, 3색 LED, 피에조 부저, DC 모터, 서보모터</td></tr>
+        <tr><th>표시 장치</th><td>도트매트릭스, I2C LCD</td></tr>
+        <tr><th>통신</th><td>USB 시리얼, 오렌지 BLE 보드(블루투스)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Activity title="키트 열어 보기" time="약 3분">
+    <p>키트를 열고 부품을 하나씩 꺼내 이름을 확인해요. 빠진 부품이 있으면 바로 선생님께 알려 주세요. 키트 번호는 내 자리 번호와 같고, 매시간 끝날 때 부품 수를 확인해요.</p>
+  </Activity>
+  <Classify q="키트 부품을 입력 장치와 출력 장치로 나눠 보세요." bins={['입력', '출력']} items={kitItems}>
+    주변의 변화를 읽어 보드에 알려 주면 입력(센서), 보드의 명령을 받아 빛·소리·움직임을 만들면 출력(액추에이터)이에요.
+  </Classify>
+
+  <h2 id="eval">평가는 이렇게: 수행평가 100%</h2>
+  <p>지필평가는 없어요. 네 영역이 각각 25점(평가요소 5개 × 5점)이고, 성취도는 A~E 다섯 단계예요.</p>
+  <ul class="cards">
+    {Object.entries(assessments).map(([k, a]) => (
+      <li class="card">
+        <span class="tag">{a.type} · {a.when} · 25%</span>
+        <h3>{a.no} {a.name}</h3>
+        <p>{evalDesc[k]}</p>
+      </li>
+    ))}
+  </ul>
+
+  <h3>평가에서 꼭 지킬 것</h3>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th>수업 시간 안에</th><td>모든 수행평가는 수업 중에 하고, 결과물은 그 자리에서 내요. 여러 차시에 걸친 평가는 기록지를 매시간 써요.</td></tr>
+        <tr><th>AI는 정해진 방법으로만</th><td>생성형 AI를 쓸 수 있는 활동에서는 사용 기록(도구, 질문, 활용한 부분)을 남겨요. AI 결과를 그대로 내면 인정되지 않아요.</td></tr>
+        <tr><th>채점 결과 확인</th><td>점수와 피드백은 본인만 확인하고, 이의 신청 기간에 질문할 수 있어요.</td></tr>
+        <tr><th>결석했다면</th><td>같은 수준의 다른 문항으로 추가 평가를 봐요. 미리 알게 되면 선생님께 알려 주세요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Quiz q="이 과목의 평가에 대한 설명으로 맞는 것은?" options={['중간·기말 지필평가가 50%이다', '수행평가 네 영역이 25%씩이다', '수행평가는 집에서 해 와서 낸다', '프로젝트는 발표만 평가한다']} answer={1}>
+    지필평가 없이 수행평가 100%예요. 모든 평가는 수업 시간 안에 이루어져요.
+  </Quiz>
+
+  <h2 id="survey">첫 시간 설문: 나를 소개해요</h2>
+  <Activity title="첫 시간 설문" time="약 15분">
+    <p>설문 주소는 수업 시간에 화면으로 안내해요. 아래 내용을 미리 생각해 두면 빨리 쓸 수 있어요.</p>
+    <div class="split">
+      <div>
+        <h3 style="margin-top:8px">Part 1. 자기소개</h3>
+        <ul>
+          <li>학교, 학번, 이름, 불리고 싶은 이름</li>
+          <li>진로 희망 분야</li>
+          <li>이 과목을 선택한 이유</li>
+          <li>선생님께 하고 싶은 말</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="margin-top:8px">Part 2. 나의 출발점</h3>
+        <ul>
+          <li>아두이노·코딩 경험 (없음 / 조금 / 많음)</li>
+          <li>사물 인터넷에 대한 흥미 (1~5)</li>
+          <li>모둠 활동에서 내가 주로 맡는 역할</li>
+          <li>한 학기 뒤 만들어 보고 싶은 것</li>
+        </ul>
+      </div>
+    </div>
+    <p>일찍 끝나면 2~3명씩 짝을 지어 서로 소개해 보세요.</p>
+  </Activity>
+  <Memo id="d01p1-wish" label="한 학기 뒤에 만들어 보고 싶은 것을 한 줄로 적어 두세요." rows={2} placeholder="예: 방에 들어가면 저절로 켜지는 스탠드" />
+</Lesson>

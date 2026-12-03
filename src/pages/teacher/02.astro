@@ -1,0 +1,144 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { u, periodUrl } from '../../lib/url.js';
+
+const ch1 = `// 실습 3 도전 1: 3을 받으면 세 번 깜빡이기 (loop의 if 안에 추가)
+    if (data == '3') {
+      digitalWrite(3, HIGH); delay(300); digitalWrite(3, LOW); delay(300);
+      digitalWrite(3, HIGH); delay(300); digitalWrite(3, LOW); delay(300);
+      digitalWrite(3, HIGH); delay(300); digitalWrite(3, LOW); delay(300);
+    }
+
+// 실습 3 도전 2: 1, 2가 아닌 글자를 받으면 ??? 보내기
+    if (data != '1' && data != '2') {
+      Serial.println("???");
+    }`;
+
+const ch2 = `// 신호등 도전 1: 빨강이 꺼지기 전 1초 동안 빨강 + 노랑
+  digitalWrite(RED, HIGH);
+  delay(3000);
+  digitalWrite(YELLOW, HIGH);     // 빨강은 켠 채로 노랑도 켜기
+  delay(1000);
+  digitalWrite(RED, LOW);
+  digitalWrite(YELLOW, LOW);
+
+// 신호등 도전 2: 초록이 꺼지기 직전 세 번 깜빡이기
+  digitalWrite(GREEN, HIGH);
+  delay(3500);
+  digitalWrite(GREEN, LOW);  delay(250);
+  digitalWrite(GREEN, HIGH); delay(250);
+  digitalWrite(GREEN, LOW);  delay(250);
+  digitalWrite(GREEN, HIGH); delay(250);
+  digitalWrite(GREEN, LOW);  delay(250);
+  digitalWrite(GREEN, HIGH); delay(250);
+  digitalWrite(GREEN, LOW);`;
+
+const ch3 = `// 똑똑한 신호등 도전 1: 규칙 하나 더
+    if (cars >= 20) greenSec = 12;
+
+// 똑똑한 신호등 도전 2: 0이면 건너뛰기 (parseInt 바로 아래, 남은 글자를 비운 뒤)
+    if (cars == 0) {
+      Serial.println("skip");
+      return;                     // loop를 여기서 끝내고 처음으로
+    }`;
+---
+<Base title="교사용 · 2일차 운영 메모" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '2일차' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>2일차 운영 메모</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 수행평가 문항, 채점 기준, 학생 정보는 이 쪽에 넣지 않습니다.</p>
+  </Callout>
+
+  <h2 id="before">수업 전 준비</h2>
+  <ul>
+    <li>키트의 LED 색 확인: 빨강·노랑·초록이 한 개씩 있는지. 없으면 색이 달라도 진행할 수 있다.</li>
+    <li>3색 LED 모듈의 핀 글자(R, G, B, −) 순서 확인. 모듈마다 순서가 다를 수 있어 그림은 글자 기준으로 그렸다.</li>
+    <li>1교시 모둠 활동 "사례 해부 카드" 학습지(A4) 인쇄. 쪽의 표와 같은 틀이다.</li>
+    <li>2교시 "데이터 기록" 실습에서 스프레드시트를 쓴다. 컴퓨터실 PC에서 열 수 있는 프로그램을 정해 둔다.</li>
+    <li><a href={u('teacher/monitor/')}>풀이 모니터링 화면</a>을 교사용 PC에 띄워 둔다.</li>
+  </ul>
+
+  <h2 id="p1">1교시 · 어디에 쓰일까?</h2>
+  <p><a href={periodUrl(2, 1)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>5분</th><td>생각 열기(두 가로등)</td><td>1일차 4단계를 학생 입으로 다시 말하게 한다. SOS를 끝내지 못한 학생은 3교시 시작 때 이어서 한다.</td></tr>
+        <tr><th>10분</th><td>적용 분야 5가지</td><td>교과서 분류 그대로다(수면 케어, 로봇, 헬스케어와 웨어러블 디바이스, 스마트 카, 스마트 홈). 순서 문제로 "분야가 달라도 뼈대는 4단계"임을 확인.</td></tr>
+        <tr><th>10분</th><td>해외·국내 사례</td><td>표의 수치는 교과서 34~36쪽 표 Ⅰ-1~Ⅰ-5에서 가져왔다. 국내 사례의 기업명은 쓰지 않았다.</td></tr>
+        <tr><th>7분</th><td>규칙과 학습</td><td><strong>AI 융합 지점.</strong> "기준을 숫자 하나로 적을 수 있는가?"를 판단 기준으로 준다. 분류 문제에서 의견이 갈리면 그 자체를 토론 소재로 쓴다.</td></tr>
+        <tr><th>15분</th><td>모둠 활동, 지오펜싱</td><td>활동 10분 + 발표 5분. 지오펜싱은 교과서 43쪽 수행활동을 줄인 것이다. 시간이 모자라면 읽기 과제로 돌린다.</td></tr>
+        <tr><th>3분</th><td>개념 확인 문제</td><td>모니터링 화면에서 3번(학습으로 판단) 정답률을 보고 필요하면 다시 설명한다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>분류 문제에서 나올 수 있는 질문</h3>
+  <ul>
+    <li>"냉장 트럭 온도 경고도 학습으로 할 수 있지 않나요?" → 할 수 있다. 예를 들어 "곧 고장 날 것 같다"를 미리 알아채려면 학습이 필요하다. 문제의 문장은 "8℃를 넘으면"이라는 기준이 이미 주어져 있어 규칙으로 충분하다.</li>
+    <li>"수면 조건은 규칙으로 못 하나요?" → 모든 사람에게 같은 기준을 쓰면 규칙이다. "그 사람에게 맞는" 조건을 찾는 것이 학습이다.</li>
+  </ul>
+  <h3>사례 해부 카드 예시 답 (스마트 가로등)</h3>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th>① 수집</th><td>조도 센서로 밝기, 동작 감지 센서로 사람 수, 소음·공기 질 센서</td></tr>
+        <tr><th>② 공유</th><td>저전력 무선 통신으로 도시 관제 서버에 전송</td></tr>
+        <tr><th>③ 처리</th><td>밝기를 얼마로 할지 판단. "어두우면 켠다"는 규칙, "이 시간대에 사람이 얼마나 다닐지 예측"은 학습</td></tr>
+        <tr><th>④ 조치</th><td>가로등 밝기 조절, 고장 알림</td></tr>
+        <tr><th>판단이 틀리면</th><td>사람이 있는데 어두워져 안전 문제가 생긴다. 대비: 최소 밝기를 정해 두고 그 아래로는 내리지 않는다.</td></tr>
+        <tr><th>더 필요한 데이터</th><td>요일·행사 일정, 날씨</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="p2">2교시 · 보드와 대화하기</h2>
+  <p><a href={periodUrl(2, 2)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>7분</th><td>시리얼 통신 개념</td><td>업로드할 때 쓰는 케이블이 통신에도 쓰인다는 점을 짚는다. 0·1번 핀을 쓰지 않는 까닭도 함께.</td></tr>
+        <tr><th>10분</th><td>실습 1 (print, println)</td><td>글자가 깨지면 속도(9600)부터 확인. 시리얼 모니터가 열려 있어도 업로드는 된다(IDE 2 기준).</td></tr>
+        <tr><th>8분</th><td>실습 2 (read)</td><td>"줄 끝 없음" 설정을 화면으로 보여 준다. abc 입력 실험으로 "한 글자씩"을 체험하게 한다.</td></tr>
+        <tr><th>12분</th><td>실습 3 (시리얼 스위치)</td><td>가장 흔한 오류: <code>'1'</code>의 따옴표를 빼먹음, <code>==</code> 대신 <code>=</code>. 변수와 if는 여기서 처음 나오므로 천천히.</td></tr>
+        <tr><th>10분</th><td>데이터 기록</td><td><strong>AI 융합 지점.</strong> 기록만 보고 "가장 오래 켜진 시간"을 계산하게 한다. 시각을 함께 남겼기 때문에 가능하다는 점이 핵심이다.</td></tr>
+        <tr><th>3분</th><td>개념 확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={ch1} title="실습 3 도전 예시 답" />
+
+  <h2 id="p3">3교시 · 신호등과 3색 LED</h2>
+  <p><a href={periodUrl(2, 3)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>3분</th><td>생각 열기</td><td>1교시 영국 지능형 교통 시스템 사례와 잇는다.</td></tr>
+        <tr><th>12분</th><td>실습 1 시간표 신호등</td><td>핀은 키트 교안과 같은 9·10·11번이다. − 줄을 처음 쓰므로 브레드보드 가장자리 줄이 길게 이어져 있음을 다시 보여 준다.</td></tr>
+        <tr><th>8분</th><td>analogWrite</td><td>~ 표시 핀을 보드에서 직접 찾게 한다. PWM 주기(약 490Hz)는 외우게 하지 않는다.</td></tr>
+        <tr><th>12분</th><td>실습 2 데이터를 보는 신호등</td><td><strong>AI 융합 지점.</strong> 코드를 다 이해시키려 하지 말고 "규칙 세 줄"에 집중한다. "이 신호등은 인공지능일까?"는 손을 들게 해서 먼저 묻는다. 결론은 "아직 아니다, 기준을 사람이 정했다".</td></tr>
+        <tr><th>12분</th><td>실습 3 3색 LED</td><td>시간이 모자라면 색 섞기까지만 하고 시리얼 색 바꾸기는 3일차 시작 활동으로 넘긴다.</td></tr>
+        <tr><th>3분</th><td>확인 문제, 정리</td><td>LED 3개와 저항 3개가 돌아왔는지 확인.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={ch2} title="신호등 도전 예시 답" />
+  <CodeBlock code={ch3} title="똑똑한 신호등 도전 예시 답" />
+  <h3>"학습하려면 무엇을 기록해야 할까?"에서 끌어낼 것</h3>
+  <ul>
+    <li>학생은 대개 "시간", "날씨" 같은 상황 값을 먼저 말한다. "그 판단이 좋았는지 나빴는지는 어떻게 알지?"라고 되물어 <strong>결과 값</strong>(남은 차량 수)을 끌어낸다.</li>
+    <li>이 구분(입력, 판단, 결과)은 5일차 "데이터로 기준 정하기"에서 다시 쓴다.</li>
+  </ul>
+
+  <h2 id="todo">확인이 필요한 것</h2>
+  <ul>
+    <li><strong>3색 LED 모듈의 저항</strong>: 2026 자료의 메모("모듈은 별도 저항이 필요 없음")를 따랐다. 키트에 다리 4개짜리 낱개 LED가 들어 있다면 가장 긴 다리를 GND에, 나머지 세 다리에 330Ω 저항을 하나씩 달아야 한다. 그 경우 3교시 실습 3의 준비물과 그림을 고쳐야 한다.</li>
+    <li><strong>성취기준 코드</strong>: 1교시는 [사자 01-02-01~03], 2·3교시는 1일차 3교시와 같은 [사자 02-01-03]으로 적었다. 평가계획서와 다르면 알려 주면 고친다.</li>
+    <li><strong>교과서의 "로봇 분야"</strong>: 단원 정리(45쪽)에는 "바이 로봇"으로 적혀 있다. 사이트는 본문 소제목대로 "로봇"으로 썼다.</li>
+    <li>회로는 실물로 확인하지 않았다. 코드는 아두이노 우노 기준으로 컴파일만 확인했다.</li>
+  </ul>
+</Base>

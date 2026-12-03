@@ -1,0 +1,114 @@
+---
+import '../styles/global.css';
+import { course, days, months } from '../data/course.js';
+import { u, dayUrl, periodUrl } from '../lib/url.js';
+
+import { SCHOOLS } from '../data/config.js';
+
+// page: 채점 기록에 쓰는 쪽 이름(예: d01p3). 수업 쪽에서만 준다.
+// teacher: 교사용 쪽. 이 쪽을 연 기기는 교사용 기기로 표시되어 학번을 묻지 않고 풀이도 기록하지 않는다.
+const { title, description = '', crumbs = [], day = null, period = null, noindex = false, wide = false, page = '', teacher = false } = Astro.props;
+const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${course.sub}`;
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    {description && <meta name="description" content={description} />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href={u('favicon.svg')} type="image/svg+xml" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  </head>
+  <body data-drawer="closed" data-page={page || undefined} data-teacher={teacher ? '1' : undefined}>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <button class="drawer-toggle" type="button" data-drawer-toggle aria-expanded="false" aria-controls="side">
+          <span aria-hidden="true">☰</span><span class="sr-only">수업 목록 열기</span>
+        </button>
+        <a class="topbar__brand" href={u('/')}>{course.title}<span class="sub">{course.sub}</span></a>
+        {crumbs.length > 0 && (
+          <nav class="crumb" aria-label="현재 위치">
+            <ol>
+              {crumbs.map((c, i) => (
+                <li>
+                  <span class="sep" aria-hidden="true">›</span>
+                  {c.href && i < crumbs.length - 1 ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+        <button class="who" type="button" data-who hidden></button>
+      </div>
+    </header>
+
+    {page && (
+      <dialog class="login" data-login aria-labelledby="login-title">
+        <form novalidate>
+          <p class="login__title" id="login-title">학교와 학번을 알려 주세요</p>
+          <p class="login__desc">문제를 푼 결과가 선생님 화면에 학번으로 표시돼요. 이름은 묻지 않아요.</p>
+          <fieldset class="login__schools">
+            <legend>학교</legend>
+            {SCHOOLS.map((s) => (
+              <label><input type="radio" name="school" value={s} /><span>{s}</span></label>
+            ))}
+          </fieldset>
+          <label class="login__sid">학번
+            <input name="sid" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="예: 20315" />
+          </label>
+          <p class="login__err" data-login-err role="alert" hidden></p>
+          <div class="btn-row">
+            <button type="submit" class="btn">시작하기</button>
+            <button type="button" class="btn btn--ghost" data-login-cancel hidden>취소</button>
+          </div>
+        </form>
+      </dialog>
+    )}
+
+    <div class="shell">
+      <nav class="side" id="side" aria-label="수업 목록">
+        <div class="side__head">{course.term} · 16일차 48시간</div>
+        {months.map((m) => (
+          <>
+            <div class="side__month">{m.label}</div>
+            <ul>
+              {days.filter((d) => d.month === m.key).map((d) => (
+                <li class:list={['side__day', { 'is-planned': !d.ready, 'is-open': d.n === day }]}>
+                  <a href={dayUrl(d.n)} aria-current={d.n === day && !period ? 'page' : undefined}>
+                    <span class="num">{d.n}일</span>
+                    <span>{d.title}</span>
+                  </a>
+                  {d.ready && d.n === day && (
+                    <ul class="side__periods">
+                      {d.periods.map((p) => (
+                        <li><a href={periodUrl(d.n, p.n)} aria-current={p.n === period ? 'page' : undefined}>{p.n}교시 · {p.title}</a></li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        ))}
+      </nav>
+      <div class="scrim" data-scrim></div>
+
+      <main class="main" id="main">
+        <div class:list={['page', { 'page--wide': wide }]}>
+          <slot />
+        </div>
+        <footer class="footer">
+          {course.term} 「{course.title}」 수업 자료 · 와우고·봉담고·화담고 공동교육과정<br />
+          학교 수업 목적으로 만든 자료입니다. 그림과 도식은 모두 직접 제작했습니다.
+        </footer>
+      </main>
+    </div>
+    <script>
+      import '../scripts/widgets.js';
+    </script>
+  </body>
+</html>

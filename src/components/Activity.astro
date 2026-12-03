@@ -1,0 +1,10 @@
+---
+const { title, time = '', kind = '활동' } = Astro.props;
+---
+<section class="activity">
+  <div class="activity__head">
+    <b>{kind} · {title}</b>
+    {time && <span class="activity__time">{time}</span>}
+  </div>
+  <slot />
+</section>

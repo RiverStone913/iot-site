@@ -1,0 +1,157 @@
+/**
+ * 「사물 인터넷과 자동화」 웹 교과서 — 채점 기록 받기 (Google Apps Script)
+ *
+ * 구글 스프레드시트에 붙여 쓰는 스크립트다. 설치 방법은 같은 폴더의 "설치 안내.md"를 본다.
+ *  - 학생 쪽: 문제를 확인할 때마다 { action: 'log', events: [...] } 를 보낸다 → "기록" 시트에 한 줄씩 쌓인다.
+ *  - 교사 쪽: { action: 'read', key, day } 를 보낸다 → 열쇠가 맞으면 그 일차의 기록과 "명단" 시트를 돌려준다.
+ */
+
+// ★ 반드시 바꾸세요. 교사용 모니터링 화면에서 입력하는 열쇠다. 학생에게 알려 주지 않는다.
+const TEACHER_KEY = '여기에-교사용-열쇠를-정하세요';
+
+// 사이트의 src/data/config.js 와 같아야 한다.
+const SCHOOLS = ['와우고', '봉담고', '화담고'];
+const SID_PATTERN = /^\d{4,5}$/;
+
+const LOG_SHEET = '기록';
+const ROSTER_SHEET = '명단';
+const LOG_HEAD = ['받은 시각', '학교', '학번', '쪽', '문항', '종류', '문항 내용', '정답', '맞은 수', '전체 수', '시도', '기기 시각'];
+const ROSTER_HEAD = ['학교', '학번', '이름(선택)'];
+
+/** 처음 한 번 실행한다. "기록"과 "명단" 시트를 만든다. */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  sheet_(ss, LOG_SHEET, LOG_HEAD);
+  sheet_(ss, ROSTER_SHEET, ROSTER_HEAD);
+}
+
+function sheet_(ss, name, head) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function doPost(e) {
+  let body;
+  try {
+    body = JSON.parse(e.postData.contents);
+  } catch (err) {
+    return out_({ ok: false, error: 'bad-json' });
+  }
+  try {
+    if (body.action === 'log') return out_(saveLog_(body));
+    if (body.action === 'read') return out_(readLog_(body));
+    return out_({ ok: false, error: 'unknown-action' });
+  } catch (err) {
+    return out_({ ok: false, error: 'server', detail: String(err) });
+  }
+}
+
+// 주소를 브라우저로 직접 열었을 때 동작 확인용.
+function doGet() {
+  return out_({ ok: true, service: 'iot-site tracking' });
+}
+
+function out_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// 시트에서 수식으로 실행되지 않도록 글자를 다듬는다.
+function text_(v, max) {
+  let s = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, max);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+
+function int_(v, min, max) {
+  const n = Math.floor(Number(v));
+  if (!isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function saveLog_(body) {
+  const events = Array.isArray(body.events) ? body.events.slice(0, 60) : [];
+  const now = new Date();
+  const rows = [];
+  events.forEach(function (ev) {
+    if (!ev || SCHOOLS.indexOf(ev.school) < 0) return;
+    const sid = String(ev.sid || '');
+    if (!SID_PATTERN.test(sid)) return;
+    if (!/^d\d{2}p\d$/.test(String(ev.page || ''))) return;
+    if (!/^(_visit|d\d{2}p\d-\d{1,2})$/.test(String(ev.item || ''))) return;
+    rows.push([
+      now,
+      ev.school,
+      "'" + sid, // 앞자리 0이 지워지지 않게 글자로 저장
+      ev.page,
+      ev.item,
+      text_(ev.kind, 10),
+      text_(ev.label, 60),
+      ev.ok === true,
+      int_(ev.right, 0, 99),
+      int_(ev.total, 0, 99),
+      int_(ev.try, 0, 999),
+      new Date(int_(ev.ts, 0, 8640000000000000)),
+    ]);
+  });
+  if (rows.length) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const sh = sheet_(SpreadsheetApp.getActiveSpreadsheet(), LOG_SHEET, LOG_HEAD);
+      sh.getRange(sh.getLastRow() + 1, 1, rows.length, LOG_HEAD.length).setValues(rows);
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return { ok: true, saved: rows.length };
+}
+
+function readLog_(body) {
+  if (TEACHER_KEY.indexOf('여기에') === 0) return { ok: false, error: 'key-not-set' };
+  if (String(body.key || '') !== TEACHER_KEY) {
+    Utilities.sleep(1500); // 열쇠를 마구 넣어 보는 시도를 늦춘다
+    return { ok: false, error: 'bad-key' };
+  }
+  const day = String(body.day || '');
+  if (!/^d\d{2}$/.test(day)) return { ok: false, error: 'bad-day' };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const log = sheet_(ss, LOG_SHEET, LOG_HEAD);
+  const last = log.getLastRow();
+  const events = [];
+  if (last > 1) {
+    const values = log.getRange(2, 1, last - 1, LOG_HEAD.length).getValues();
+    values.forEach(function (r) {
+      const page = String(r[3]);
+      if (page.indexOf(day) !== 0) return;
+      events.push({
+        at: r[0] instanceof Date ? r[0].getTime() : 0,
+        school: String(r[1]),
+        sid: String(r[2]),
+        page: page,
+        item: String(r[4]),
+        kind: String(r[5]),
+        label: String(r[6]),
+        ok: r[7] === true,
+        right: Number(r[8]) || 0,
+        total: Number(r[9]) || 0,
+        try: Number(r[10]) || 0,
+      });
+    });
+  }
+
+  const roster = [];
+  const rs = sheet_(ss, ROSTER_SHEET, ROSTER_HEAD);
+  if (rs.getLastRow() > 1) {
+    rs.getRange(2, 1, rs.getLastRow() - 1, 3).getDisplayValues().forEach(function (r) {
+      const sid = String(r[1]).trim();
+      if (r[0] && sid) roster.push({ school: String(r[0]).trim(), sid: sid, name: String(r[2] || '').trim() });
+    });
+  }
+  return { ok: true, day: day, now: Date.now(), events: events, roster: roster };
+}

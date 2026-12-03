@@ -1,0 +1,5 @@
+---
+// answer: 정답. 여러 표현을 인정하려면 | 로 나눈다. 띄어쓰기와 대소문자는 구분하지 않는다.
+const { answer, label = '빈칸' } = Astro.props;
+---
+<input class="blank" type="text" data-answer={answer} aria-label={label} autocomplete="off" spellcheck="false" />

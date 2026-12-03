@@ -1,0 +1,69 @@
+---
+// 오렌지보드(아두이노 우노 호환) 윗면을 단순하게 그린 도식. 직접 제작.
+const pwm = [3, 5, 6, 9, 10, 11];
+const hi = [13, 12, 11, 10, 9, 8].map((n, i) => ({ n, x: 306 + i * 16 }));
+const lo = [7, 6, 5, 4, 3, 2, 1, 0].map((n, i) => ({ n, x: 414 + i * 16 }));
+const digital = [...hi, ...lo];
+const power = ['3.3V', '5V', 'GND', 'GND', 'VIN'].map((t, i) => ({ t, x: 338 + i * 20 }));
+const analog = [0, 1, 2, 3, 4, 5].map((n, i) => ({ t: `A${n}`, x: 446 + i * 16 }));
+---
+<svg viewBox="0 0 640 380" role="img" aria-labelledby="boardfig-t boardfig-d" font-family="inherit">
+  <title id="boardfig-t">오렌지보드 윗면 도식</title>
+  <desc id="boardfig-d">왼쪽에 USB 포트와 외부 전원 단자, 위쪽에 디지털 입출력 핀 0번부터 13번, 아래쪽에 전원 핀과 아날로그 입력 핀 A0부터 A5, 가운데에 마이크로컨트롤러 칩이 있다.</desc>
+  <rect x="150" y="60" width="400" height="260" rx="14" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <rect x="132" y="96" width="50" height="32" rx="3" fill="#c9d1d5" stroke="#6b777d" />
+  <rect x="132" y="236" width="60" height="50" rx="4" fill="#20282c" />
+  <rect x="216" y="72" width="26" height="26" rx="4" fill="#d9dee1" stroke="#6b777d" />
+  <circle cx="229" cy="85" r="7" fill="#c0392b" />
+  <rect x="280" y="68" width="258" height="18" rx="2" fill="#20282c" />
+  <rect x="285" y="73" width="8" height="8" fill="#8a979d" />
+  <text x="289" y="100" font-size="8.5" text-anchor="middle" fill="#fff">GND</text>
+  {digital.map((p) => (
+    <g>
+      <rect x={p.x - 4} y="73" width="8" height="8" fill={p.n === 3 ? '#ffd166' : '#8a979d'} />
+      <text x={p.x} y="100" font-size="9.5" text-anchor="middle" fill="#fff" font-weight={p.n === 3 || p.n === 13 ? 700 : 400}>{pwm.includes(p.n) ? '~' : ''}{p.n}</text>
+    </g>
+  ))}
+  <rect x="300" y="116" width="12" height="7" rx="1" fill="#ffe066" stroke="#7a5b00" />
+  <text x="318" y="124" font-size="10" fill="#fff" font-weight="700">L · 13번 내장 LED</text>
+  <rect x="330" y="176" width="180" height="42" rx="3" fill="#20282c" />
+  <text x="420" y="202" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">ATmega328P</text>
+  <text x="420" y="236" font-size="10" text-anchor="middle" fill="#fff">두뇌 역할을 하는 칩</text>
+  <rect x="326" y="294" width="104" height="18" rx="2" fill="#20282c" />
+  <rect x="436" y="294" width="102" height="18" rx="2" fill="#20282c" />
+  {power.map((p) => (
+    <g>
+      <rect x={p.x - 4} y="299" width="8" height="8" fill="#8a979d" />
+      <text x={p.x} y="288" font-size="8.5" text-anchor="middle" fill="#fff">{p.t}</text>
+    </g>
+  ))}
+  {analog.map((p) => (
+    <g>
+      <rect x={p.x - 4} y="299" width="8" height="8" fill="#8a979d" />
+      <text x={p.x} y="288" font-size="9" text-anchor="middle" fill="#fff">{p.t}</text>
+    </g>
+  ))}
+  <g font-size="13" fill="#0b3c49" font-weight="700">
+    <text x="8" y="108">USB 포트</text>
+    <text x="8" y="256">외부 전원</text>
+    <text x="229" y="28" text-anchor="middle">리셋 버튼</text>
+    <text x="409" y="28" text-anchor="middle">디지털 입출력 핀 0~13</text>
+    <text x="378" y="346" text-anchor="middle">전원 핀</text>
+    <text x="487" y="346" text-anchor="middle">아날로그 입력</text>
+  </g>
+  <g font-size="11" fill="#56676f">
+    <text x="8" y="124">PC 연결, 업로드</text>
+    <text x="8" y="272">어댑터, 배터리</text>
+    <text x="409" y="44" text-anchor="middle">~ 표시는 PWM 출력 가능</text>
+    <text x="378" y="362" text-anchor="middle">5V, GND 등</text>
+    <text x="487" y="362" text-anchor="middle">A0~A5</text>
+  </g>
+  <g stroke="#0b3c49" stroke-width="1.5" fill="none">
+    <path d="M110 112 H130" />
+    <path d="M110 260 H130" />
+    <path d="M229 34 V70" />
+    <path d="M282 52 H536 M282 52 v10 M536 52 v10" />
+    <path d="M328 328 H428 M328 328 v-10 M428 328 v-10" />
+    <path d="M438 328 H536 M438 328 v-10 M536 328 v-10" />
+  </g>
+</svg>

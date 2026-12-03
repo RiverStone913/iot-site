@@ -1,0 +1,8 @@
+---
+const { id, label, rows = 3, placeholder = '' } = Astro.props;
+---
+<div class="widget memo">
+  <label for={`memo-${id}`}>{label}</label>
+  <textarea id={`memo-${id}`} data-memo={id} rows={rows} placeholder={placeholder}></textarea>
+  <small>적은 내용은 이 기기에만 저장돼요. 선생님이나 다른 사람에게 전송되지 않아요.</small>
+</div>

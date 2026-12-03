@@ -1,0 +1,33 @@
+---
+// analogWrite 값에 따라 켜져 있는 시간의 비율이 달라지는 모습
+const rows = [
+  { y: 30, v: 255, pct: 100, note: '가장 밝게' },
+  { y: 95, v: 128, pct: 50, note: '절반 밝기' },
+  { y: 160, v: 26, pct: 10, note: '아주 어둡게' },
+];
+const x0 = 150, w = 90, n = 4, h = 34;
+const wave = (y, pct) => {
+  let d = `M${x0} ${y + h}`;
+  for (let i = 0; i < n; i += 1) {
+    const s = x0 + i * w;
+    const on = (w * pct) / 100;
+    d += pct >= 100 ? ` V${y} H${s + w}` : ` V${y} H${s + on} V${y + h} H${s + w}`;
+  }
+  return d;
+};
+---
+<svg viewBox="0 0 620 230" role="img" aria-labelledby="pwm-t pwm-d" font-family="inherit">
+  <title id="pwm-t">analogWrite 값과 켜져 있는 시간</title>
+  <desc id="pwm-d">analogWrite 값이 255이면 계속 켜져 있고, 128이면 절반의 시간만 켜져 있고, 26이면 10분의 1만 켜져 있다. 아주 빠르게 켜졌다 꺼지기 때문에 눈에는 밝기가 달라진 것으로 보인다.</desc>
+  {rows.map((r) => (
+    <g>
+      <text x="20" y={r.y + 16} font-size="13" font-weight="700" fill="#0b3c49" font-family="Consolas, monospace">analogWrite</text>
+      <text x="20" y={r.y + 33} font-size="13" font-weight="700" fill="#b85c00" font-family="Consolas, monospace">(9, {r.v});</text>
+      <path d={`M${x0} ${r.y + h} H${x0 + n * w}`} stroke="#d6dee2" stroke-width="1.5" />
+      <path d={wave(r.y, r.pct)} stroke="#14596b" stroke-width="3" fill="none" stroke-linejoin="round" />
+      <text x={x0 + n * w + 14} y={r.y + 16} font-size="13" font-weight="700" fill="#0b3c49">켜짐 {r.pct}%</text>
+      <text x={x0 + n * w + 14} y={r.y + 33} font-size="12" fill="#56676f">{r.note}</text>
+    </g>
+  ))}
+  <text x={x0} y="222" font-size="11" fill="#56676f">위 = 5V(켜짐), 아래 = 0V(꺼짐). 1초에 약 490번 되풀이돼요.</text>
+</svg>

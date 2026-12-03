@@ -1,0 +1,22 @@
+---
+// 순서 맞추기. items는 올바른 순서로 적는다. 화면에서는 섞여서 나온다.
+const { q, items } = Astro.props;
+---
+<div class="widget" data-order>
+  <p class="widget__q">{q}</p>
+  <ol class="order">
+    {items.map((t, i) => (
+      <li data-idx={String(i)}>
+        <span>{t}</span>
+        <button type="button" data-move="up" aria-label={`${t} 위로`}>▲</button>
+        <button type="button" data-move="down" aria-label={`${t} 아래로`}>▼</button>
+      </li>
+    ))}
+  </ol>
+  <div class="btn-row">
+    <button type="button" class="btn" data-check>확인</button>
+    <button type="button" class="btn btn--ghost" data-reset>다시 섞기</button>
+  </div>
+  <p class="fb" data-fb hidden aria-live="polite"></p>
+  <div class="explain" data-explain hidden><slot /></div>
+</div>

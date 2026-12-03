@@ -1,0 +1,332 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import TrafficFig from '../../../components/figures/TrafficFig.astro';
+import PwmFig from '../../../components/figures/PwmFig.astro';
+import RgbFig from '../../../components/figures/RgbFig.astro';
+import { dayUrl } from '../../../lib/url.js';
+
+const traffic = `const int RED = 9;                // 핀 번호에 이름 붙이기
+const int YELLOW = 10;
+const int GREEN = 11;
+
+void setup() {
+  pinMode(RED, OUTPUT);
+  pinMode(YELLOW, OUTPUT);
+  pinMode(GREEN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(GREEN, HIGH);      // 초록 5초
+  delay(5000);
+  digitalWrite(GREEN, LOW);
+
+  digitalWrite(YELLOW, HIGH);     // 노랑 2초
+  delay(2000);
+  digitalWrite(YELLOW, LOW);
+
+  digitalWrite(RED, HIGH);        // 빨강 4초
+  delay(4000);
+  digitalWrite(RED, LOW);
+}`;
+
+const dim = `const int RED = 9;
+
+void setup() {
+  pinMode(RED, OUTPUT);
+}
+
+void loop() {
+  analogWrite(RED, 255);          // 가장 밝게
+  delay(1000);
+  analogWrite(RED, 128);          // 절반
+  delay(1000);
+  analogWrite(RED, 26);           // 아주 어둡게
+  delay(1000);
+  analogWrite(RED, 0);            // 끄기
+  delay(1000);
+}`;
+
+const smart = `const int RED = 9;
+const int YELLOW = 10;
+const int GREEN = 11;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(RED, OUTPUT);
+  pinMode(YELLOW, OUTPUT);
+  pinMode(GREEN, OUTPUT);
+  digitalWrite(RED, HIGH);              // 처음에는 빨강
+  Serial.println("cars,green_sec");     // 기록의 첫 줄
+}
+
+void loop() {
+  if (Serial.available()) {
+    int cars = Serial.parseInt();       // 숫자로 읽기 (예: 12)
+    while (Serial.available()) {        // 남은 글자 비우기
+      Serial.read();
+    }
+
+    int greenSec = 3;                   // 규칙: 기본 3초
+    if (cars >= 5) greenSec = 6;        //       5대 이상이면 6초
+    if (cars >= 10) greenSec = 9;       //       10대 이상이면 9초
+
+    Serial.print(cars);                 // 판단을 기록으로 남기기
+    Serial.print(",");
+    Serial.println(greenSec);
+
+    digitalWrite(RED, LOW);
+    digitalWrite(GREEN, HIGH);
+    delay(greenSec * 1000);
+    digitalWrite(GREEN, LOW);
+    digitalWrite(YELLOW, HIGH);
+    delay(2000);
+    digitalWrite(YELLOW, LOW);
+    digitalWrite(RED, HIGH);            // 다시 빨강으로 기다리기
+  }
+}`;
+
+const rgb1 = `const int R = 9;
+const int G = 10;
+const int B = 11;
+
+void setup() {
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+}
+
+void loop() {
+  analogWrite(R, 255); analogWrite(G, 0);   analogWrite(B, 0);    // 빨강
+  delay(1000);
+  analogWrite(R, 0);   analogWrite(G, 255); analogWrite(B, 0);    // 초록
+  delay(1000);
+  analogWrite(R, 0);   analogWrite(G, 0);   analogWrite(B, 255);  // 파랑
+  delay(1000);
+}`;
+
+const rgbMix = `  analogWrite(R, 255); analogWrite(G, 255); analogWrite(B, 0);    // 빨강 + 초록 = ?
+  delay(1000);`;
+
+const rgbSerial = `const int R = 9;
+const int G = 10;
+const int B = 11;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+}
+
+void setColor(int r, int g, int b) {    // 세 줄을 한 줄로 줄여 주는 함수
+  analogWrite(R, r);
+  analogWrite(G, g);
+  analogWrite(B, b);
+}
+
+void loop() {
+  if (Serial.available()) {
+    char data = Serial.read();
+    if (data == '1') setColor(255, 0, 0);     // 빨강
+    if (data == '2') setColor(0, 255, 0);     // 초록
+    if (data == '3') setColor(0, 0, 255);     // 파랑
+    if (data == '0') setColor(0, 0, 0);       // 끄기
+  }
+}`;
+
+const mixItems = [
+  { text: 'analogWrite 값이 R 255, G 255, B 0', answer: 0 },
+  { text: 'analogWrite 값이 R 0, G 255, B 255', answer: 1 },
+  { text: 'analogWrite 값이 R 255, G 0, B 255', answer: 2 },
+];
+---
+<Lesson
+  day={2}
+  period={3}
+  standards={['사자 02-01-03']}
+  goals={[
+    'LED 3개로 신호등 회로를 만들고 정해진 순서로 켤 수 있다.',
+    'analogWrite로 LED의 밝기를 조절하고 3색 LED로 여러 색을 만들 수 있다.',
+    '입력한 데이터에 따라 신호 시간을 바꾸는 신호등을 만들고, 그 판단 기준이 어디에서 왔는지 말할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 한밤중의 빨간불</h2>
+  <p>새벽 2시, 차가 한 대도 없는 교차로에서 빨간불을 기다려 본 적이 있나요? 반대로 출근 시간에는 초록불이 너무 짧아서 길게 줄을 서요.</p>
+  <p>1교시에 본 영국의 지능형 교통 시스템은 통행 시간을 25% 줄였어요. 신호등이 <strong>시간표</strong>가 아니라 <strong>도로의 데이터</strong>를 보고 움직였기 때문이에요. 이번 시간에는 시간표대로 움직이는 신호등을 먼저 만들고, 데이터를 보고 움직이는 신호등으로 바꿔 봐요.</p>
+
+  <h2 id="traffic">실습 1: 시간표 신호등</h2>
+  <Activity title="LED 신호등 만들기" time="약 12분" kind="실습">
+    <p><strong>준비물</strong>: LED 3개(빨강, 노랑, 초록), 330Ω 저항 3개, 점퍼선 4개, 브레드보드</p>
+    <figure>
+      <TrafficFig />
+      <figcaption>D9 → 저항 → 빨강, D10 → 저항 → 노랑, D11 → 저항 → 초록. 짧은 다리는 모두 GND로.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>LED 3개를 브레드보드에 나란히 꽂아요. 긴 다리가 모두 같은 쪽을 보게 해요.</li>
+      <li>LED마다 긴 다리 쪽 세로줄에 330Ω 저항을 하나씩 연결해요. 저항이 브레드보드 가운데 홈을 건너가게 꽂으면 편해요.</li>
+      <li>저항의 반대쪽을 점퍼선으로 각각 9번, 10번, 11번 핀에 이어요.</li>
+      <li>LED의 짧은 다리 3개를 브레드보드 가장자리의 − 줄에 모으고, − 줄을 점퍼선 하나로 GND에 이어요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={traffic} title="시간표 신호등" result="초록 5초 → 노랑 2초 → 빨강 4초가 끝없이 되풀이돼요." />
+  <Callout title="핀 번호에 이름 붙이기">
+    <p><code>const int RED = 9;</code>는 "9라는 숫자에 RED라는 이름을 붙이고, 바뀌지 않게 한다"는 뜻이에요. 코드를 읽기 쉽고, 핀을 옮길 때 한 군데만 고치면 돼요.</p>
+  </Callout>
+  <Quiz q="LED 3개에 저항을 하나씩 따로 다는 까닭은?" options={['LED마다 흐르는 전류를 각각 알맞게 줄이기 위해서', '저항이 많을수록 LED가 밝아져서', '색을 바꾸기 위해서', '코드가 짧아져서']} answer={0}>
+    저항은 LED에 흐르는 전류를 줄여 LED와 보드를 보호해요. LED마다 하나씩 있어야 어느 것이 켜져도 안전해요.
+  </Quiz>
+  <h3>도전</h3>
+  <ol>
+    <li>빨강이 꺼지기 전에 1초 동안 빨강과 노랑이 함께 켜지게 해 보세요.</li>
+    <li>초록이 꺼지기 직전에 세 번 깜빡이게 해 보세요. (보행자 신호처럼)</li>
+  </ol>
+
+  <h2 id="pwm">밝기 조절: analogWrite</h2>
+  <p><code>digitalWrite</code>는 켜기와 끄기 둘뿐이에요. <code>analogWrite(핀, 값)</code>은 0부터 255까지 256단계로 밝기를 정할 수 있어요.</p>
+  <figure>
+    <PwmFig />
+    <figcaption>실제로는 아주 빠르게 켜졌다 꺼지기를 되풀이해요. 켜져 있는 시간의 비율을 바꿔 밝기를 조절하는 이 방법을 PWM이라고 해요.</figcaption>
+  </figure>
+  <CodeBlock code={dim} title="빨강 LED 밝기 4단계" result="빨강 LED가 밝게 → 중간 → 어둡게 → 꺼짐을 1초씩 되풀이해요." />
+  <Callout type="warn" title="물결표(~)가 있는 핀에서만 돼요">
+    <p><code>analogWrite</code>는 보드에 <strong>~</strong> 표시가 있는 3, 5, 6, 9, 10, 11번 핀에서만 동작해요. 신호등을 9, 10, 11번에 연결한 까닭이에요.</p>
+  </Callout>
+  <p>지난 시간 "delay를 모두 지우면 LED가 약하게 켜진 것처럼 보인다"는 것을 확인했어요. PWM은 그 현상을 일부러 이용하는 방법이에요.</p>
+  <Fill>
+    <p><code>analogWrite</code>에 넣을 수 있는 값은 0부터 <Blank answer="255" label="첫째 빈칸" />까지예요. 절반 밝기로 켜려면 약 <Blank answer="128|127" label="둘째 빈칸" />을 넣어요. 이렇게 켜져 있는 시간의 비율로 밝기를 조절하는 방법을 <Blank answer="PWM|pwm|펄스폭변조|펄스 폭 변조" label="셋째 빈칸" />이라고 해요.</p>
+  </Fill>
+
+  <h2 id="smart">실습 2: 데이터를 보는 신호등</h2>
+  <p>이제 신호등이 "기다리는 차가 몇 대인지"에 따라 초록불 시간을 바꾸게 해요. 차량 수는 아직 센서가 없으니 시리얼 모니터로 직접 입력해요. 4월에 초음파 센서를 배우면 이 자리에 센서가 들어가요.</p>
+  <ol class="flow">
+    <li><b>데이터 수집</b>차량 수 (오늘은 키보드로 입력)</li>
+    <li><b>데이터 공유</b>시리얼 통신으로 보드에 전달</li>
+    <li class="is-on"><b>데이터 처리</b>차량 수로 초록불 시간을 판단</li>
+    <li><b>조치(서비스)</b>신호등을 그 시간만큼 켜기</li>
+  </ol>
+  <Activity title="똑똑한 신호등" time="약 12분" kind="실습">
+    <ol class="steps">
+      <li>회로는 그대로 두고 아래 코드를 업로드해요.</li>
+      <li>시리얼 모니터에 2, 7, 15를 차례로 입력하고 초록불이 켜지는 시간을 세어 보세요.</li>
+      <li>시리얼 모니터에 쌓인 <code>cars,green_sec</code> 기록을 확인해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={smart} title="차량 수에 따라 초록불 시간 바꾸기" result="2를 입력하면 초록 3초, 7이면 6초, 15이면 9초 동안 켜진 뒤 노랑을 거쳐 빨강으로 돌아가요." />
+  <Callout title="새로 나온 것">
+    <p><code>Serial.parseInt()</code>는 도착한 글자를 숫자로 바꿔 읽어요. <code>12</code>를 입력하면 글자 '1'과 '2'가 아니라 숫자 12가 돼요. 입력이 끝났는지 잠깐 기다리기 때문에 반응이 1초쯤 늦어요.</p>
+  </Callout>
+  <Quiz q="위 코드에서 차량 수로 7을 입력하면 초록불은 몇 초 켜질까요?" options={['3초', '6초', '9초', '7초']} answer={1}>
+    7은 5 이상이라 6초가 되고, 10 이상은 아니라서 9초로 바뀌지 않아요.
+  </Quiz>
+
+  <h3>이 신호등은 인공지능일까?</h3>
+  <p>아직 아니에요. "5대 이상이면 6초"라는 기준은 <strong>우리가 정해서 코드에 써넣은 규칙</strong>이에요. 1교시의 말로 하면 "규칙으로 판단"이에요.</p>
+  <div class="split">
+    <div class="card">
+      <span class="tag">지금: 규칙</span>
+      <h3>기준을 사람이 정해요</h3>
+      <p>5대, 10대라는 숫자는 어디서 왔나요? 그냥 그럴듯해서 정했어요. 이 교차로에 맞는지는 아무도 몰라요.</p>
+    </div>
+    <div class="card card--dark">
+      <span class="tag">다음 단계: 학습</span>
+      <h3>기준을 데이터에서 찾아요</h3>
+      <p>"차량 수, 초록불 시간, 그 뒤에 남은 차량 수"를 몇 주 동안 기록하면, 남는 차가 가장 적어지는 초록불 시간을 데이터에서 찾을 수 있어요.</p>
+    </div>
+  </div>
+  <Activity title="학습하려면 무엇을 기록해야 할까?" time="약 5분" kind="함께 생각해 보기">
+    <p>지금 코드는 <code>cars,green_sec</code> 두 가지만 기록해요. 신호등이 스스로 더 좋은 기준을 찾게 하려면 어떤 값을 더 기록해야 할까요? 옆 친구와 두 가지 이상 찾아보세요.</p>
+  </Activity>
+  <Reveal label="예시 답 보기">
+    <ul>
+      <li><strong>결과</strong>: 초록불이 끝났을 때 아직 남아 있는 차량 수. 판단이 좋았는지 나빴는지 알려 주는 값이에요.</li>
+      <li><strong>상황</strong>: 시각, 요일, 날씨, 반대편 도로의 차량 수. 같은 7대라도 상황에 따라 알맞은 시간이 달라요.</li>
+      <li>결과가 없는 기록으로는 무엇이 좋은 판단인지 배울 수 없어요. 학습에는 "입력"과 함께 "결과"가 필요해요.</li>
+    </ul>
+  </Reveal>
+  <h3>도전</h3>
+  <ol>
+    <li>20대 이상이면 초록불이 12초가 되도록 규칙을 하나 더 넣어 보세요.</li>
+    <li>차량 수가 0이면 신호를 바꾸지 않고 <code>skip</code>이라고 기록하게 해 보세요.</li>
+  </ol>
+
+  <h2 id="rgb">실습 3: 3색 LED로 색 만들기</h2>
+  <p><span class="term">3색 LED</span>에는 빨강(R), 초록(G), 파랑(B) LED 세 개가 한 몸에 들어 있어요. 세 색의 밝기를 따로 조절해 섞으면 여러 가지 색을 만들 수 있어요.</p>
+  <Activity title="3색 LED 모듈 연결" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: 3색 LED 모듈, 점퍼선 4개</p>
+    <figure>
+      <RgbFig />
+      <figcaption>모듈의 R → D9, G → D10, B → D11, − → GND. 모듈에 적힌 글자를 보고 연결해요.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 신호등의 LED와 저항을 정리해요.</li>
+      <li>모듈의 핀 4개를 그림처럼 연결해요. 모듈은 저항을 따로 달지 않아요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={rgb1} title="빨강 → 초록 → 파랑" result="1초마다 빨강, 초록, 파랑으로 바뀌어요." />
+  <Callout type="warn" title="색이 다르게 나오면">
+    <p>빨강이라고 썼는데 파랑이 켜진다면 R과 B 선이 바뀐 것이에요. 선을 바꿔 꽂거나, 코드 맨 위의 핀 번호를 바꾸면 돼요.</p>
+  </Callout>
+  <h3>색 섞기</h3>
+  <p>loop() 안에 아래 두 줄을 넣고 어떤 색이 나오는지 확인해 보세요.</p>
+  <CodeBlock code={rgbMix} title="두 색을 함께 켜기" />
+  <Classify q="직접 해 보고 답해요. 어떤 색이 나올까요?" bins={['노랑', '청록', '자홍']} items={mixItems}>
+    빛은 물감과 달리 섞을수록 밝아져요. 빨강 + 초록 = 노랑, 초록 + 파랑 = 청록, 빨강 + 파랑 = 자홍, 셋을 모두 켜면 흰색에 가까워져요. 화면의 픽셀도 같은 원리로 색을 내요.
+  </Classify>
+  <h3>도전: 키보드로 색 바꾸기</h3>
+  <p>2교시의 시리얼 입력과 합쳐요. 1, 2, 3을 입력하면 색이 바뀌고 0을 입력하면 꺼져요.</p>
+  <Reveal label="코드 보기">
+    <CodeBlock code={rgbSerial} title="시리얼로 색 바꾸기" result="1은 빨강, 2는 초록, 3은 파랑, 0은 끄기예요." />
+    <p><code>setColor</code>처럼 자주 쓰는 여러 줄에 이름을 붙여 둔 것을 <strong>함수</strong>라고 해요. 지난 시간 SOS 미션에서 "같은 줄이 되풀이되는데 줄일 방법이 없을까?"라고 물었던 것의 답 가운데 하나예요.</p>
+  </Reveal>
+  <Callout type="more" title="더 해 보기">
+    <p>인터넷에서 "RGB 색상표"를 찾아 내가 좋아하는 색의 R, G, B 값을 알아내고, 4를 입력하면 그 색이 켜지게 해 보세요.</p>
+  </Callout>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="analogWrite를 쓸 수 없는 핀은?" options={['3번', '9번', '11번', '13번']} answer={3}>
+    PWM이 되는 핀은 ~ 표시가 있는 3, 5, 6, 9, 10, 11번이에요. 13번은 켜기와 끄기만 돼요.
+  </Quiz>
+  <Quiz n="2" q="3색 LED로 흰색에 가까운 빛을 내려면?" options={['세 색을 모두 끈다', '빨강만 가장 밝게 켠다', '빨강, 초록, 파랑을 모두 밝게 켠다', '초록과 파랑만 켠다']} answer={2}>
+    빛은 섞을수록 밝아져서 세 색을 모두 켜면 흰색에 가까워져요.
+  </Quiz>
+  <Quiz n="3" q="'똑똑한 신호등'이 학습으로 판단하는 신호등이 되려면 가장 먼저 필요한 것은?" options={['더 밝은 LED', '더 빠른 통신 속도', '판단과 그 결과를 함께 모은 기록(데이터)', '더 긴 delay']} answer={2}>
+    기준을 데이터에서 찾으려면 "어떤 상황에서 어떤 판단을 했고 결과가 어땠는지"가 쌓여 있어야 해요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>적용 분야 5가지와 국내외 사례</li>
+        <li>처리 단계의 두 방법: 규칙과 학습</li>
+        <li>시리얼 통신: begin, print, println, available, read</li>
+        <li>신호등, analogWrite(PWM), 3색 LED</li>
+        <li>판단을 데이터로 기록하기</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>3일차 예고</h3>
+      <ul>
+        <li>사물 인터넷 디바이스와 구동 단계</li>
+        <li>버튼으로 입력 받기</li>
+        <li>피에조 부저로 소리 내기</li>
+      </ul>
+      <p><a href={dayUrl(3)} style="color:#fff">3일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>USB 분리 → 부품 수 확인(LED 3개, 저항 3개, 3색 LED 모듈) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

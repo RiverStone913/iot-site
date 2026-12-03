@@ -1,0 +1,12 @@
+---
+// 객관식·OX. answer는 정답 보기의 순번(0부터).
+const { q, options, answer, n = '' } = Astro.props;
+---
+<div class="widget" data-quiz data-answer={String(answer)}>
+  <p class="widget__q">{n && <span class="widget__n">{n}</span>}{q}</p>
+  <div class="opts">
+    {options.map((o, i) => <button type="button" class="opt" data-opt={String(i)} aria-pressed="false">{o}</button>)}
+  </div>
+  <p class="fb" data-fb hidden aria-live="polite"></p>
+  <div class="explain" data-explain hidden><slot /></div>
+</div>

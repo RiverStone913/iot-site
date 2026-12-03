@@ -1,0 +1,237 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import SerialFig from '../../../components/figures/SerialFig.astro';
+
+const hello = `void setup() {
+  Serial.begin(9600);             // 통신 시작. 속도는 9600
+  Serial.println("Hello, IoT!");  // 한 줄 보내기
+}
+
+void loop() {
+}`;
+
+const count = `int count = 0;                    // 숫자를 담는 상자(변수)
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.print("count: ");        // 줄을 바꾸지 않고 보내기
+  Serial.println(count);          // 보내고 줄 바꾸기
+  count = count + 1;              // 1 늘리기
+  delay(1000);
+}`;
+
+const echo = `void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  if (Serial.available()) {       // 도착한 글자가 있으면
+    char data = Serial.read();    // 한 글자 꺼내기
+    Serial.print("Input : ");
+    Serial.println(data);         // 그대로 돌려보내기
+  }
+}`;
+
+const ledCmd = `void setup() {
+  Serial.begin(9600);
+  pinMode(3, OUTPUT);
+}
+
+void loop() {
+  if (Serial.available()) {
+    char data = Serial.read();
+    if (data == '1') {            // 글자 1을 받으면
+      digitalWrite(3, HIGH);
+      Serial.println("LED ON");
+    }
+    if (data == '2') {            // 글자 2를 받으면
+      digitalWrite(3, LOW);
+      Serial.println("LED OFF");
+    }
+  }
+}`;
+
+const logger = `int state = 0;                    // 0: 꺼짐, 1: 켜짐
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(3, OUTPUT);
+  Serial.println("time_ms,state"); // 첫 줄: 각 칸의 이름
+}
+
+void loop() {
+  if (Serial.available()) {
+    char data = Serial.read();
+    if (data == '1') state = 1;
+    if (data == '2') state = 0;
+    digitalWrite(3, state);
+    Serial.print(millis());       // 전원이 켜진 뒤 지난 시간(밀리초)
+    Serial.print(",");
+    Serial.println(state);
+  }
+}`;
+
+const logSample = `time_ms,state
+2140,1
+5321,0
+7718,1
+12094,0`;
+---
+<Lesson
+  day={2}
+  period={2}
+  standards={['사자 02-01-03']}
+  goals={[
+    '시리얼 통신이 무엇인지 설명하고 시리얼 모니터를 사용할 수 있다.',
+    'Serial.print와 Serial.println으로 보드의 값을 PC에 보낼 수 있다.',
+    'Serial.read로 PC에서 보낸 글자를 받아 LED를 제어할 수 있다.',
+    '보드의 상태를 쉼표로 구분된 데이터로 기록할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 보드 속은 어떻게 들여다볼까?</h2>
+  <p>지난 시간에 LED를 깜빡이게 했어요. 그런데 보드에는 화면이 없어요. 지금 코드의 어느 줄을 실행하고 있는지, 센서가 어떤 값을 읽었는지 알 길이 없었어요.</p>
+  <p>1교시에 본 사례를 떠올려 보세요. 가로등도 냉장 트럭도, 센서가 잰 값을 <strong>어딘가로 보내야</strong> 서비스가 시작됐어요. 4단계 가운데 <strong>공유</strong>예요. 오늘은 가장 기본이 되는 공유 방법, 보드와 PC가 USB 케이블로 이야기하는 방법을 배워요.</p>
+
+  <h2 id="what">시리얼 통신이란?</h2>
+  <p><span class="term">시리얼 통신(직렬 통신)</span> — 데이터를 한 줄로, 한 번에 1비트씩 차례로 보내는 통신 방식이에요. 오렌지보드는 스케치를 업로드할 때 쓰는 그 USB 케이블로 PC와 시리얼 통신을 해요.</p>
+  <figure>
+    <SerialFig />
+    <figcaption>보드가 보내면 PC의 시리얼 모니터에 나타나고, 시리얼 모니터에 입력하면 보드가 받아요.</figcaption>
+  </figure>
+  <ul>
+    <li><span class="term">시리얼 모니터</span>는 PC와 보드 사이의 채팅창이에요. Arduino IDE 오른쪽 위의 돋보기 아이콘으로 열어요.</li>
+    <li>여러 줄로 한꺼번에 보내는 병렬 통신보다 느리지만, 선이 적게 들고 멀리 보낼 수 있어요.</li>
+    <li>보드의 디지털 0번(RX)과 1번(TX) 핀이 시리얼 통신에 쓰여요. 그래서 이 두 핀에는 부품을 연결하지 않아요.</li>
+  </ul>
+  <Callout type="warn" title="속도를 맞춰야 말이 통해요">
+    <p>코드의 <code>Serial.begin(9600)</code>과 시리얼 모니터 아래쪽의 속도(9600 baud)가 같아야 해요. 다르면 알아볼 수 없는 글자가 나와요. 9600은 1초에 9600비트를 보낸다는 뜻이에요.</p>
+  </Callout>
+
+  <h2 id="print">실습 1: 보드가 PC에 말하기</h2>
+  <Activity title="첫 메시지 보내기" time="약 5분" kind="실습">
+    <ol class="steps">
+      <li>회로는 필요 없어요. USB만 연결하고 아래 코드를 업로드해요.</li>
+      <li>시리얼 모니터를 열고, 오른쪽 아래 속도를 <strong>9600 baud</strong>로 맞춰요.</li>
+      <li>보드의 리셋 버튼을 눌러 보세요. 무슨 일이 생기나요?</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={hello} title="Hello, IoT!" result='시리얼 모니터에 Hello, IoT! 가 한 번 나와요. 리셋 버튼을 누를 때마다 한 번씩 더 나와요.' />
+  <Quiz q="Hello, IoT! 가 한 번만 나오는 까닭은?" options={['Serial.println은 한 번만 쓸 수 있어서', 'setup() 안에 있어서 처음 한 번만 실행되기 때문에', '통신 속도가 느려서', 'loop()가 비어 있으면 통신이 끊겨서']} answer={1}>
+    setup()은 전원이 켜지거나 리셋될 때 한 번만 실행돼요. loop() 안으로 옮기면 끝없이 나와요.
+  </Quiz>
+
+  <h3>print와 println</h3>
+  <CodeBlock code={count} title="1초마다 숫자 세기" result="count: 0, count: 1, count: 2 … 가 1초마다 한 줄씩 나와요." />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>함수</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><th><code>Serial.begin(속도)</code></th><td>시리얼 통신을 시작해요. setup()에 한 번 써요.</td></tr>
+        <tr><th><code>Serial.print(값)</code></th><td>값을 보내고 <strong>줄을 바꾸지 않아요.</strong></td></tr>
+        <tr><th><code>Serial.println(값)</code></th><td>값을 보내고 <strong>줄을 바꿔요.</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout title="변수: 값을 담는 상자">
+    <p><code>int count = 0;</code>은 "정수를 담는 상자 count를 만들고 0을 넣는다"는 뜻이에요. 따옴표 안의 <code>"count: "</code>는 글자 그대로 보내고, 따옴표 없는 <code>count</code>는 상자에 든 값을 보내요.</p>
+  </Callout>
+  <Quiz q="예상해 보기: 위 코드의 Serial.println(count)를 Serial.print(count)로 바꾸면?" options={['아무것도 나오지 않는다', '숫자만 나오고 count: 는 사라진다', 'count: 0count: 1count: 2 처럼 한 줄로 이어진다', '오류가 나서 업로드되지 않는다']} answer={2}>
+    줄을 바꾸는 것은 println뿐이에요. 직접 바꿔서 확인해 보세요.
+  </Quiz>
+
+  <h2 id="read">실습 2: PC가 보드에 말하기</h2>
+  <p>이번에는 반대 방향이에요. 시리얼 모니터 위쪽 입력 칸에 글자를 쓰고 Enter를 누르면 보드로 가요.</p>
+  <CodeBlock code={echo} title="받은 글자 되돌려 보내기" result="a를 입력하면 Input : a 가 나와요." />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>함수</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><th><code>Serial.available()</code></th><td>도착해서 기다리는 글자 수를 알려 줘요. 0이면 아직 온 것이 없어요.</td></tr>
+        <tr><th><code>Serial.read()</code></th><td>기다리는 글자 가운데 맨 앞의 <strong>한 글자</strong>를 꺼내요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="warn" title="입력 칸 옆 설정은 '줄 끝 없음(No Line Ending)'">
+    <p>"새 줄(New Line)"로 되어 있으면 Enter를 누를 때 줄 바꿈 글자가 함께 가서, 빈 Input이 한 번 더 나와요.</p>
+  </Callout>
+  <Callout type="think" title="생각해 보기">
+    <p><code>abc</code>를 한꺼번에 입력하면 Input이 몇 줄 나올까요? 먼저 예상하고 해 보세요.</p>
+  </Callout>
+  <Reveal label="결과 보기">
+    <p>세 줄이 나와요. <code>Serial.read()</code>는 한 번에 한 글자만 꺼내고, loop()가 되풀이되면서 남은 글자를 하나씩 꺼내요.</p>
+  </Reveal>
+  <Order q="시리얼 모니터에 1을 입력했을 때 일어나는 일을 순서대로 놓아 보세요." items={[
+    'PC가 USB 케이블로 글자 1을 보낸다',
+    '보드에 글자가 도착해 Serial.available()이 0보다 커진다',
+    "Serial.read()로 글자를 꺼내 data에 담는다",
+    "data가 '1'인지 비교해 할 일을 정한다",
+  ]}>
+    받기 → 확인하기 → 꺼내기 → 판단하기 순서예요. 이 흐름이 다음 실습의 뼈대예요.
+  </Order>
+
+  <h2 id="led">실습 3: 키보드로 LED 켜고 끄기</h2>
+  <Activity title="시리얼 스위치" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: 지난 시간의 LED 회로 그대로 (D3 → 330Ω 저항 → LED 긴 다리, 짧은 다리 → GND)</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 회로를 만들어요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드해요.</li>
+      <li>시리얼 모니터에 1을 입력하면 켜지고, 2를 입력하면 꺼지는지 확인해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={ledCmd} title="1이면 켜고 2이면 끄기" result="1을 입력하면 LED가 켜지고 LED ON이, 2를 입력하면 꺼지고 LED OFF가 나와요." />
+  <Callout type="warn" title="'1'과 1은 달라요">
+    <p>시리얼 모니터에서 보낸 것은 숫자가 아니라 <strong>글자</strong>예요. 그래서 작은따옴표를 붙여 <code>'1'</code>과 비교해요. 그리고 "같다"는 <code>=</code>가 아니라 <code>==</code>예요. <code>=</code>는 값을 넣는다는 뜻이에요.</p>
+  </Callout>
+  <Fill>
+    <p>도착한 글자가 있는지 알려 주는 함수는 <code>Serial.</code><Blank answer="available|available()" label="첫째 빈칸" />이고, 한 글자를 꺼내는 함수는 <code>Serial.</code><Blank answer="read|read()" label="둘째 빈칸" />예요. 두 값이 같은지 비교하는 기호는 <Blank answer="==" label="셋째 빈칸" />예요.</p>
+  </Fill>
+  <h3>도전</h3>
+  <ol>
+    <li><code>3</code>을 입력하면 LED가 세 번 깜빡이게 해 보세요.</li>
+    <li><code>1</code>, <code>2</code>가 아닌 글자를 받으면 <code>???</code>를 보내게 해 보세요.</li>
+  </ol>
+
+  <h2 id="data">데이터를 남기자: 기계가 읽기 좋은 기록</h2>
+  <p>1교시에 "센서가 모은 데이터는 인공지능의 재료"라고 했어요. 재료로 쓰려면 사람이 읽기 좋은 문장보다 <strong>기계가 읽기 좋은 형식</strong>으로 남겨야 해요. 가장 흔한 형식이 값을 쉼표로 나눈 <span class="term">CSV</span>예요.</p>
+  <div class="split">
+    <div class="card"><span class="tag">사람이 읽기 좋은 기록</span><p style="font-family:var(--mono)">LED ON<br />LED OFF<br />LED ON</p><p>언제 일어난 일인지 알 수 없고, 표로 옮기기 어려워요.</p></div>
+    <div class="card card--dark"><span class="tag">기계가 읽기 좋은 기록</span><p style="font-family:var(--mono)">time_ms,state<br />2140,1<br />5321,0</p><p>시각과 상태가 칸으로 나뉘어, 스프레드시트에 바로 붙여 넣을 수 있어요.</p></div>
+  </div>
+  <Activity title="LED 사용 기록 남기기" time="약 8분" kind="실습">
+    <ol class="steps">
+      <li>아래 코드를 업로드하고, 1과 2를 내키는 대로 열 번쯤 입력해요.</li>
+      <li>시리얼 모니터의 내용을 모두 복사해 스프레드시트에 붙여 넣어요. (붙여 넣은 뒤 "텍스트를 열로 분할"을 쓰면 칸이 나뉘어요.)</li>
+      <li>기록만 보고 답해 보세요. <strong>LED가 가장 오래 켜져 있던 것은 몇 초인가요?</strong></li>
+    </ol>
+  </Activity>
+  <CodeBlock code={logger} title="시각과 상태를 쉼표로 기록" result="입력할 때마다 2140,1 처럼 '지난 시간,상태'가 한 줄씩 쌓여요." />
+  <CodeBlock code={logSample} lang="text" title="기록 예" />
+  <Quiz q="위 '기록 예'에서 LED가 처음 켜져 있던 시간은 약 몇 초일까요?" options={['약 2.1초', '약 3.2초', '약 5.3초', '약 7.7초']} answer={1}>
+    2140에 켜지고 5321에 꺼졌으니 5321 − 2140 = 3181밀리초, 약 3.2초예요. 시각을 함께 기록했기 때문에 계산할 수 있어요.
+  </Quiz>
+  <Callout type="think" title="이 기록이 한 달 치 쌓인다면?">
+    <p>"이 집은 보통 몇 시에 불을 켜고 끄는가"를 알 수 있어요. 그러면 사람이 스위치를 누르기 전에 미리 켜 주는 서비스도 만들 수 있어요. 규칙을 사람이 정해 주지 않고 <strong>기록에서 찾아내는 것</strong>, 그것이 1교시에 본 "학습으로 판단"이에요. 한편, 이 기록만으로 집에 사람이 없는 시간도 알 수 있어요. 데이터를 모을 때 보안이 함께 따라와야 하는 까닭이에요.</p>
+  </Callout>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="시리얼 모니터에 알아볼 수 없는 글자가 나올 때 가장 먼저 확인할 것은?" options={['LED의 방향', 'Serial.begin의 속도와 시리얼 모니터의 속도가 같은지', 'USB 케이블의 길이', 'delay의 시간']} answer={1}>
+    보내는 쪽과 받는 쪽의 속도가 다르면 비트를 잘못 끊어 읽어서 글자가 깨져요.
+  </Quiz>
+  <Quiz n="2" q="Serial.read()는 한 번에 몇 글자를 꺼낼까요?" options={['한 글자', '한 단어', '한 줄 전체', '도착한 글자 모두']} answer={0}>
+    한 글자씩 꺼내요. 여러 글자를 받으려면 loop()가 되풀이되면서 하나씩 꺼내야 해요.
+  </Quiz>
+  <Quiz n="3" q="보드가 값을 시리얼로 PC에 보내는 것은 서비스 제공 4단계 중 어디에 해당할까요?" options={['데이터 수집', '데이터 공유', '데이터 처리', '조치(서비스)']} answer={1}>
+    측정하거나 만든 데이터를 다른 곳으로 보내는 것은 공유예요. 5월에는 케이블 대신 블루투스로 보내요.
+  </Quiz>
+</Lesson>

@@ -1,0 +1,62 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { days } from '../../data/course.js';
+import { SCHOOLS } from '../../data/config.js';
+import { u, pad } from '../../lib/url.js';
+
+const ready = days.filter((d) => d.ready);
+---
+<Base title="교사용 · 풀이 모니터링" noindex={true} teacher={true} wide={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '풀이 모니터링' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>풀이 모니터링</h1>
+  <p class="lead">학생이 문제를 확인할 때마다 쌓인 기록을 학번별로 보여 줘요.</p>
+
+  <form class="mon-form" data-mon-form>
+    <label>교사용 열쇠
+      <input type="password" name="key" autocomplete="off" />
+    </label>
+    <label>일차
+      <select name="day">
+        {ready.map((d) => <option value={`d${pad(d.n)}`}>{d.n}일차</option>)}
+      </select>
+    </label>
+    <label>교시
+      <select name="period">
+        <option value="">전체</option>
+        <option value="1">1교시</option>
+        <option value="2">2교시</option>
+        <option value="3">3교시</option>
+      </select>
+    </label>
+    <label>학교
+      <select name="school">
+        <option value="">전체</option>
+        {SCHOOLS.map((s) => <option value={s}>{s}</option>)}
+      </select>
+    </label>
+    <button type="submit" class="btn">불러오기</button>
+    <label class="mon-check"><input type="checkbox" name="auto" /> 20초마다 새로 고침</label>
+    <button type="button" class="btn btn--ghost" data-mon-csv>CSV 내려받기</button>
+    <button type="button" class="btn btn--ghost" data-mon-demo>예시 데이터로 보기</button>
+  </form>
+  <p class="mon-state" data-mon-state aria-live="polite"></p>
+
+  <div data-mon-out></div>
+
+  <h2 id="about">이 화면에 대하여</h2>
+  <ul>
+    <li>학생은 수업 쪽에 처음 들어올 때 학교와 학번만 입력해요. 이름은 받지 않아요. 구글 시트의 "명단" 시트에 이름을 적어 두면 이 화면에서만 이름이 함께 보여요.</li>
+    <li>기록되는 것은 선택·분류·순서·빈칸 문제의 채점 결과예요. 한 번 맞힌 문제는 그 뒤로 다시 기록하지 않아요. 메모와 체크리스트는 학생 기기에만 남아요.</li>
+    <li>학번은 본인 확인 없이 받기 때문에 다른 학번을 넣는 것을 막지는 못해요. 성적에 직접 반영하기보다 수업 중 이해도를 살피는 용도로 써 주세요.</li>
+    <li>정답은 쪽 안에 들어 있어서 개발자 도구로 볼 수 있어요. 수행평가 문항은 이 사이트에 넣지 않아요.</li>
+  </ul>
+  <Callout type="teacher" title="이 기기는 교사용 기기로 표시돼요">
+    <p>교사용 쪽을 연 기기에서는 학번을 묻지 않고 풀이도 기록하지 않아요. 학생 화면을 직접 확인하고 싶다면 아래 단추를 누른 뒤 수업 쪽을 열어 보세요.</p>
+    <p><button type="button" class="btn btn--ghost" data-mon-unteacher>이 기기의 교사용 표시 지우기</button></p>
+  </Callout>
+</Base>
+
+<script>
+  import '../../scripts/monitor.js';
+</script>

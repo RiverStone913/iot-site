@@ -1,0 +1,58 @@
+---
+import Base from '../layouts/Base.astro';
+import { course, days, months, assessments } from '../data/course.js';
+import { dayUrl, periodUrl } from '../lib/url.js';
+
+const first = days.find((d) => d.ready);
+---
+<Base description="2027학년도 1학기 공동교육과정 「사물 인터넷과 자동화」 수업 자료. 오렌지보드 키트로 매시간 직접 만들며 배운다.">
+  <section class="hero">
+    <span class="eyebrow">{course.term} · 공동교육과정</span>
+    <h1>{course.title}</h1>
+    <p>사물에 센서와 통신을 더해 데이터를 모으고, 그 데이터로 스스로 판단해 움직이는 시스템을 직접 만들어 보는 수업이에요. 매주 수요일 3시간, 오렌지보드 키트와 함께해요.</p>
+    {first && <a class="btn" href={periodUrl(first.n, 1)}>{first.n}일차부터 시작하기</a>}
+  </section>
+
+  <h2 id="how">이 사이트 사용법</h2>
+  <ul class="cards">
+    <li class="card"><h3>수업 순서대로</h3><p>1일차부터 16일차까지, 하루 수업이 1·2·3교시 세 쪽으로 나뉘어 있어요.</p></li>
+    <li class="card"><h3>읽고, 풀고, 만들고</h3><p>설명을 읽다가 나오는 문제는 누르면 바로 채점돼요. 실습 코드는 복사해서 쓸 수 있어요.</p></li>
+    <li class="card"><h3>결석했다면</h3><p>빠진 날의 쪽을 처음부터 따라 하면 돼요. 막히는 곳은 다음 시간에 물어보세요.</p></li>
+  </ul>
+
+  <h2 id="days">수업 목록</h2>
+  {months.map((m) => (
+    <>
+      <h3>{m.label}</h3>
+      <ol class="day-list">
+        {days.filter((d) => d.month === m.key).map((d) => (
+          <li class:list={['day-item', { 'is-planned': !d.ready }]}>
+            <a href={dayUrl(d.n)}>
+              <span class="n">{d.n}일차<small>{d.date}</small></span>
+              <span class="t">{d.title}<small>{d.topics.join(' · ')}</small></span>
+              <span class="chips">
+                {d.assess && <span class="chip chip--assess">수행평가 {assessments[d.assess].no}</span>}
+                {!d.ready && <span class="chip chip--planned">준비 중</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </>
+  ))}
+  <p class="lead" style="font-size:0.9rem;margin-top:16px">날짜는 예정이에요. 세 학교의 시험과 행사 일정에 따라 바뀔 수 있어요.</p>
+
+  <h2 id="assess">평가 한눈에 보기</h2>
+  <p>지필평가 없이 수행평가 100%예요. 네 영역이 25%씩이에요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>영역</th><th>평가 이름</th><th>유형</th><th>시기</th></tr></thead>
+      <tbody>
+        {Object.values(assessments).map((a) => (
+          <tr><th>{a.no}</th><td>{a.name}</td><td>{a.type}</td><td>{a.when}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p>교과서는 {course.textbook}를 쓰지만, 수업은 키트 실습을 중심으로 진행해요.</p>
+</Base>

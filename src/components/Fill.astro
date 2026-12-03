@@ -1,0 +1,13 @@
+---
+// 빈칸 채우기 묶음. 안에 <Blank answer="..." />를 넣어 쓴다.
+const { q = '빈칸을 채워 한 문장으로 정리해 보세요.' } = Astro.props;
+---
+<div class="widget" data-fill>
+  <p class="widget__q">{q}</p>
+  <slot />
+  <div class="btn-row">
+    <button type="button" class="btn" data-check>확인</button>
+    <button type="button" class="btn btn--ghost" data-reset>다시 풀기</button>
+  </div>
+  <p class="fb" data-fb hidden aria-live="polite"></p>
+</div>

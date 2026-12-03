@@ -1,0 +1,32 @@
+---
+// 브레드보드 내부 연결을 색으로 표시한 도식. 직접 제작.
+const cols = Array.from({ length: 16 }, (_, i) => 34 + i * 18);
+const rows = [34, 50, 92, 108, 124, 140, 156, 196, 212, 228, 244, 260];
+const holes = rows.flatMap((y) => cols.map((x) => ({ x, y })));
+---
+<svg viewBox="0 0 560 300" role="img" aria-labelledby="bbfig-t bbfig-d" font-family="inherit">
+  <title id="bbfig-t">브레드보드 내부 연결</title>
+  <desc id="bbfig-d">맨 위 두 줄은 가로로 길게 연결되어 전원 줄로 쓴다. 가운데 영역은 세로 다섯 칸씩 연결되고, 가운데 홈을 사이에 둔 위아래는 서로 끊겨 있다.</desc>
+  <rect x="14" y="14" width="312" height="272" rx="10" fill="#f4f1e8" stroke="#b9b3a0" stroke-width="2" />
+  <rect x="14" y="170" width="312" height="12" fill="#ddd8c8" />
+  <rect x="26" y="27" width="288" height="14" rx="7" fill="#f5b7b1" />
+  <rect x="26" y="43" width="288" height="14" rx="7" fill="#aed6f1" />
+  <rect x="81" y="84" width="14" height="80" rx="7" fill="#f9c784" />
+  <rect x="81" y="188" width="14" height="80" rx="7" fill="#a9dfbf" />
+  <rect x="189" y="84" width="14" height="80" rx="7" fill="#f9c784" />
+  {holes.map((h) => <rect x={h.x - 3} y={h.y - 3} width="6" height="6" fill="#3a444a" />)}
+  <text x="18" y="38" font-size="11" font-weight="700" fill="#c0392b">+</text>
+  <text x="18" y="54" font-size="11" font-weight="700" fill="#1f618d">−</text>
+  <g font-size="13" font-weight="700" fill="#0b3c49">
+    <text x="344" y="40">전원 줄 (+, −)</text>
+    <text x="344" y="118">부품을 꽂는 곳</text>
+    <text x="344" y="180">가운데 홈</text>
+    <text x="344" y="232">아래쪽도 같은 방식</text>
+  </g>
+  <g font-size="12" fill="#56676f">
+    <text x="344" y="58">가로로 길게 이어져 있어요</text>
+    <text x="344" y="136">세로 5칸이 서로 이어져 있어요</text>
+    <text x="344" y="198">홈의 위와 아래는 끊겨 있어요</text>
+    <text x="344" y="250">주황 줄과 초록 줄은 다른 줄</text>
+  </g>
+</svg>

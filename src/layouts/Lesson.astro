@@ -1,0 +1,54 @@
+---
+import Base from './Base.astro';
+import { getDay, lessons } from '../data/course.js';
+import { pad, dayUrl, periodUrl } from '../lib/url.js';
+
+const { day, period, goals = [], standards = [], textbook = '', minutes = 50, description = '' } = Astro.props;
+const d = getDay(day);
+const p = d.periods.find((x) => x.n === period);
+const idx = lessons.findIndex((l) => l.day === day && l.period === period);
+const prev = lessons[idx - 1];
+const next = lessons[idx + 1];
+const label = (l) => `${l.day}일차 ${l.period}교시 · ${l.title}`;
+---
+<Base
+  title={`${day}일차 ${period}교시 ${p.title}`}
+  description={description || p.desc}
+  day={day}
+  period={period}
+  page={`d${pad(day)}p${period}`}
+  crumbs={[{ label: `${day}일차`, href: dayUrl(day) }, { label: `${period}교시` }]}
+>
+  <span class="eyebrow">{day}일차 · {period}교시</span>
+  <h1>{p.title}</h1>
+  <p class="lead">{p.desc}</p>
+  <ul class="chips">
+    <li class="chip">예상 {minutes}분</li>
+    {textbook && <li class="chip">교과서 {textbook}</li>}
+    {standards.map((s) => <li class="chip chip--std">[{s}]</li>)}
+  </ul>
+
+  {goals.length > 0 && (
+    <section class="goals" aria-labelledby="goals-h">
+      <h2 id="goals-h">학습 목표</h2>
+      <ul>{goals.map((g) => <li>{g}</li>)}</ul>
+    </section>
+  )}
+
+  <details class="toc" open>
+    <summary>이 페이지의 목차</summary>
+    <ol data-toc></ol>
+  </details>
+
+  <slot />
+
+  <section class="mywork" data-mywork aria-labelledby="mywork-h" hidden>
+    <h2 id="mywork-h">내 풀이 기록</h2>
+    <div data-mywork-body></div>
+  </section>
+
+  <nav class="pager" aria-label="이전·다음 교시">
+    {prev ? <a class="prev" href={periodUrl(prev.day, prev.period)}><small>← 이전</small>{label(prev)}</a> : <a class="prev" href={dayUrl(day)}><small>← 돌아가기</small>{day}일차 한눈에 보기</a>}
+    {next ? <a class="next" href={periodUrl(next.day, next.period)}><small>다음 →</small>{label(next)}</a> : <a class="next" href={dayUrl(day)}><small>끝 →</small>{day}일차 한눈에 보기</a>}
+  </nav>
+</Base>

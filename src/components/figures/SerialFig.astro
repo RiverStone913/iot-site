@@ -1,0 +1,30 @@
+<svg viewBox="0 0 600 230" role="img" aria-labelledby="ser-t ser-d" font-family="inherit">
+  <title id="ser-t">시리얼 통신의 두 방향</title>
+  <desc id="ser-d">PC와 오렌지보드가 USB 케이블 하나로 이어져 있다. 보드에서 PC로는 Serial.print로 값을 보내고, PC에서 보드로는 시리얼 모니터에 입력한 글자를 Serial.read로 받는다. 데이터는 한 줄로 한 비트씩 차례로 간다.</desc>
+  <defs>
+    <marker id="ser-a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#14596b" /></marker>
+    <marker id="ser-a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b85c00" /></marker>
+  </defs>
+  <rect x="20" y="40" width="170" height="120" rx="10" fill="#fff" stroke="#0b3c49" stroke-width="2.5" />
+  <rect x="34" y="54" width="142" height="80" rx="4" fill="#0f2a33" />
+  <text x="44" y="76" font-size="11" fill="#9fe0c8" font-family="Consolas, monospace">count: 0</text>
+  <text x="44" y="92" font-size="11" fill="#9fe0c8" font-family="Consolas, monospace">count: 1</text>
+  <text x="44" y="108" font-size="11" fill="#9fe0c8" font-family="Consolas, monospace">count: 2</text>
+  <rect x="70" y="160" width="70" height="10" fill="#0b3c49" />
+  <rect x="50" y="170" width="110" height="8" rx="3" fill="#0b3c49" />
+  <text x="105" y="200" font-size="14" font-weight="700" fill="#0b3c49" text-anchor="middle">PC · 시리얼 모니터</text>
+
+  <rect x="420" y="50" width="160" height="110" rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="500" y="100" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">오렌지보드</text>
+  <text x="500" y="120" font-size="12" fill="#fff" text-anchor="middle">0번(RX) · 1번(TX)</text>
+  <text x="500" y="200" font-size="14" font-weight="700" fill="#0b3c49" text-anchor="middle">디바이스</text>
+
+  <path d="M414 80 H200" stroke="#14596b" stroke-width="3" fill="none" marker-end="url(#ser-a1)" />
+  <text x="305" y="70" font-size="13" font-weight="700" fill="#14596b" text-anchor="middle">Serial.print( ) — 보드가 보냄</text>
+  <path d="M196 130 H410" stroke="#b85c00" stroke-width="3" fill="none" marker-end="url(#ser-a2)" />
+  <text x="305" y="152" font-size="13" font-weight="700" fill="#b85c00" text-anchor="middle">Serial.read( ) — 보드가 받음</text>
+  <g font-family="Consolas, monospace" font-size="12" fill="#56676f" text-anchor="middle">
+    <text x="232" y="110">0</text><text x="256" y="110">1</text><text x="280" y="110">0</text><text x="304" y="110">0</text><text x="328" y="110">0</text><text x="352" y="110">0</text><text x="376" y="110">0</text><text x="400" y="110">1</text>
+  </g>
+  <text x="305" y="186" font-size="11" fill="#56676f" text-anchor="middle">USB 케이블 한 줄로 한 비트씩 차례로 (직렬)</text>
+</svg>

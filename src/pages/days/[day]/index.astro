@@ -1,0 +1,65 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Callout from '../../../components/Callout.astro';
+import { days, getDay, assessments } from '../../../data/course.js';
+import { pad, dayUrl, periodUrl } from '../../../lib/url.js';
+
+export function getStaticPaths() {
+  return days.map((d) => ({ params: { day: pad(d.n) } }));
+}
+
+const d = getDay(Astro.params.day);
+const prev = getDay(d.n - 1);
+const next = getDay(d.n + 1);
+const a = d.assess ? assessments[d.assess] : null;
+---
+<Base title={`${d.n}일차 ${d.title}`} description={d.topics.join(', ')} day={d.n} crumbs={[{ label: `${d.n}일차` }]}>
+  <span class="eyebrow">{d.n}일차 · {d.date} (예정)</span>
+  <h1>{d.title}</h1>
+  <ul class="chips">
+    <li class="chip">3시간 (50분 × 3)</li>
+    <li class="chip">교과서 {d.unit}</li>
+    {a && <li class="chip chip--assess">수행평가 {a.no} {a.type}</li>}
+    {!d.ready && <li class="chip chip--planned">준비 중</li>}
+  </ul>
+
+  {d.ready ? (
+    <>
+      <h2 id="periods">오늘의 흐름</h2>
+      <ol class="flow flow--plain">
+        {d.periods.map((p) => (
+          <li>
+            <b><a href={periodUrl(d.n, p.n)}>{p.n}교시 · {p.title}</a></b>
+            {p.desc}
+          </li>
+        ))}
+      </ol>
+    </>
+  ) : (
+    <Callout type="think" title="이 날의 수업 자료는 준비 중이에요">
+      <p>수업 전에 이 자리에 1·2·3교시 자료가 올라와요. 지금은 다룰 내용만 미리 볼 수 있어요.</p>
+    </Callout>
+  )}
+
+  <h2 id="topics">다루는 내용</h2>
+  <ul>{d.topics.map((t) => <li>{t}</li>)}</ul>
+
+  {d.kit && (
+    <>
+      <h2 id="kit">준비물</h2>
+      <p>{d.kit.join(', ')}</p>
+    </>
+  )}
+
+  {a && (
+    <>
+      <h2 id="assess">이 날의 평가</h2>
+      <p><strong>수행평가 {a.no} {a.name}</strong> ({a.type}, {a.when}). 자세한 방법은 평가 1~2주 전에 수업에서 다시 안내해요.</p>
+    </>
+  )}
+
+  <nav class="pager" aria-label="이전·다음 일차">
+    {prev && <a class="prev" href={dayUrl(prev.n)}><small>← 이전</small>{prev.n}일차 · {prev.title}</a>}
+    {next && <a class="next" href={dayUrl(next.n)}><small>다음 →</small>{next.n}일차 · {next.title}</a>}
+  </nav>
+</Base>

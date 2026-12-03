@@ -1,0 +1,21 @@
+---
+// 분류하기. items: [{ text, answer }] (answer는 bins의 순번)
+const { q, bins, items } = Astro.props;
+---
+<div class="widget" data-classify>
+  <p class="widget__q">{q}</p>
+  {items.map((it) => (
+    <div class="classify__row" data-item data-answer={String(it.answer)}>
+      <span class="classify__text">{it.text}</span>
+      <span class="classify__bins">
+        {bins.map((b, i) => <button type="button" class="bin" data-bin={String(i)} aria-pressed="false">{b}</button>)}
+      </span>
+    </div>
+  ))}
+  <div class="btn-row">
+    <button type="button" class="btn" data-check>확인</button>
+    <button type="button" class="btn btn--ghost" data-reset>다시 풀기</button>
+  </div>
+  <p class="fb" data-fb hidden aria-live="polite"></p>
+  <div class="explain" data-explain hidden><slot /></div>
+</div>

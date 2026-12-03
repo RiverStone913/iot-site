@@ -1,0 +1,283 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Reveal from '../../../components/Reveal.astro';
+import Checklist from '../../../components/Checklist.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import BoardFig from '../../../components/figures/BoardFig.astro';
+import LedFig from '../../../components/figures/LedFig.astro';
+import ResistorFig from '../../../components/figures/ResistorFig.astro';
+import BreadboardFig from '../../../components/figures/BreadboardFig.astro';
+import LedCircuitFig from '../../../components/figures/LedCircuitFig.astro';
+import { dayUrl } from '../../../lib/url.js';
+
+const envItems = [
+  { title: 'USB 연결', desc: 'PC와 오렌지보드를 Micro 5핀 USB 케이블로 연결해요.' },
+  { title: '드라이버 확인', desc: '장치 관리자 → 포트(COM & LPT)에 USB Serial Port(COMx)가 보이는지 확인해요. "알 수 없는 장치"로 나오면 선생님께 알려 주세요.' },
+  { title: 'IDE 실행', desc: 'Arduino IDE를 실행해요. 컴퓨터실 PC에 설치되어 있어요.' },
+  { title: '보드 선택', desc: '툴 → 보드 → Arduino Uno' },
+  { title: '포트 선택', desc: '툴 → 포트 → 앞에서 확인한 COM 번호' },
+];
+
+const skeleton = `void setup() {
+  // 처음 한 번만 실행
+  // 핀 모드 설정, 시리얼 시작 등
+}
+
+void loop() {
+  // 계속 반복 실행
+  // 센서 읽기 → 판단 → 출력
+}`;
+
+const blink = `void setup() {
+  pinMode(13, OUTPUT);     // 13번 핀을 출력으로
+}
+
+void loop() {
+  digitalWrite(13, HIGH);  // 켜기
+  delay(1000);             // 1초 기다리기
+  digitalWrite(13, LOW);   // 끄기
+  delay(1000);
+}`;
+
+const blinkFast = `void loop() {
+  digitalWrite(13, HIGH);
+  delay(200);              // 0.2초
+  digitalWrite(13, LOW);
+  delay(200);
+}`;
+
+const blinkUneven = `void loop() {
+  digitalWrite(13, HIGH);
+  delay(1000);             // 켜짐 1초
+  digitalWrite(13, LOW);
+  delay(200);              // 꺼짐 0.2초
+}`;
+
+const ext = `void setup() {
+  pinMode(3, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(3, HIGH);
+  delay(500);
+  digitalWrite(3, LOW);
+  delay(500);
+}`;
+
+const sosHint = `// 짧게 한 번
+digitalWrite(3, HIGH);
+delay(200);
+digitalWrite(3, LOW);
+delay(200);`;
+---
+<Lesson
+  day={1}
+  period={3}
+  standards={['사자 02-01-03']}
+  goals={[
+    '오렌지보드 개발 환경을 구성하고 스케치를 업로드할 수 있다.',
+    'setup()과 loop()의 역할을 구분해 설명할 수 있다.',
+    'LED와 저항으로 회로를 만들고 원하는 간격으로 깜빡이게 할 수 있다.',
+  ]}
+>
+  <h2 id="board">오렌지보드는 "디바이스" 층</h2>
+  <p>2교시에 본 구성 요소 가운데 맨 아래층이 디바이스였어요. 오늘부터 우리가 만드는 것이 바로 그 디바이스예요. <span class="term">오렌지보드</span>는 입력 장치와 출력 장치를 제어할 수 있는 작은 컴퓨터예요.</p>
+  <figure>
+    <BoardFig />
+    <figcaption>오렌지보드 윗면을 단순하게 그린 그림. 실제 보드와 부품 위치가 조금 다를 수 있어요. 노란 칸이 오늘 쓸 3번 핀이에요.</figcaption>
+  </figure>
+  <ul>
+    <li>아두이노 우노와 호환되는 보드예요.</li>
+    <li>납땜 없이 점퍼선과 브레드보드로 부품을 연결해요.</li>
+    <li>스케치(코드)를 USB로 한 번 업로드하면, 그다음부터는 PC 없이도 혼자 동작해요.</li>
+  </ul>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th>두뇌</th><td>ATmega328P</td><th>동작 전압</th><td>DC 5V</td></tr>
+        <tr><th>디지털 입출력</th><td>14개 (그중 PWM 6개)</td><th>아날로그 입력</th><td>6개 (A0~A5)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="env">개발 환경 구성 체크리스트</h2>
+  <p>하나씩 하면서 체크해 보세요. 다 끝나면 옆 친구와 서로 확인해요.</p>
+  <Checklist id="d01-env" items={envItems} />
+  <Callout type="warn" title="포트가 보이지 않는다면">
+    <p>가장 자주 생기는 문제예요. USB 케이블을 뺐다가 다시 꽂고, 그래도 안 되면 다른 USB 단자에 꽂아 보세요. 충전만 되는 케이블은 데이터가 전달되지 않아요.</p>
+  </Callout>
+
+  <h2 id="sketch">스케치의 기본 구조</h2>
+  <p>아두이노 프로그램을 <span class="term">스케치</span>라고 불러요. 모든 스케치에는 두 부분이 있어요.</p>
+  <CodeBlock code={skeleton} title="스케치의 뼈대" />
+  <ul class="cards">
+    <li class="card"><span class="tag">setup()</span><h3>준비</h3><p>전원이 켜지거나 리셋될 때 딱 한 번 실행돼요.</p></li>
+    <li class="card"><span class="tag">loop()</span><h3>반복</h3><p>끝나면 다시 처음부터, 전원이 꺼질 때까지 되풀이해요. 사물 인터넷 기기가 쉬지 않고 감지하고 움직이는 이유예요.</p></li>
+  </ul>
+  <Callout type="warn" title="자주 틀리는 두 가지">
+    <p>문장 끝에는 세미콜론(<code>;</code>)을 붙여요. 중괄호 <code>{'{ }'}</code>는 여는 것과 닫는 것의 짝을 맞춰요.</p>
+  </Callout>
+  <Fill>
+    <p><code>setup()</code>은 <Blank answer="한|1|한번|1번" label="첫째 빈칸" /> 번만 실행되고, <code>loop()</code>는 계속 <Blank answer="반복|되풀이" label="둘째 빈칸" />돼요.</p>
+  </Fill>
+
+  <h2 id="blink">실습 1: 보드 속 LED 깜빡이기 (Blink)</h2>
+  <Activity title="Blink 올리기" time="약 10분" kind="실습">
+    <ol class="steps">
+      <li>Arduino IDE에서 <strong>파일 → 예제 → 01.Basics → Blink</strong>를 열어요. 아래 코드와 같은 내용이에요.</li>
+      <li>업로드(→) 버튼을 눌러요.</li>
+      <li>아래쪽에 "업로드 완료"가 나오는지 확인해요.</li>
+    </ol>
+  </Activity>
+  <Quiz q="예상해 보기: 이 코드를 올리면 보드의 L(13번) LED는 어떻게 될까요?" options={['계속 켜져 있다', '1초 켜지고 1초 꺼지기를 반복한다', '1초 동안 한 번 켜졌다가 꺼진 채로 있다', '아주 빠르게 떨린다']} answer={1}>
+    켜기 → 1초 → 끄기 → 1초가 loop() 안에 있어서 끝없이 되풀이돼요.
+  </Quiz>
+  <CodeBlock code={blink} title="Blink" result="보드에 L이라고 적힌 13번 LED가 1초 간격으로 깜빡여요." />
+  <Callout title="업로드 오류가 나면 이 순서로 확인해요">
+    <p>① 보드가 Arduino Uno로 선택됐는지 → ② 포트가 맞는 COM 번호인지 → ③ USB 케이블이 제대로 꽂혔는지</p>
+  </Callout>
+  <h3>도전</h3>
+  <ol>
+    <li>0.2초 간격으로 빠르게 깜빡이게 바꿔 보세요.</li>
+    <li>1초 켜지고 0.2초 꺼지게 바꿔 보세요.</li>
+  </ol>
+  <Reveal label="도전 1 정답 보기"><CodeBlock code={blinkFast} title="0.2초 간격" /></Reveal>
+  <Reveal label="도전 2 정답 보기"><CodeBlock code={blinkUneven} title="켜짐 1초, 꺼짐 0.2초" /></Reveal>
+
+  <h2 id="parts">회로를 만들기 전에: LED, 저항, 브레드보드</h2>
+  <div class="fig-row">
+    <figure>
+      <LedFig />
+      <figcaption><strong>LED</strong> — 전기를 빛으로 바꿔요. 다리 길이로 극을 구별해요.</figcaption>
+    </figure>
+    <figure>
+      <ResistorFig />
+      <figcaption><strong>저항 330Ω</strong> — LED에 흐르는 전류를 줄여 LED와 보드를 보호해요.</figcaption>
+    </figure>
+  </div>
+  <figure>
+    <BreadboardFig />
+    <figcaption><strong>브레드보드</strong> — 납땜 없이 부품을 꽂는 판. 같은 색으로 칠한 구멍끼리 속에서 이어져 있어요.</figcaption>
+  </figure>
+  <Callout type="warn" title="저항 없이 LED를 연결하지 않아요">
+    <p>저항이 없으면 전류가 너무 많이 흘러 LED가 상할 수 있어요.</p>
+  </Callout>
+  <Quiz q="LED의 긴 다리는 어느 쪽에 연결할까요?" options={['+극 쪽 (핀에서 나오는 쪽)', '−극 쪽 (GND 쪽)', '어느 쪽이든 상관없다']} answer={0}>
+    긴 다리가 +극(애노드)이에요. 거꾸로 꽂으면 전류가 흐르지 않아 켜지지 않아요. 저항은 방향이 없어요.
+  </Quiz>
+
+  <h2 id="led">실습 2: 외부 LED 깜빡이기</h2>
+  <Activity title="LED 회로 만들기" time="약 12분" kind="실습">
+    <p><strong>준비물</strong>: LED 1개, 330Ω 저항 1개, 점퍼선 2개, 브레드보드</p>
+    <figure>
+      <LedCircuitFig />
+      <figcaption>D3 → 저항 → LED 긴 다리, LED 짧은 다리 → GND</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong> 회로를 꽂거나 바꿀 때는 항상 먼저 해요.</li>
+      <li>LED를 브레드보드에 꽂아요. 두 다리가 서로 다른 세로줄에 들어가야 해요.</li>
+      <li>저항의 한쪽을 LED 긴 다리와 같은 세로줄에, 다른 쪽을 빈 세로줄에 꽂아요.</li>
+      <li>점퍼선으로 저항의 남은 쪽 세로줄과 보드의 3번 핀을 이어요.</li>
+      <li>점퍼선으로 LED 짧은 다리 세로줄과 보드의 GND 핀을 이어요.</li>
+      <li>USB를 다시 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={ext} title="외부 LED 깜빡이기" result="브레드보드의 LED가 0.5초 간격으로 깜빡여요." />
+  <Reveal label="LED가 켜지지 않을 때 확인할 것">
+    <ul>
+      <li>LED의 긴 다리가 저항 쪽(3번 핀 쪽)에 있나요?</li>
+      <li>LED의 두 다리가 같은 세로줄에 꽂혀 있지는 않나요?</li>
+      <li>점퍼선이 3번 핀과 GND에 정확히 꽂혀 있나요?</li>
+      <li>코드의 핀 번호가 13이 아니라 3인가요?</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="func">코드 생각 시간: 세 가지 함수</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>함수</th><th>하는 일</th><th>예</th></tr></thead>
+      <tbody>
+        <tr><th><code>pinMode(핀, 모드)</code></th><td>핀을 입력(INPUT)으로 쓸지 출력(OUTPUT)으로 쓸지 정해요.</td><td><code>pinMode(3, OUTPUT);</code></td></tr>
+        <tr><th><code>digitalWrite(핀, 값)</code></th><td>출력 핀에 HIGH(5V, 켜기)나 LOW(0V, 끄기)를 보내요.</td><td><code>digitalWrite(3, HIGH);</code></td></tr>
+        <tr><th><code>delay(밀리초)</code></th><td>정한 시간만큼 멈춰요. 1000이 1초예요.</td><td><code>delay(500);</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="think" title="생각해 보기">
+    <p>LED를 켜고 끄는 사이에 <code>delay</code>를 모두 지우면 LED는 어떻게 보일까요? 먼저 예상하고, 직접 지워서 확인해 보세요.</p>
+  </Callout>
+  <Reveal label="결과 보기">
+    <p>깜빡이지 않고 약하게 계속 켜진 것처럼 보여요. 실제로는 아주 빠르게 켜졌다 꺼지기를 되풀이하고 있지만, 너무 빨라서 사람 눈이 구별하지 못해요.</p>
+  </Reveal>
+
+  <h2 id="sos">도전 미션: LED로 SOS 보내기</h2>
+  <Activity title="SOS 모스 부호" time="약 10분" kind="도전">
+    <ul class="cards">
+      <li class="card card--dark"><h3>S</h3><p>· · · 짧게 3번</p></li>
+      <li class="card card--dark"><h3>O</h3><p>— — — 길게 3번</p></li>
+      <li class="card card--dark"><h3>S</h3><p>· · · 짧게 3번</p></li>
+    </ul>
+    <ul>
+      <li>짧게는 0.2초 켜기, 길게는 0.6초 켜기</li>
+      <li>신호와 신호 사이는 0.2초, 글자와 글자 사이는 0.6초 끄기</li>
+      <li>SOS를 한 번 보낸 뒤 2초 쉬고 반복</li>
+    </ul>
+  </Activity>
+  <Reveal label="힌트 보기">
+    <p>"짧게 한 번"은 아래 네 줄이에요. 이것을 세 번 이어 쓰면 S가 돼요. "길게 한 번"은 켜는 시간만 달라요.</p>
+    <CodeBlock code={sosHint} title="짧게 한 번" />
+  </Reveal>
+  <Callout type="more" title="더 해 보기">
+    <p>내 이름 이니셜을 모스 부호로 보내 보세요. 그리고 생각해 보세요. 같은 줄이 여러 번 되풀이되는데, 코드를 줄일 방법은 없을까요? 답은 다음 시간 이후에 배워요.</p>
+  </Callout>
+
+  <h2 id="reflect">오늘 만든 LED는 4단계 중 어디일까?</h2>
+  <ol class="flow">
+    <li><b>데이터 수집</b>4월에 센서로 배워요.</li>
+    <li><b>데이터 공유</b>5월에 블루투스로 배워요.</li>
+    <li><b>데이터 처리</b>조건으로 판단하는 코드로 배워요.</li>
+    <li class="is-on"><b>조치(서비스)</b>오늘 만든 것은 여기예요.</li>
+  </ol>
+  <p>오늘 LED는 "조치"만 한 셈이에요. 한 학기 동안 수집, 공유, 처리를 하나씩 붙여서 6~7월 프로젝트에서 완전한 사물 인터넷 시스템을 만들어요.</p>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="전원이 켜졌을 때 딱 한 번만 실행되는 부분은?" options={['setup()', 'loop()', 'delay()', 'pinMode()']} answer={0}>
+    setup()은 준비 단계라서 한 번만 실행돼요. 핀 모드 설정처럼 처음에 한 번만 하면 되는 일을 여기에 써요.
+  </Quiz>
+  <Quiz n="2" q="delay(500);은 얼마 동안 멈출까요?" options={['500초', '50초', '5초', '0.5초']} answer={3}>
+    delay의 단위는 밀리초(1000분의 1초)예요. 500밀리초는 0.5초예요.
+  </Quiz>
+  <Quiz n="3" q="브레드보드에서 부품을 꽂는 가운데 영역의 구멍은 어떻게 이어져 있을까요?" options={['가로로 한 줄 전체가 이어져 있다', '세로로 5칸씩 이어져 있다', '모든 구멍이 서로 이어져 있다', '어느 구멍도 이어져 있지 않다']} answer={1}>
+    가운데 영역은 세로 5칸이 한 묶음이에요. 가로로 길게 이어진 것은 가장자리의 전원 줄이에요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>사물 인터넷 = 사물 + 네트워크 + 서비스</li>
+        <li>서비스 제공 4단계: 수집 → 공유 → 처리 → 조치</li>
+        <li>구성 요소: 응용 서비스, 플랫폼, 네트워크, 디바이스 + 보안</li>
+        <li>개발 환경 구성과 LED 출력 제어</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>2일차 예고</h3>
+      <ul>
+        <li>사물 인터넷의 적용 분야와 국내외 사례</li>
+        <li>시리얼 통신으로 데이터 보내기</li>
+        <li>LED 신호등, 3색 LED</li>
+      </ul>
+      <p><a href={dayUrl(2)} style="color:#fff">2일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>USB 분리 → 부품 수 확인 → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

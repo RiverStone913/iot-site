@@ -1,0 +1,179 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+
+const iotItems = [
+  { text: '벽 스위치로 켜는 형광등', answer: 1 },
+  { text: '앱으로 켜고 끄는 스마트 전구', answer: 0 },
+  { text: 'TV 적외선 리모컨', answer: 1 },
+  { text: '걸음 수를 앱에 보내는 스마트 밴드', answer: 0 },
+];
+---
+<Lesson
+  day={1}
+  period={2}
+  textbook="Ⅰ-01 (9~28쪽)"
+  standards={['사자 01-01-01', '사자 01-01-02', '사자 01-01-03']}
+  goals={[
+    '사물 인터넷의 개념과 발전 과정을 설명할 수 있다.',
+    '서비스 제공 4단계(수집 → 공유 → 처리 → 조치)로 실제 서비스를 분석할 수 있다.',
+    '사물 인터넷의 구성 요소 5가지를 구분할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 오늘 아침, 나와 연결된 사물은?</h2>
+  <ul class="cards">
+    <li class="card"><span class="tag">07:00</span><h3>스마트폰 알람</h3><p>정해 둔 시각에 맞춰 울렸어요.</p></li>
+    <li class="card"><span class="tag">07:40</span><h3>버스 정류장 안내판</h3><p>버스가 몇 분 뒤에 오는지 알려 줬어요.</p></li>
+    <li class="card"><span class="tag">08:20</span><h3>교문 출입 확인</h3><p>들어서는 순간 등교가 확인됐어요.</p></li>
+  </ul>
+  <Activity title="연결된 사물 찾기" time="약 2분" kind="함께 생각해 보기">
+    <p>등교할 때까지 만난 "네트워크에 연결된 사물"을 3개 떠올려 보세요. 그 사물은 무엇을 감지했고, 누구에게 어떤 정보를 보냈을까요?</p>
+  </Activity>
+  <Memo id="d01p2-open" label="내가 만난 연결된 사물 3개" rows={3} placeholder="예: 버스 안내판 — 버스 위치를 받아서 도착 시간을 보여 줌" />
+
+  <h2 id="what">사물 인터넷(IoT)이란?</h2>
+  <p><span class="term">사물 인터넷(Internet of Things, IoT)</span> — 사물이 네트워크로 서로 이어져 정보를 주고받고, 그 정보로 사람에게 필요한 서비스를 제공하는 기술이에요.</p>
+  <ul class="cards">
+    <li class="card"><h3>사물</h3><p>센서와 처리 장치가 들어간 물건</p></li>
+    <li class="card"><h3>네트워크</h3><p>사물과 사물, 사물과 사람을 이어 주는 통신</p></li>
+    <li class="card"><h3>서비스</h3><p>모은 데이터로 필요한 일을 해 주는 것</p></li>
+  </ul>
+  <Callout type="more" title="더 넓게: 만물 인터넷(IoE)">
+    <p>만물 인터넷(Internet of Everything)은 사물뿐 아니라 사람, 데이터, 일하는 절차까지 모두 연결된다고 보는 개념이에요. 도시 전체의 교통·에너지·쓰레기를 함께 관리하는 스마트 시티가 대표적인 예예요.</p>
+  </Callout>
+
+  <h2 id="history">어떻게 발전해 왔을까?</h2>
+  <ol class="flow flow--plain">
+    <li><b>산업 혁명</b>제조 중심. 기계가 사람의 힘을 대신했어요.</li>
+    <li><b>정보화 혁명</b>인터넷 중심. 컴퓨터와 사람이 인터넷으로 연결됐어요.</li>
+    <li><b>4차 산업 혁명</b>사물 인터넷 중심. 사물이 연결되어 스스로 판단하고 움직여요.</li>
+  </ol>
+  <p><span class="term">초연결 사회</span> — 사람과 사람, 사람과 사물, 사물과 사물이 네트워크로 이어진 사회를 말해요. 이런 사회에서는 나에게 맞는 서비스를 알맞은 때에 받는 <span class="term">적시 경험</span>이 가능해져요. 비가 오기 전에 우산을 챙기라고 알려 주는 알림이 그런 예예요.</p>
+
+  <h2 id="cond">사물 인터넷 기기가 되려면?</h2>
+  <p>네 가지를 모두 갖춰야 사물 인터넷 기기라고 할 수 있어요.</p>
+  <ul class="cards" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <li class="card"><h3>데이터 처리 능력</h3><p>받은 값을 계산하고 판단할 수 있어요.</p></li>
+    <li class="card"><h3>인터넷 통신 능력</h3><p>네트워크로 데이터를 주고받아요.</p></li>
+    <li class="card"><h3>고유한 아이디(ID)</h3><p>수많은 기기 가운데 "이 기기"를 구별할 수 있어요.</p></li>
+    <li class="card"><h3>센서 내장</h3><p>주변의 변화를 스스로 감지해요.</p></li>
+  </ul>
+  <Classify q="사물 인터넷 기기일까요? 네 가지 조건으로 판단해 보세요." bins={['IoT 기기', '아니다']} items={iotItems}>
+    스마트 전구와 스마트 밴드는 네 조건을 모두 갖췄어요. 리모컨은 신호를 보내기는 하지만 인터넷 통신, 고유 ID, 데이터 처리가 없어요. 형광등은 센서도 통신도 없어요.
+  </Classify>
+
+  <h2 id="stage">서비스 제공 4단계</h2>
+  <p>사물 인터넷 서비스는 네 단계를 거쳐 만들어져요. 앞 단계의 결과가 다음 단계의 입력이 돼요.</p>
+  <ol class="flow">
+    <li><b>데이터 수집</b>센서가 주변의 변화를 숫자로 측정해요.</li>
+    <li><b>데이터 공유</b>네트워크로 플랫폼(서버)에 보내요.</li>
+    <li><b>데이터 처리</b>저장하고 분석해서 의미를 판단해요.</li>
+    <li><b>조치(서비스)</b>판단에 따라 알림이나 제어를 실행해요.</li>
+  </ol>
+  <Callout title="예: 스마트 가로등">
+    <p>① 동작 센서와 조도 센서가 보행자 수와 밝기를 측정해요 → ② 통신망으로 관제 서버에 보내요 → ③ 시간대별로 사람이 얼마나 다니는지 분석해요 → ④ 사람이 적은 구간은 조명을 어둡게 낮춰요.</p>
+  </Callout>
+  <Order q="스마트 화분이 물을 주기까지, 일어나는 순서대로 놓아 보세요." items={[
+    '토양수분 센서가 흙의 물기를 측정한다',
+    '측정값을 블루투스로 스마트폰 앱에 보낸다',
+    '앱이 값을 기준과 비교해 "건조함"으로 판단한다',
+    '펌프를 켜서 물을 주고 알림을 보낸다',
+  ]}>
+    수집 → 공유 → 처리 → 조치 순서예요. 어느 한 단계가 빠지면 서비스가 끝까지 이어지지 않아요.
+  </Order>
+
+  <h2 id="who">누구를 위한 서비스인가</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>구분</th><th>목적</th><th>예</th></tr></thead>
+      <tbody>
+        <tr><th>개인 사물 인터넷</th><td>편리하고 쾌적한 개인의 삶</td><td>스마트 홈, 웨어러블 건강 관리, 차량</td></tr>
+        <tr><th>공공 사물 인터넷</th><td>살기 좋고 안전한 사회</td><td>도시 교통, 재난 감시, 환경 모니터링</td></tr>
+        <tr><th>산업 사물 인터넷</th><td>생산성과 효율, 새로운 가치</td><td>스마트 팩토리, 스마트 팜, 물류</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>적용 분야와 사례는 2일차에 더 자세히 다뤄요. 오늘은 나누는 기준만 알아 두면 돼요.</p>
+
+  <h2 id="parts">구성 요소 5가지</h2>
+  <p>사물 인터넷은 네 개의 층과, 그 층을 모두 감싸는 보안으로 이루어져요.</p>
+  <div class="layers">
+    <div class="layers__stack">
+      <div class="layer"><b>응용 서비스</b><span>사용자가 직접 만나는 맨 위층이에요. 앱, 웹 서비스가 여기에 있어요.</span></div>
+      <div class="layer"><b>플랫폼</b><span>데이터를 모으고 저장하고 분석해요. 디바이스와 앱 사이의 통신도 관리해요. 주로 클라우드에 있어요.</span></div>
+      <div class="layer"><b>네트워크</b><span>디바이스와 플랫폼을 이어 줘요. Wi-Fi, 블루투스(BLE), LTE 등이 있어요.</span></div>
+      <div class="layer"><b>디바이스</b><span>센서로 데이터를 모으고 액추에이터로 움직이는 사물이에요. 우리가 쓸 오렌지보드가 바로 이 층이에요.</span></div>
+    </div>
+    <div class="layers__sec"><div><b>보안</b>모든 층에 걸쳐 데이터와 기기를 보호<br /><br />인증<br />암호화<br />접근 제어</div></div>
+  </div>
+  <Fill q="빈칸을 채워 정리해 보세요.">
+    <p>센서가 달린 사물은 <Blank answer="디바이스" label="첫째 빈칸" /> 층이고, 데이터를 저장하고 분석하는 곳은 <Blank answer="플랫폼" label="둘째 빈칸" /> 층이에요. 한 층이 아니라 모든 층을 감싸는 구성 요소는 <Blank answer="보안" label="셋째 빈칸" />이에요.</p>
+  </Fill>
+
+  <h2 id="activity">모둠 활동: 서비스를 해부하라!</h2>
+  <Activity title="서비스 해부하기" time="약 15분 (활동 10분 + 발표 5분)" kind="모둠 활동">
+    <p>3~4명이 한 모둠이 되어 아래 서비스 중 하나를 고르고, 학습지의 표를 채워요.</p>
+    <ul class="cards">
+      <li class="card"><span class="tag">A</span><h4>스마트 워치 건강 관리</h4></li>
+      <li class="card"><span class="tag">B</span><h4>스마트 주차 안내</h4></li>
+      <li class="card"><span class="tag">C</span><h4>스마트 화분</h4></li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>구분</th><th>① 수집</th><th>② 공유</th><th>③ 처리</th><th>④ 조치</th></tr></thead>
+        <tbody>
+          <tr><th>무엇을? 어떻게?</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>구성 요소</th><td>디바이스</td><td>네트워크</td><td>플랫폼</td><td>응용 서비스</td></tr>
+          <tr><th>생길 수 있는 문제</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>표를 다 채우면 아래에 한 줄을 더 써요. <strong>이 서비스에서 보안은 어디에 필요할까요?</strong></p>
+  </Activity>
+
+  <h2 id="risk">어디에서 문제가 생길까?</h2>
+  <p>모둠에서 찾은 문제를 네 가지로 묶어 볼 수 있어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>단계</th><th>문제 유형</th><th>예</th></tr></thead>
+      <tbody>
+        <tr><th>수집</th><td>센서 고장, 오차</td><td>두 사람이 한꺼번에 지나가면 1명으로 세요.</td></tr>
+        <tr><th>공유</th><td>통신 장애, 지연</td><td>사용자가 몰리면 전송이 늦어져요.</td></tr>
+        <tr><th>처리</th><td>데이터 오류, 편향</td><td>잘못된 값이 섞이면 판단이 틀려요.</td></tr>
+        <tr><th>모든 단계</th><td>정보 유출</td><td>위치나 건강 정보가 밖으로 새어 나가요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="think" title="대책을 낼 때는 효과와 한계를 함께">
+    <p>예를 들어 전송이 늦어지는 문제에 "보드에 잠시 저장했다가 다시 보낸다"는 대책을 세웠다면, 효과는 데이터를 잃지 않는다는 것이고 한계는 실시간으로 알 수 없게 된다는 것이에요. 이렇게 두 가지를 같이 쓰는 연습은 수행평가 ①로 이어져요.</p>
+  </Callout>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="사물 인터넷 기기가 되기 위한 조건이 아닌 것은?" options={['데이터 처리 능력', '인터넷 통신 능력', '터치스크린 화면', '고유한 아이디(ID)']} answer={2}>
+    네 가지 조건은 데이터 처리 능력, 인터넷 통신 능력, 고유한 아이디, 센서 내장이에요. 화면은 없어도 돼요.
+  </Quiz>
+  <Quiz n="2" q="스마트 가로등에서 '시간대별로 사람이 얼마나 다니는지 분석한다'는 어느 단계일까요?" options={['데이터 수집', '데이터 공유', '데이터 처리', '조치(서비스)']} answer={2}>
+    모은 데이터를 저장하고 분석해 의미를 판단하는 단계는 데이터 처리예요.
+  </Quiz>
+  <Quiz n="3" q="보안은 디바이스 층에만 적용하면 된다." options={['⭕ 맞다', '❌ 아니다']} answer={1}>
+    보안은 한 층이 아니라 디바이스, 네트워크, 플랫폼, 응용 서비스를 모두 감싸요. 어느 한 곳이 뚫려도 정보가 새어 나갈 수 있어요.
+  </Quiz>
+  <Reveal label="한 줄 정리 보기">
+    <ul>
+      <li>사물 인터넷 = 사물 + 네트워크 + 서비스</li>
+      <li>서비스 제공 4단계: 수집 → 공유 → 처리 → 조치</li>
+      <li>구성 요소: 응용 서비스, 플랫폼, 네트워크, 디바이스 + 보안</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="book">교과서에서 찾기</h2>
+  <p>『사물인터넷과 센서제어』 Ⅰ단원 01 "사물 인터넷의 구성 요소" 9~28쪽이에요. 44쪽 "단원 학습 정리"에 오늘 배운 내용이 요약되어 있어요.</p>
+</Lesson>
