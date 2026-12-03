@@ -1,0 +1,193 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo3 from '../../../components/AssessInfo3.astro';
+import ServoFig from '../../../components/figures/ServoFig.astro';
+import { periodUrl, u } from '../../../lib/url.js';
+
+const servoBasic = `#include <Servo.h>              // 서보모터 라이브러리
+
+Servo servo;                     // 서보모터 하나에 이름 붙이기
+const int SERVO = 9;             // 신호선(주황)을 꽂은 핀
+
+void setup() {
+  servo.attach(SERVO);           // "9번 핀에 서보모터가 있어요"
+}
+
+void loop() {
+  servo.write(0);                // 0도로 가기
+  delay(1000);
+  servo.write(90);               // 90도로 가기
+  delay(1000);
+  servo.write(180);              // 180도로 가기
+  delay(1000);
+}`;
+
+const shade = `#include <Servo.h>
+
+Servo servo;
+const int CDS = A0;              // 조도 센서
+const int SERVO = 9;
+const int LIMIT = 500;           // 기준값: 이보다 작으면 "밝다"
+
+void setup() {
+  Serial.begin(9600);
+  servo.attach(SERVO);
+  servo.write(0);                // 처음에는 가리개를 올려 둔다
+}
+
+void loop() {
+  int value = analogRead(CDS);   // 1) 센서 값 읽기
+  Serial.println(value);
+
+  if (value < LIMIT) {           // 2) 판단: 밝은가?
+    servo.write(90);             // 3) 출력: 가리개 내리기
+  } else {
+    servo.write(0);              //    가리개 올리기
+  }
+  delay(300);
+}`;
+---
+<Lesson
+  day={11}
+  period={1}
+  standards={['사자 04-02', '사자 04-03']}
+  goals={[
+    '서보모터를 연결하고 원하는 각도로 움직일 수 있다.',
+    '센서 값에 따라 액추에이터가 스스로 움직이는 시스템을 만들 수 있다.',
+    '두 상황에서 잰 값을 근거로 기준값을 정하고 그 까닭을 말할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 가서 멈추는 모터</h2>
+  <p>4일차의 DC 모터는 전기를 주면 계속 돌았어요. 선풍기에는 알맞지만 주차장 차단기, 로봇의 팔, 자동으로 열리는 뚜껑처럼 <strong>정한 자리까지 가서 멈춰야</strong> 하는 곳에는 쓰기 어려워요. 오늘은 각도를 정해 주면 그 자리로 가서 멈추는 <span class="term">서보모터</span>를 배우고, 센서가 읽은 값에 따라 스스로 움직이게 해요.</p>
+  <p>1일차에 배운 말로 하면, 센서는 입력이고 서보모터 같은 <span class="term">액추에이터</span>는 출력이에요. 전기 신호를 받아 실제 세상에서 무언가를 움직이는 부품이에요.</p>
+
+  <h2 id="servo">서보모터</h2>
+  <figure>
+    <ServoFig />
+    <figcaption>선이 세 가닥이에요. 색으로 구별해 꽂아요.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>DC 모터 (4일차)</th><th>서보모터 (오늘)</th></tr></thead>
+      <tbody>
+        <tr><th>하는 일</th><td>계속 돈다</td><td>정한 각도(0~180°)로 가서 멈춘다</td></tr>
+        <tr><th>코드로 정하는 것</th><td>빠르기 (<code>analogWrite</code>)</td><td>각도 (<code>servo.write</code>)</td></tr>
+        <tr><th>연결</th><td>트랜지스터가 필요하다</td><td>선 세 가닥을 보드에 바로 꽂는다</td></tr>
+        <tr><th>쓰이는 곳</th><td>선풍기, 바퀴, 펌프</td><td>차단기, 잠금장치, 로봇 관절, 뚜껑</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout title="서보모터 안에는 센서가 들어 있어요">
+    <p>작은 상자 안에 DC 모터, 톱니바퀴, <strong>지금 각도를 재는 가변저항</strong>, 작은 제어 회로가 함께 들어 있어요. 제어 회로는 "가라고 한 각도"와 "지금 각도"를 견주어, 다르면 모터를 돌리고 같아지면 멈춰요. 센서로 재고 → 판단하고 → 움직이는 일을 부품 하나가 쉬지 않고 되풀이하는 셈이에요. 오늘 우리가 만드는 자동 제어와 같은 구조예요.</p>
+  </Callout>
+
+  <h2 id="p1">실습 1: 서보모터 움직이기</h2>
+  <Activity title="연결하고 세 각도로 보내기" time="약 6분" kind="실습">
+    <p><strong>준비물</strong>: 서보모터(날개 끼운 것), 점퍼선 3개</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong> BLE 스위치는 꺼 둬요.</li>
+      <li>서보모터의 선 끝에 점퍼선을 끼워 <strong>갈색 → GND</strong>, <strong>빨강 → 5V</strong>, <strong>주황 → D9</strong>에 연결해요.</li>
+      <li>아두이노 IDE의 <strong>라이브러리 매니저</strong>에서 <code>Servo</code>를 찾아 설치해요(Arduino가 만든 것). 7일차에 온습도 센서 라이브러리를 설치한 것과 같은 방법이에요. 이미 있으면 넘어가요.</li>
+      <li>아래 코드를 업로드해요. 날개가 1초마다 0° → 90° → 180°로 가나요?</li>
+      <li>숫자를 바꿔 45°, 135°로도 보내 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={servoBasic} title="서보모터를 세 각도로 보내기" result="날개가 1초마다 0도, 90도, 180도로 가서 멈춰요." />
+  <Callout type="warn" title="서보모터를 다룰 때">
+    <ul>
+      <li>날개를 <strong>손으로 억지로 돌리지 않아요.</strong> 안의 톱니바퀴가 상해요.</li>
+      <li>0°나 180°의 끝에서 "드르륵" 소리를 내며 떨면 5°, 175°처럼 조금 안쪽 값을 써요.</li>
+      <li>서보모터가 움직일 때 보드가 꺼졌다 켜지면 전기가 모자란 것이에요. USB를 PC 본체의 단자에 바로 꽂고, 그래도 그러면 선생님께 말해요.</li>
+      <li><code>Servo</code> 라이브러리를 쓰는 동안에는 9번, 10번 핀의 <code>analogWrite</code>가 듣지 않아요. 그 핀의 LED는 <code>digitalWrite</code>로 켜요.</li>
+    </ul>
+  </Callout>
+  <Quiz q="servo.write(90)의 뜻으로 알맞은 것은?" options={['90의 빠르기로 계속 돌아라', '지금 자리에서 90도만큼 더 돌아라', '90도인 자리로 가서 멈춰라', '90초 동안 돌아라']} answer={2}>
+    서보모터에는 "얼마나 더"가 아니라 "어디로"를 알려 줘요. 이미 90도에 있으면 움직이지 않아요.
+  </Quiz>
+
+  <h2 id="p2">실습 2: 햇빛 가리개와 기준값</h2>
+  <p>창가 자리에 햇빛이 강하게 들면 가리개가 스스로 내려오게 해요. 5일차의 조도 센서 회로를 그대로 써요. 이 회로는 <strong>밝을수록 값이 작아져요.</strong></p>
+  <ol class="flow">
+    <li><b>입력</b>조도 센서가 밝기를 읽는다</li>
+    <li class="is-on"><b>처리</b>기준값과 견주어 판단한다</li>
+    <li><b>출력</b>서보모터가 가리개를 움직인다</li>
+  </ol>
+  <Activity title="감으로 정한 기준, 재서 정한 기준" time="약 9분" kind="실험">
+    <p><strong>준비물 추가</strong>: 조도 센서, 10kΩ 저항 (5V → 10kΩ → A0와 만나는 곳 → 조도 센서 → GND)</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 조도 센서 회로를 더한 뒤 아래 코드를 업로드해요. <strong>시리얼 모니터는 아직 열지 않아요.</strong></li>
+      <li><strong>감으로 정한 기준</strong>: 코드의 기준값은 500이에요. 누가, 왜 500으로 정했을까요? 그대로 시험해요. 센서를 그냥 두기(가리개가 올라가 있어야 해요) 5번, 스마트폰 손전등을 비추기(내려와야 해요) 5번을 번갈아 하고, 기대와 다르게 움직인 횟수를 세요.</li>
+      <li><strong>재기</strong>: 이제 시리얼 모니터를 열어요. 그냥 둘 때의 값을 3번, 손전등을 비출 때의 값을 3번 적어요.</li>
+      <li><strong>재서 정한 기준</strong>: 두 무리의 값 사이, 가운데쯤의 숫자를 골라 <code>LIMIT</code>을 바꾸고 다시 업로드해요.</li>
+      <li>②와 똑같이 5번씩 시험해 틀린 횟수를 세요.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>기준값</th><th>그 값으로 정한 까닭</th><th>틀린 횟수 (10번 가운데)</th></tr></thead>
+        <tbody>
+          <tr><th>감으로</th><td>500</td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>재서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <CodeBlock code={shade} title="밝으면 내려오는 햇빛 가리개" result="손전등을 비추면 날개가 90도로 가고, 치우면 0도로 돌아와요. 기준값이 맞지 않으면 움직이지 않거나 늘 내려가 있어요." />
+  <Memo id="d11p1-limit" label="그냥 둘 때의 값 3개 / 손전등을 비출 때의 값 3개 / 내가 정한 기준값과 까닭" rows={3} placeholder="예: 그냥 둘 때 612, 608, 615 / 비출 때 143, 151, 139 / 기준 380. 두 무리의 가운데이고 양쪽에서 200 넘게 떨어져 있어서" />
+  <Callout type="think" title="500이 운 좋게 맞았다면?">
+    <p>교실의 밝기에 따라 500으로도 잘 됐을 수 있어요. 그래도 두 기준은 달라요. 감으로 정한 500은 <strong>왜 되는지 말할 수 없고</strong>, 자리를 옮기거나 날이 흐리면 될지 안 될지도 알 수 없어요. 재서 정한 기준은 "그냥 둘 때 610쯤, 비출 때 145쯤이어서 그 사이의 380"이라고 말할 수 있고, 자리가 바뀌면 다시 재면 돼요. 5일차에 한 "데이터로 기준 정하기"를 짧게 한 것이에요. 값을 더 많이 모아 가장 잘 맞는 기준을 찾고 싶으면 <a href={u('lab/')}>센서 데이터 실험실</a>을 써요.</p>
+  </Callout>
+  <Fill>
+    <p>기준값은 두 상황에서 <Blank answer="잰|재어 본|측정한|재본|직접 잰" label="첫째 빈칸" /> 값 사이에서 고르고, 두 무리의 값에서 <Blank answer="멀리|멀리 떨어진|충분히 멀리|떨어진" label="둘째 빈칸" /> 있는 숫자일수록 잘못 움직이는 일이 적어요.</p>
+  </Fill>
+  <Quiz q="어두울 때 800, 밝을 때 760쯤이 나오는 자리예요. 기준값을 780으로 정했더니 날개가 덜덜 떨어요. 가장 먼저 할 일은?" options={['서보모터를 새것으로 바꾼다', '기준값을 500으로 바꾼다', '두 상황의 값이 더 크게 벌어지도록 센서의 자리나 방향을 바꾸고 다시 잰다', 'delay를 없앤다']} answer={2}>
+    두 무리의 값이 너무 가까우면 어떤 기준을 잡아도 흔들려요. 기준을 고치기 전에 센서가 두 상황을 뚜렷이 다르게 읽도록 해요. 9일차의 "잘 재는 방법"과 같은 생각이에요.
+  </Quiz>
+  <h3>도전</h3>
+  <ol>
+    <li>기준값 가까이에서 날개가 떨지 않게, 내릴 때의 기준과 올릴 때의 기준을 다르게 해 보세요(예: 350보다 작으면 내리고, 450보다 크면 올리고, 그 사이에서는 그대로 두기).</li>
+    <li>4일차의 <code>map</code>을 써서, 밝을수록 가리개가 더 많이 내려오게 해 보세요. 기준을 넘으면 움직이는 방식과 값에 따라 조금씩 움직이는 방식은 무엇이 다른가요?</li>
+  </ol>
+
+  <h2 id="pins">지금까지 쓴 핀 모음</h2>
+  <p>여러 부품을 함께 쓸 때 찾아보는 표예요. 수업에서 쓴 핀을 그대로 모았어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>부품</th><th>수업에서 쓴 핀</th><th>배운 날</th></tr></thead>
+      <tbody>
+        <tr><th>조도 센서</th><td>A0</td><td>5일차</td></tr>
+        <tr><th>토양 수분 센서</th><td>A0</td><td>7일차</td></tr>
+        <tr><th>가변저항, TMP36 온도 센서</th><td>A1</td><td>4일차, 9일차</td></tr>
+        <tr><th>온습도 센서(DHT11)</th><td>D2</td><td>7일차</td></tr>
+        <tr><th>동작 감지(PIR) 센서</th><td>D3</td><td>6일차</td></tr>
+        <tr><th>초음파 센서</th><td>Trig D6, Echo D7</td><td>6일차</td></tr>
+        <tr><th>버튼</th><td>D5, D6 → 블루투스를 쓸 때에는 D2나 D7</td><td>3일차, 10일차</td></tr>
+        <tr><th>DC 모터(트랜지스터)</th><td>D3</td><td>4일차</td></tr>
+        <tr><th>피에조 부저</th><td>D8</td><td>3일차</td></tr>
+        <tr><th>3색 LED 모듈</th><td>D9, D10, D11</td><td>2일차</td></tr>
+        <tr><th>서보모터</th><td>D9</td><td>오늘</td></tr>
+        <tr><th>보드의 LED</th><td>D13</td><td>1일차</td></tr>
+        <tr><th>블루투스(BLE) 모듈</th><td>D4, D5 (다른 부품을 꽂지 않아요)</td><td>10일차</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="warn" title="두 부품이 같은 핀을 쓰면">
+    <p>표에는 같은 핀을 쓰는 부품이 여럿 있어요. 따로 배웠기 때문이에요. 함께 쓸 때에는 <strong>하나를 비어 있는 핀으로 옮기고, 코드의 핀 번호도 같이 바꿔요.</strong> 아날로그 센서는 A0~A3 가운데 빈 곳으로, 디지털 부품은 4번, 5번을 뺀 빈 곳으로 옮겨요. 옮긴 핀은 종이에 적어 둬요.</p>
+  </Callout>
+
+  <h2 id="test">수행평가 ③ 1부: 설계와 입력 회로</h2>
+  <p>이제 수행평가 ③ 1부를 시작해요. 연습에 쓴 회로를 정리하고 선생님의 안내에 따라 진행해요.</p>
+  <AssessGate no={3}>
+    <AssessInfo3 />
+  </AssessGate>
+  <Callout type="warn" title="회로를 바꿀 때">
+    <p>회로를 바꾸기 전에 <strong>USB를 먼저 뽑아요.</strong> 연결을 마치면 전원선(5V, GND)의 방향을 한 번 더 확인하고 꽂아요. 1부가 끝나도 회로는 그대로 두고 <a href={periodUrl(11, 2)}>2교시</a>에 이어서 써요.</p>
+  </Callout>
+</Lesson>

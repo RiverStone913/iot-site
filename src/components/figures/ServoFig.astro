@@ -1,0 +1,31 @@
+---
+---
+<svg viewBox="0 0 640 270" role="img" aria-labelledby="sv-t sv-d" font-family="inherit">
+  <title id="sv-t">서보모터 연결과 각도</title>
+  <desc id="sv-d">서보모터의 선 세 가닥 가운데 빨간 선은 보드의 5V에, 갈색 선은 GND에, 주황색 신호선은 9번 핀에 연결한다. 서보모터의 날개는 0도에서 180도 사이에서 코드가 정한 각도로 가서 멈춘다.</desc>
+  <rect x="20" y="30" width="140" height="200" rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="76" y="130" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" transform="rotate(-90 76 130)">오렌지보드</text>
+  <g fill="#20282c"><rect x="146" y="63" width="14" height="14" /><rect x="146" y="123" width="14" height="14" /><rect x="146" y="183" width="14" height="14" /></g>
+  <g font-size="14" font-weight="700" fill="#fff" text-anchor="end"><text x="140" y="75">D9</text><text x="140" y="135">5V</text><text x="140" y="195">GND</text></g>
+  <path d="M160 70 H270" stroke="#e08a00" stroke-width="4" stroke-linecap="round" />
+  <path d="M160 130 H270" stroke="#c0392b" stroke-width="4" stroke-linecap="round" />
+  <path d="M160 190 H270" stroke="#6b4423" stroke-width="4" stroke-linecap="round" />
+  <g font-size="11" fill="#56676f" text-anchor="middle"><text x="215" y="60">주황(신호)</text><text x="215" y="120">빨강(5V)</text><text x="215" y="180">갈색(GND)</text></g>
+  <rect x="270" y="50" width="90" height="160" rx="10" fill="#2f6f9f" stroke="#1d4a6b" stroke-width="2" />
+  <circle cx="330" cy="100" r="20" fill="#d6dee2" stroke="#56676f" stroke-width="2" />
+  <rect x="324" y="56" width="12" height="50" rx="6" fill="#fff" stroke="#56676f" stroke-width="2" />
+  <circle cx="330" cy="100" r="4" fill="#56676f" />
+  <text x="315" y="232" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">서보모터</text>
+  <text x="315" y="249" font-size="11" fill="#56676f" text-anchor="middle">선 색으로 구별해요</text>
+
+  <g transform="translate(410 40)">
+    <text x="100" y="0" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">날개가 가는 각도</text>
+    <path d="M10 130 A90 90 0 0 1 190 130" fill="#e3eef1" stroke="#d6dee2" stroke-width="2" />
+    <g stroke="#9fb3bb" stroke-width="2" stroke-dasharray="4 4"><path d="M100 130 L16 130" /><path d="M100 130 L184 130" /></g>
+    <path d="M100 130 L100 46" stroke="#0b3c49" stroke-width="6" stroke-linecap="round" />
+    <circle cx="100" cy="130" r="9" fill="#0b3c49" />
+    <g font-size="16" font-weight="700" fill="#1b2a31" text-anchor="middle"><text x="8" y="154">0°</text><text x="100" y="36">90°</text><text x="192" y="154">180°</text></g>
+    <text x="100" y="184" font-size="12" fill="#56676f" text-anchor="middle">servo.write(90)은 "90°로 가서 멈춰라"</text>
+    <text x="100" y="208" font-size="12" font-weight="700" fill="#b85c00" text-anchor="middle">DC 모터는 계속 돌고, 서보는 가서 멈춰요</text>
+  </g>
+</svg>

@@ -1,0 +1,239 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo3 from '../../../components/AssessInfo3.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const timed = `const int BTN = 2;                // 버튼 (눌리면 LOW)
+const int LED = 13;
+unsigned long onUntil = 0;        // 이 시각까지 켜 둔다
+
+void setup() {
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(BTN) == LOW) {  // 조건이 맞으면
+    onUntil = millis() + 2000;    // "지금부터 2초 뒤까지"라고 적어 둔다
+  }
+
+  if (millis() < onUntil) {       // 아직 그 시각이 안 됐으면 켜고
+    digitalWrite(LED, HIGH);
+  } else {                        // 지났으면 끈다
+    digitalWrite(LED, LOW);
+  }
+}`;
+
+const shade2 = `#include <SoftwareSerial.h>
+#include <Servo.h>
+
+SoftwareSerial BTSerial(4, 5);
+Servo servo;
+const int CDS = A0;               // 조도 센서
+const int TMP = A1;               // 온도 센서(TMP36)
+const int SERVO = 9;
+const int BRIGHT = 380;           // 이보다 작으면 "밝다" (재서 정한 값)
+const float HOT = 27.0;           // 이보다 높으면 "덥다"
+
+bool manual = false;              // true: 자동 판단을 쉬고 명령만 따른다
+bool down = false;                // 가리개가 지금 내려가 있는가
+unsigned long lastSend = 0;
+
+void setShade(bool wantDown) {
+  if (wantDown == down) return;   // 달라질 때에만 움직이고 알린다
+  down = wantDown;
+  if (down) {
+    servo.write(90);
+    BTSerial.println("DOWN");
+  } else {
+    servo.write(0);
+    BTSerial.println("UP");
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  BTSerial.begin(9600);
+  servo.attach(SERVO);
+  servo.write(0);
+}
+
+void loop() {
+  // 1) 센서 값 읽기
+  int light = analogRead(CDS);
+  float temp = (analogRead(TMP) * 5.0 / 1023 - 0.5) * 100;
+
+  // 2) 스마트폰 명령 듣기
+  if (BTSerial.available()) {
+    char cmd = BTSerial.read();
+    if (cmd == 'D') { manual = true; setShade(true); }    // 내려라
+    if (cmd == 'U') { manual = true; setShade(false); }   // 올려라
+    if (cmd == 'A') { manual = false; }                   // 다시 자동으로
+  }
+
+  // 3) 판단하고 움직이기 (자동일 때에만)
+  if (!manual) {
+    bool bright = (light < BRIGHT);
+    bool hot = (temp > HOT);
+    setShade(bright && hot);      // 밝고 그리고 더울 때에만 내린다
+  }
+
+  // 4) 1초마다 값 알리기
+  if (millis() - lastSend >= 1000) {
+    lastSend = millis();
+    BTSerial.print("L ");
+    BTSerial.print(light);
+    BTSerial.print(" T ");
+    BTSerial.println(temp);
+    Serial.print(light);          // PC에서도 확인
+    Serial.print(" ");
+    Serial.println(temp);
+  }
+  delay(100);
+}`;
+
+const logicItems = [
+  { text: '세탁기: 문이 닫혀 있다, 시작 버튼을 눌렀다 → 돌기 시작', answer: 0 },
+  { text: '화재 경보기: 연기가 많다, 온도가 매우 높다 → 경보', answer: 1 },
+  { text: '전자레인지: 문이 닫혀 있다, 남은 시간이 있다 → 가열', answer: 0 },
+  { text: '자동차 경고음: 운전석 안전띠를 안 맸다, 조수석 안전띠를 안 맸다 → 경고음', answer: 1 },
+  { text: '엘리베이터: 문이 다 닫혔다, 무게가 넘치지 않았다 → 출발', answer: 0 },
+];
+---
+<Lesson
+  day={11}
+  period={2}
+  standards={['사자 04-02', '사자 04-03']}
+  goals={[
+    '두 조건을 "그리고"와 "또는"으로 묶어 판단하는 코드를 읽고 쓸 수 있다.',
+    '자동 판단과 원격 명령이 함께 있는 프로그램의 구조를 설명할 수 있다.',
+    '오류의 현상, 근거가 된 값, 원인, 해결을 디버깅 기록지에 적을 수 있다.',
+  ]}
+>
+  <Callout type="warn" title="이번 시간 앞부분에는 보드에 손대지 않아요">
+    <p>책상 위의 회로는 1부에서 만든 것이에요. 앞의 20분은 화면으로 읽고 풀기만 해요. 코드를 업로드하거나 선을 바꾸지 않아요.</p>
+  </Callout>
+
+  <h2 id="open">생각 열기: 조건이 하나로는 모자랄 때</h2>
+  <p>1교시의 가리개는 밝기만 봤어요. 그런데 겨울에는 햇빛이 들어도 가리개를 내리고 싶지 않아요. "밝다"만으로는 모자라고 <strong>"밝고, 덥다"</strong>여야 해요. 7일차에 값 두 개로 판단하면 더 잘 맞는다는 것을 봤어요. 오늘은 두 조건을 규칙으로 묶어요.</p>
+
+  <h2 id="logic">조건 두 개 묶기</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>기호</th><th>읽는 법</th><th>참이 되는 때</th><th>예</th></tr></thead>
+      <tbody>
+        <tr><th><code>A &amp;&amp; B</code></th><td>A 그리고 B</td><td><strong>둘 다</strong> 참일 때</td><td>밝고, 덥다</td></tr>
+        <tr><th><code>A || B</code></th><td>A 또는 B</td><td><strong>하나라도</strong> 참일 때</td><td>연기가 나거나, 뜨겁다</td></tr>
+        <tr><th><code>!A</code></th><td>A가 아니다</td><td>A가 거짓일 때</td><td>수동이 아니다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>3일차에 <code>last == HIGH &amp;&amp; now == LOW</code>(방금 눌린 순간), 6일차에 <code>cm &gt; 0 &amp;&amp; cm &lt; NEAR</code>(잰 값이 있고 가깝다)로 이미 써 봤어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>밝다</th><th>덥다</th><th>밝다 &amp;&amp; 덥다</th><th>밝다 || 덥다</th></tr></thead>
+      <tbody>
+        <tr><td>거짓</td><td>거짓</td><td>거짓</td><td>거짓</td></tr>
+        <tr><td>참</td><td>거짓</td><td>거짓</td><td><strong>참</strong></td></tr>
+        <tr><td>거짓</td><td>참</td><td>거짓</td><td><strong>참</strong></td></tr>
+        <tr><td>참</td><td>참</td><td><strong>참</strong></td><td><strong>참</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Classify q="두 조건을 무엇으로 묶어야 할까요?" bins={['그리고 (&&)', '또는 (||)']} items={logicItems}>
+    "둘 다 맞아야 움직인다"이면 그리고, "하나만 맞아도 움직인다"이면 또는이에요. 잘못 움직이면 위험한 일(돌기, 가열, 출발)은 그리고로 묶어 까다롭게 하고, 놓치면 위험한 일(경보)은 또는으로 묶어 넉넉하게 해요. 6일차의 헛경보와 놓침을 떠올려 봐요.
+  </Classify>
+  <Callout title="조건에 이름을 붙이면 읽기 쉬워요">
+    <p><code>if (light &lt; 380 &amp;&amp; temp &gt; 27.0)</code>도 되지만, 아래처럼 참·거짓을 담는 변수(<code>bool</code>)에 이름을 붙이면 문장처럼 읽혀요. 틀린 곳을 찾기도 쉬워요.</p>
+    <pre><code>bool bright = (light &lt; BRIGHT);
+bool hot = (temp &gt; HOT);
+if (bright &amp;&amp; hot) &#123; ... &#125;</code></pre>
+  </Callout>
+  <Quiz q="'밝다 && 덥다'로 묶었는데 가리개가 한 번도 내려오지 않아요. 가장 좋은 확인 방법은?" options={['두 조건을 지우고 처음부터 다시 쓴다', '시리얼 모니터에 두 센서의 값을 찍어 어느 조건이 거짓인지 본다', '&&를 ||로 바꾼다', '서보모터를 바꾼다']} answer={1}>
+    그리고는 하나만 거짓이어도 거짓이에요. 값을 찍어 보면 어느 쪽이 기준을 넘지 못했는지 바로 보여요. 조건을 하나씩만 넣어 시험해 보는 것도 좋은 방법이에요.
+  </Quiz>
+
+  <h2 id="time">정한 시간만 움직이기</h2>
+  <p>"조건이 맞으면 2초 동안 켠다" 같은 동작은 두 가지로 만들 수 있어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>방법</th><th>코드의 모양</th><th>좋은 점</th><th>아쉬운 점</th></tr></thead>
+      <tbody>
+        <tr><th>기다리기</th><td>켜기 → <code>delay(2000)</code> → 끄기</td><td>짧고 쉽다</td><td>기다리는 동안 센서도 못 읽고 명령도 못 듣는다</td></tr>
+        <tr><th>시각 적어 두기</th><td>"언제까지 켤지"를 변수에 적고 <code>millis()</code>와 견주기</td><td>켜 둔 동안에도 다른 일을 한다</td><td>변수가 하나 더 든다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={timed} title="시각 적어 두기: 버튼을 누르면 2초 동안 켜기" result="버튼을 누르면 LED가 켜지고, 손을 뗀 뒤 2초가 지나면 꺼져요. 켜져 있는 동안에도 loop는 계속 돌아요." />
+  <p>10일차에 "1초마다 보내기"를 <code>millis()</code>로 한 것과 같은 생각이에요. 기다리는 시간이 짧고 그동안 놓쳐도 되는 것이 없으면 <code>delay</code>로도 충분해요. 무엇을 쓸지는 "그동안 무엇을 놓치는가"로 정해요.</p>
+
+  <h2 id="remote">자동 판단과 원격 명령이 함께 있을 때</h2>
+  <p>아래는 1교시의 가리개에 온도 센서와 블루투스를 더한 코드예요. 올리지 말고 <strong>읽기만</strong> 해요. loop가 네 토막으로 나뉘어 있어요.</p>
+  <ol class="flow">
+    <li><b>1</b>센서 값 읽기</li>
+    <li><b>2</b>명령 듣기</li>
+    <li class="is-on"><b>3</b>판단하고 움직이기</li>
+    <li><b>4</b>상태 알리기</li>
+  </ol>
+  <CodeBlock code={shade2} title="밝고 더우면 내려오는 가리개 + 블루투스" result="밝고 더우면 가리개가 내려오고 스마트폰에 DOWN이 와요. D, U를 보내면 명령대로 움직이고, A를 보내면 다시 스스로 판단해요." />
+  <Callout type="think" title="명령이 먹히지 않는 까닭">
+    <p>스마트폰에서 "내려라"를 보냈는데 가리개가 잠깐 움찔하고 도로 올라가는 일이 흔해요. 명령으로 내린 바로 다음 바퀴에 <strong>자동 판단이 "지금은 어두우니 올려"라고 덮어쓰기</strong> 때문이에요. 사람의 명령과 자동 판단이 싸우지 않게 하는 방법은 두 가지예요.</p>
+    <ul>
+      <li><strong>수동 상태를 기억하기</strong>: 위 코드의 <code>manual</code>처럼, 명령을 받으면 자동 판단을 쉬고 "다시 자동으로" 명령이 오면 돌아가요.</li>
+      <li><strong>정한 시간만 따르기</strong>: 명령을 받으면 "언제까지"를 적어 두고 그동안만 명령대로 움직인 뒤 스스로 자동으로 돌아가요. 위의 "시각 적어 두기"와 같은 방법이에요.</li>
+    </ul>
+    <p>10일차의 "연결이 끊기면?"을 떠올려 봐요. 수동 상태로 둔 채 스마트폰이 멀어지면 어떻게 될까요?</p>
+  </Callout>
+  <Order q="위 코드의 loop가 한 바퀴 도는 순서로 놓아 보세요." items={['조도와 온도를 읽는다', '스마트폰에서 온 글자가 있으면 읽어 처리한다', '수동 상태가 아니면 두 조건을 따져 가리개를 정한다', '1초가 지났으면 값을 스마트폰으로 보낸다', '0.1초 쉬고 처음으로 돌아간다']}>
+    읽기 → 듣기 → 판단하고 움직이기 → 알리기예요. 한 바퀴가 0.1초쯤이라 사람 눈에는 네 가지를 한꺼번에 하는 것처럼 보여요. 중간에 delay(3000)이 끼면 3초 동안 네 가지가 모두 멈춰요.
+  </Order>
+  <Quiz q="setShade 함수가 '달라질 때에만' 움직이고 알리게 한 까닭으로 알맞은 것은?" options={['서보모터는 한 번만 움직일 수 있어서', '그러지 않으면 0.1초마다 같은 글자를 스마트폰에 쏟아 보내서', '코드를 길게 하려고', '블루투스는 하루에 한 번만 보낼 수 있어서']} answer={1}>
+    상태가 바뀐 순간에만 알리면 받는 쪽이 읽기 쉽고 통신도 덜 써요. 4일차의 "판단은 기기에서, 결과만 보내기"와 같은 생각이에요.
+  </Quiz>
+
+  <h2 id="debug">근거를 적는 디버깅 기록지</h2>
+  <p>10일차의 기록지에 칸을 하나 더했어요. <strong>근거가 된 값</strong>이에요. "안 돼요" 대신 "무엇이 얼마로 찍혔는지"를 적어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>오류 현상</th><th>근거가 된 값</th><th>추정 원인</th><th>해결 방법</th></tr></thead>
+      <tbody>
+        <tr><td>손전등을 비춰도 가리개가 안 내려온다</td><td>비출 때 light = 420, 기준 380</td><td>이 자리에서는 비춰도 380 아래로 안 내려간다</td><td>다시 재서 기준을 500으로 바꿈</td></tr>
+        <tr><td>가리개가 덜덜 떤다</td><td>light가 370~390을 오르내림, 기준 380</td><td>값이 기준 바로 옆에서 흔들린다</td><td>내릴 때 350, 올릴 때 450으로 기준을 둘로 나눔</td></tr>
+        <tr><td>D를 보내도 반응이 없다</td><td>시리얼 모니터에 d(소문자)가 찍힘</td><td>앱의 버튼에 소문자를 넣었다</td><td>앱의 글자를 대문자로 고침</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout title="값이 곧 근거예요">
+    <p>"센서가 이상한 것 같다"는 짐작이고, "가만히 둬도 값이 200에서 900까지 튄다"는 근거예요. 근거가 있으면 원인을 좁히기 쉽고, 다른 사람이 읽어도 믿을 수 있어요. 1교시의 "재서 정한 기준"과 같은 이야기예요. 안 될 때 가장 먼저 할 일은 <strong>값을 찍어 보는 것</strong>이에요.</p>
+  </Callout>
+  <Activity title="기록 고쳐 쓰기" time="약 3분" kind="혼자서">
+    <p>아래 기록을 근거가 드러나게 고쳐 써요. 값은 그럴듯하게 지어내도 돼요.</p>
+    <p>"부저가 계속 울려서 이상했다. 코드를 이것저것 바꿨더니 됐다."</p>
+  </Activity>
+  <Memo id="d11p2-log" label="고쳐 쓴 기록 (오류 현상 / 근거가 된 값 / 추정 원인 / 해결 방법)" rows={3} placeholder="예: 가까이 가지 않아도 부저가 울림 / 아무것도 없을 때 cm = 0이 계속 찍힘 / 0을 '가깝다'로 판단함 / 조건을 cm > 0 && cm < 30으로 고침" />
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="'문이 열려 있고, 그 상태가 밤일 때에만' 알림을 보내려고 해요. 알맞은 조건은?" options={['doorOpen || night', 'doorOpen && night', '!doorOpen && night', 'doorOpen || !night']} answer={1}>
+    둘 다 참이어야 하므로 그리고(&&)예요. 또는(||)으로 묶으면 낮에 문만 열려도, 밤에 문이 닫혀 있어도 알림이 가요.
+  </Quiz>
+  <Quiz n="2" q="조건이 맞으면 delay(5000) 동안 모터를 돌리는 코드에 원격 명령을 더했어요. 모터가 도는 동안 보낸 명령은 어떻게 될까요?" options={['바로 처리된다', '모터가 멈춘 뒤에야 처리되거나, 여러 개가 밀리면 일부는 사라진다', '보드가 고장 난다', '블루투스 연결이 끊긴다']} answer={1}>
+    delay 동안에는 loop가 멈춰 있어서 명령을 읽지 못해요. 그동안에도 명령을 들어야 하면 "시각 적어 두기"로 바꿔요.
+  </Quiz>
+  <Quiz n="3" q="디버깅 기록의 '근거가 된 값'으로 가장 알맞은 것은?" options={['센서가 이상함', '잘 안 됨', '손을 10cm 앞에 댔을 때 cm = 31이 찍힘', '선생님이 그렇다고 함']} answer={2}>
+    언제, 무엇이, 얼마로 찍혔는지가 근거예요. 기준값과 나란히 적으면 원인이 바로 보이는 일이 많아요.
+  </Quiz>
+
+  <h2 id="test">수행평가 ③ 2부: 자동 제어와 블루투스</h2>
+  <p>이제 수행평가 ③ 2부를 시작해요. 선생님의 안내에 따라 진행해요. 시연은 <a href={periodUrl(11, 3)}>3교시</a>에 해요.</p>
+  <AssessGate no={3}>
+    <AssessInfo3 />
+  </AssessGate>
+</Lesson>
