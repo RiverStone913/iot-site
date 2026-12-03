@@ -1,0 +1,270 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import MatrixFig from '../../../components/figures/MatrixFig.astro';
+
+const scan = `#include "LedControl.h"            // 도트 매트릭스 라이브러리
+
+// LedControl(DIN 핀, CLK 핀, CS 핀, 매트릭스 개수)
+LedControl lc = LedControl(12, 11, 10, 1);
+
+void setup() {
+  lc.shutdown(0, false);           // 절전 상태에서 깨우기
+  lc.setIntensity(0, 2);           // 밝기 0~15 (눈이 부시지 않게 낮게)
+  lc.clearDisplay(0);              // 모두 끄기
+}
+
+void loop() {
+  for (int row = 0; row < 8; row++) {        // 줄 0~7
+    for (int col = 0; col < 8; col++) {      // 칸 0~7
+      lc.setLed(0, row, col, true);          // (줄, 칸)의 LED 켜기
+      delay(30);
+    }
+  }
+  for (int row = 0; row < 8; row++) {
+    for (int col = 0; col < 8; col++) {
+      lc.setLed(0, row, col, false);         // 끄기
+      delay(30);
+    }
+  }
+}`;
+
+const heart = `#include "LedControl.h"
+
+LedControl lc = LedControl(12, 11, 10, 1);
+
+byte heart[8] = {                  // 그림 하나 = 8줄, 한 줄 = 0과 1 여덟 자리
+  B00000000,
+  B01100110,
+  B11111111,
+  B11111111,
+  B11111111,
+  B01111110,
+  B00111100,
+  B00011000
+};
+
+byte smile[8] = {
+  B00111100,
+  B01000010,
+  B10100101,
+  B10000001,
+  B10100101,
+  B10011001,
+  B01000010,
+  B00111100
+};
+
+// 그림 하나를 화면에 그리는 함수
+void show(byte picture[]) {
+  for (int row = 0; row < 8; row++) {
+    lc.setRow(0, row, picture[row]);         // 한 줄을 통째로 그리기
+  }
+}
+
+void setup() {
+  lc.shutdown(0, false);
+  lc.setIntensity(0, 2);
+  lc.clearDisplay(0);
+}
+
+void loop() {
+  show(heart);
+  delay(1000);
+  show(smile);
+  delay(1000);
+}`;
+
+const bar = `#include "LedControl.h"
+
+LedControl lc = LedControl(12, 11, 10, 1);
+const int CDS = A0;
+
+void setup() {
+  Serial.begin(9600);
+  lc.shutdown(0, false);
+  lc.setIntensity(0, 2);
+  lc.clearDisplay(0);
+}
+
+void loop() {
+  int value = analogRead(CDS);               // 0~1023, 어두울수록 큰 값
+  int level = map(value, 0, 1023, 0, 8);     // 0~8칸으로 바꾸기
+  Serial.println(value);
+
+  for (int row = 0; row < 8; row++) {
+    if (row < level) {
+      lc.setRow(0, row, B11111111);          // level칸까지 줄 전체 켜기
+    } else {
+      lc.setRow(0, row, B00000000);          // 나머지 줄 끄기
+    }
+  }
+  delay(100);
+}`;
+
+const face = `#include "LedControl.h"
+
+LedControl lc = LedControl(12, 11, 10, 1);
+const int CDS = A0;
+const int THRESHOLD = 500;         // 5일차에 찾은 내 기준값으로 바꾸기
+
+byte sun[8] = {
+  B10010001, B01000010, B00011000, B00111101,
+  B10111100, B00011000, B01000010, B10001001
+};
+
+byte moon[8] = {
+  B00111000, B01110000, B11100000, B11100000,
+  B11100000, B11110001, B01111110, B00111100
+};
+
+void show(byte picture[]) {
+  for (int row = 0; row < 8; row++) {
+    lc.setRow(0, row, picture[row]);
+  }
+}
+
+void setup() {
+  lc.shutdown(0, false);
+  lc.setIntensity(0, 2);
+  lc.clearDisplay(0);
+}
+
+void loop() {
+  int value = analogRead(CDS);
+
+  if (value >= THRESHOLD) {        // 어두우면 달
+    show(moon);
+  } else {                         // 밝으면 해
+    show(sun);
+  }
+  delay(200);
+}`;
+---
+<Lesson
+  day={8}
+  period={2}
+  standards={['사자 03-02-02']}
+  goals={[
+    '도트 매트릭스의 구조를 설명하고, 라이브러리로 LED 하나와 한 줄을 제어할 수 있다.',
+    '그림을 0과 1의 여덟 줄로 바꾸어 도트 매트릭스에 표시할 수 있다.',
+    '센서 값을 막대와 그림으로 바꾸어 보여 줄 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 숫자를 읽지 않아도 알 수 있게</h2>
+  <p>지금까지 센서 값은 시리얼 모니터의 숫자로 봤어요. 하지만 완성된 제품에는 PC가 붙어 있지 않아요. 버스의 "잠시 후 정차" 표시, 엘리베이터의 층 표시, 편의점 문 위의 "OPEN"은 작은 불빛을 줄지어 놓아 글자와 그림을 만든 것이에요.</p>
+  <p>이번 시간에는 LED 64개가 든 <strong>도트 매트릭스</strong>로 센서의 값을 한눈에 보이게 만들어요.</p>
+
+  <h2 id="what">도트 매트릭스란?</h2>
+  <p><span class="term">도트 매트릭스</span>는 LED를 가로와 세로로 줄지어 놓은 출력 장치예요. 키트의 것은 8 × 8, 모두 64개예요.</p>
+  <ul>
+    <li>LED 64개를 따로 연결하려면 핀이 64개 필요해요. 가로줄과 세로줄에 신호를 줘서 만나는 곳의 LED를 켜는 방법으로 16개까지 줄일 수 있어요.</li>
+    <li>키트의 모듈에는 이 일을 대신 해 주는 칩이 붙어 있어서, 보드와는 <strong>선 3개</strong>(DIN, CLK, CS)로만 이야기해요. 1교시의 말로 하면 통신형 출력 장치예요.</li>
+    <li>칩과 주고받는 약속은 <code>LedControl</code> 라이브러리가 맡아요.</li>
+  </ul>
+  <Quiz q="LED가 64개인데 보드와 신호선 3개만 연결해도 되는 까닭은?" options={['LED가 사실은 3개뿐이라서', '모듈의 칩이 보드가 보낸 데이터를 받아 64개를 대신 켜고 꺼 주기 때문에', '아날로그 핀을 쓰기 때문에', '전원이 필요 없기 때문에']} answer={1}>
+    보드는 "어느 줄을 어떻게 켜라"는 데이터만 보내고, 실제로 LED를 켜는 일은 모듈의 칩이 해요.
+  </Quiz>
+
+  <h2 id="circuit">실습 1: 연결하고 하나씩 켜기</h2>
+  <Activity title="도트 매트릭스 연결하기" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: 도트 매트릭스 모듈, 점퍼선 5개</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>모듈의 핀</th><th>보드</th><th>하는 일</th></tr></thead>
+        <tbody>
+          <tr><th>VCC</th><td>5V</td><td>전원 +</td></tr>
+          <tr><th>GND</th><td>GND</td><td>전원 −</td></tr>
+          <tr><th>DIN</th><td>D12</td><td>데이터가 들어가는 곳</td></tr>
+          <tr><th>CS</th><td>D10</td><td>"지금 너에게 보내는 거야"를 알리는 선</td></tr>
+          <tr><th>CLK</th><td>D11</td><td>박자를 맞추는 선</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>모듈에 적힌 글자를 보고 위 표대로 연결해요. 핀이 양쪽에 있으면 <strong>DIN</strong>이 적힌 쪽을 써요(반대쪽은 DOUT).</li>
+      <li>아두이노 IDE의 <strong>스케치 → 라이브러리 포함하기 → 라이브러리 관리</strong>에서 <code>LedControl</code>을 검색해 설치해요. 이미 "설치됨"이면 건너뛰어요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <Callout type="warn" title="빨간 LED 판은 빼지 않아요">
+    <p>LED 판은 모듈에서 빠지게 되어 있지만, 한번 빼면 핀이 휘어 다시 끼우기 어려워요. 그리고 LED가 밝으니 오래 들여다보지 않아요. 코드에서 밝기를 낮게(2) 맞춰 두었어요.</p>
+  </Callout>
+  <CodeBlock code={scan} title="64개를 하나씩 켰다 끄기" result="LED가 한 줄씩 차례로 켜져 화면이 가득 찬 뒤, 같은 순서로 꺼져요." />
+  <Callout title="새로 나온 것">
+    <ul>
+      <li><code>lc.setLed(0, 줄, 칸, true)</code>: LED 하나를 켜요(<code>false</code>면 꺼요). 맨 앞의 0은 "첫 번째 매트릭스"라는 뜻이에요.</li>
+      <li><code>lc.setIntensity(0, 밝기)</code>: 밝기를 0~15로 정해요.</li>
+      <li><code>for</code> 안의 <code>for</code>: 바깥이 줄을 하나 고를 때마다 안쪽이 칸 0~7을 다 돌아요. 8 × 8 = 64번이에요.</li>
+    </ul>
+  </Callout>
+  <Activity title="내 모듈의 방향 알아내기" time="약 3분" kind="관찰">
+    <p>모듈을 놓은 방향에 따라 "0번 줄"이 위일 수도, 옆일 수도 있어요. 불이 <strong>어디에서 시작해 어느 쪽으로</strong> 번지는지 보고, 0번 줄 0번 칸이 어느 모서리인지 적어요. 그림을 그릴 때 필요해요.</p>
+  </Activity>
+  <Memo id="d08p2-dir" label="0번 줄 0번 칸의 위치와 번지는 방향" rows={2} placeholder="예: 핀이 왼쪽에 오게 놓았을 때 왼쪽 위에서 시작해 오른쪽으로" />
+
+  <h2 id="picture">실습 2: 그림 그리기</h2>
+  <p>LED 하나씩 켜는 대신, 한 줄을 통째로 정할 수 있어요. 켤 칸은 1, 끌 칸은 0으로 적으면 한 줄이 2진수 여덟 자리가 돼요. 5일차에 배운 2진수가 여기서 쓰여요.</p>
+  <figure>
+    <MatrixFig />
+    <figcaption>그림 하나는 2진수 여덟 줄이에요. 코드에서 2진수는 앞에 B를 붙여 적어요.</figcaption>
+  </figure>
+  <CodeBlock code={heart} title="하트와 웃는 얼굴 번갈아 보여 주기" result="1초마다 하트와 웃는 얼굴이 바뀌어요." />
+  <Fill>
+    <p>한 줄의 가운데 네 칸만 켜려면 <code>B<Blank answer="00111100" label="첫째 빈칸" /></code>이라고 적어요. <code>B11111111</code>은 한 줄에서 LED <Blank answer="8" label="둘째 빈칸" />개를 켜요. 그림 하나를 그리려면 <code>setRow</code>를 <Blank answer="8" label="셋째 빈칸" />번 불러요.</p>
+  </Fill>
+  <Activity title="내 그림 만들기" time="약 8분" kind="실습">
+    <p>공책에 8 × 8 칸을 그리고 원하는 그림(화살표, 글자, 날씨 기호 등)을 칠한 뒤, 줄마다 0과 1로 옮겨 적어요. 코드에 <code>byte mine[8] = &#123; … &#125;;</code>를 더하고 <code>show(mine);</code>으로 띄워요.</p>
+    <p>그림이 옆으로 누워 나오면 실습 1에서 적은 방향을 보고 모듈을 돌려 놓아요.</p>
+  </Activity>
+  <Callout title="배열을 함수에 넘기기">
+    <p><code>show(heart)</code>처럼 그림의 이름을 넘기면, 함수 안에서는 <code>picture[0]</code>~<code>picture[7]</code>로 그 여덟 줄을 꺼내 써요. 그림이 몇 개든 그리는 코드는 <code>show</code> 하나면 돼요. 6일차의 <code>readCm()</code>이 값을 돌려주는 함수였다면, 이것은 값을 받아 일을 하는 함수예요.</p>
+  </Callout>
+
+  <h2 id="bar">실습 3: 센서 값을 막대로</h2>
+  <Activity title="밝기 막대 그래프" time="약 10분" kind="실습">
+    <p><strong>준비물 추가</strong>: 조도 센서, 10kΩ 저항. 5일차와 같은 회로예요(5V → 10kΩ → A0와 만나는 곳 → 조도 센서 → GND).</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 조도 센서 회로를 더해요.</li>
+      <li>아래 코드를 업로드해요.</li>
+      <li>센서를 손으로 가렸다 뗐다 하며 막대가 어떻게 움직이는지 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={bar} title="어두운 정도를 0~8칸 막대로" result="어두워질수록 켜지는 줄이 늘어나요." />
+  <ol class="flow">
+    <li><b>입력</b>조도 센서 값 (0~1023)</li>
+    <li class="is-on"><b>처리</b>map으로 0~8칸으로 바꾸기</li>
+    <li><b>출력</b>그 칸 수만큼 줄 켜기</li>
+  </ol>
+  <Callout type="think" title="1024단계가 9단계가 됐어요">
+    <p>센서는 1024단계로 재는데 막대는 9단계(0~8칸)뿐이에요. 정보가 많이 줄었지만 사람이 보기에는 더 쉬워요. 출력은 정확함과 알아보기 쉬움 사이에서 고르는 일이에요. 교실 조명에서 막대가 거의 움직이지 않는다면, 5일차 실습 4처럼 <code>map</code>의 0과 1023 자리에 내 자리의 밝을 때 값과 어두울 때 값을 넣어 보세요.</p>
+  </Callout>
+
+  <h2 id="face">실습 4: 판단 결과를 그림으로</h2>
+  <p>막대는 "얼마나"를 보여 줘요. 이번에는 판단한 <strong>결과</strong>를 그림으로 보여 줘요.</p>
+  <CodeBlock code={face} title="밝으면 해, 어두우면 달" result="센서를 가리면 달, 손을 떼면 해가 나타나요." />
+  <h3>도전</h3>
+  <ol>
+    <li>내가 만든 그림 두 개로 바꿔 보세요. (예: 밝으면 ○, 어두우면 ✕)</li>
+    <li>밝음, 보통, 어두움 세 단계로 나눠 그림 세 개를 보여 주세요.</li>
+    <li>7일차의 온습도 센서를 연결해, 습도가 높으면 물방울 그림이 나타나게 해 보세요.</li>
+  </ol>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="lc.setRow(0, 3, B11110000)이 하는 일은?" options={['3번 줄의 LED를 모두 끈다', '3번 줄에서 네 칸은 켜고 네 칸은 끈다', '3번 칸의 LED 하나를 켠다', '밝기를 3으로 정한다']} answer={1}>
+    setRow는 한 줄을 통째로 정해요. 1인 자리는 켜지고 0인 자리는 꺼져요.
+  </Quiz>
+  <Quiz n="2" q="막대 그래프 코드에서 map(value, 0, 1023, 0, 8)이 하는 일은?" options={['센서 값을 8배로 키운다', '0~1023의 값을 0~8의 칸 수로 바꾼다', '센서를 8번 읽는다', 'LED 8개를 켠다']} answer={1}>
+    map은 한 범위의 값을 다른 범위로 옮겨요. 4일차에 가변저항 값을 모터 속도로 바꿀 때 쓴 것과 같아요.
+  </Quiz>
+  <Quiz n="3" q="같은 조도 값을 '막대'와 '해/달 그림'으로 보여 줄 때의 차이로 알맞은 것은?" options={['막대는 얼마나 어두운지를, 그림은 판단한 결과를 보여 준다', '둘은 완전히 같은 정보를 보여 준다', '그림이 더 많은 단계를 보여 준다', '막대는 기준값이 있어야 그릴 수 있다']} answer={0}>
+    막대는 값의 크기를, 그림은 기준값과 비교한 결과를 보여 줘요. 무엇을 알리고 싶은지에 따라 골라요.
+  </Quiz>
+</Lesson>

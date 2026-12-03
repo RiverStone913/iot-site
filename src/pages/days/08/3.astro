@@ -1,0 +1,313 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { dayUrl } from '../../../lib/url.js';
+
+const scanner = `#include <Wire.h>                  // I2C 통신 라이브러리 (기본으로 들어 있음)
+
+void setup() {
+  Wire.begin();
+  Serial.begin(9600);
+  Serial.println("I2C 주소 찾기");
+
+  for (int address = 1; address < 127; address++) {   // 가능한 주소를 하나씩 불러 보기
+    Wire.beginTransmission(address);
+    if (Wire.endTransmission() == 0) {                // 대답이 오면
+      Serial.print("찾았다: 0x");
+      Serial.println(address, HEX);                   // 16진수로 출력
+    }
+  }
+  Serial.println("끝");
+}
+
+void loop() {
+}`;
+
+const hello = `#include <Wire.h>
+#include <LiquidCrystal_I2C.h>     // I2C LCD 라이브러리
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);   // (I2C 주소, 가로 16칸, 세로 2줄)
+
+void setup() {
+  lcd.init();                      // LCD 준비
+  lcd.backlight();                 // 뒤쪽 조명 켜기
+  lcd.setCursor(0, 0);             // (칸 0, 줄 0) = 첫째 줄 맨 앞
+  lcd.print("Hello, IoT!");
+  lcd.setCursor(0, 1);             // 둘째 줄 맨 앞
+  lcd.print("Day 8");
+}
+
+void loop() {
+}`;
+
+const lightLcd = `#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+const int CDS = A0;
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(0, 0);
+  lcd.print("Light:");             // 바뀌지 않는 글자는 한 번만 쓰기
+}
+
+void loop() {
+  int value = analogRead(CDS);
+
+  lcd.setCursor(7, 0);             // 숫자가 들어갈 자리로 가서
+  lcd.print(value);
+  lcd.print("   ");                // 앞서 쓴 긴 숫자의 꼬리 지우기
+
+  delay(300);
+}`;
+
+const resultOnly = `#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+const int CDS = A0;
+const int THRESHOLD = 500;         // 5일차에 찾은 내 기준값으로 바꾸기
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+}
+
+void loop() {
+  int value = analogRead(CDS);
+
+  lcd.setCursor(0, 0);
+  if (value >= THRESHOLD) {
+    lcd.print("DARK  ");           // 결과만 보여 주기
+  } else {
+    lcd.print("BRIGHT");
+  }
+  delay(300);
+}`;
+
+const explain = `#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+const int CDS = A0;
+const int THRESHOLD = 500;         // 5일차에 찾은 내 기준값으로 바꾸기
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+}
+
+void loop() {
+  int value = analogRead(CDS);
+  int gap = value - THRESHOLD;     // 기준값과의 차이
+
+  // 첫째 줄: 판단 결과와 얼마나 확실한지
+  lcd.setCursor(0, 0);
+  if (value >= THRESHOLD) {
+    lcd.print("DARK  ");
+  } else {
+    lcd.print("BRIGHT");
+  }
+  if (abs(gap) < 30) {             // 기준값 가까이면 "잘 모르겠음" 표시
+    lcd.print(" ?unsure ");
+  } else {
+    lcd.print("  sure   ");
+  }
+
+  // 둘째 줄: 근거 (읽은 값, 기준값, 차이)
+  lcd.setCursor(0, 1);
+  lcd.print(value);
+  lcd.print("/");
+  lcd.print(THRESHOLD);
+  lcd.print(" (");
+  if (gap >= 0) {
+    lcd.print("+");
+  }
+  lcd.print(gap);
+  lcd.print(")     ");
+
+  delay(300);
+}`;
+
+const whyItems = [
+  { text: '기준값이 내 자리에 맞지 않는다는 것을 알아챌 수 있다', answer: 0 },
+  { text: '화면이 단순해서 한눈에 들어온다', answer: 1 },
+  { text: '틀린 판단이 나왔을 때 센서 문제인지 기준 문제인지 가릴 수 있다', answer: 0 },
+  { text: '글자를 읽기 어려운 사람도 쓸 수 있다', answer: 1 },
+  { text: '판단이 아슬아슬할 때 사람이 한 번 더 확인할 수 있다', answer: 0 },
+];
+---
+<Lesson
+  day={8}
+  period={3}
+  standards={['사자 03-02-02']}
+  goals={[
+    'I2C LCD의 주소를 찾아 연결하고, 원하는 자리에 글자와 센서 값을 표시할 수 있다.',
+    '판단 결과만 보여 주는 화면과 근거를 함께 보여 주는 화면을 만들어 비교할 수 있다.',
+    '판단의 근거를 보여 주는 것이 왜 필요한지, 언제 덜 필요한지 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: "DARK"만 뜨는 화면</h2>
+  <p>2교시의 해와 달 그림은 귀엽지만, 달이 떴는데 내가 보기에는 아직 밝다면 어떨까요? 기준값이 잘못됐는지, 센서가 가려졌는지, 선이 빠졌는지 알 길이 없어요. 기계가 <strong>왜</strong> 그렇게 판단했는지 보여 주지 않기 때문이에요.</p>
+  <p>이번 시간에는 글자를 쓸 수 있는 LCD를 연결하고, 판단의 <strong>결과와 근거</strong>를 함께 보여 주는 화면을 만들어요.</p>
+
+  <h2 id="lcd">I2C LCD란?</h2>
+  <ul>
+    <li><span class="term">LCD</span>(액정 표시 장치)는 얇고 전기를 적게 쓰는 화면이에요. 키트의 것은 한 줄에 16글자씩 2줄을 쓸 수 있어요. 한 글자는 가로 5, 세로 8개의 점으로 이루어져요.</li>
+    <li>원래 LCD는 선을 열 개 넘게 연결해야 해요. 뒷면에 작은 기판을 붙여 <strong>I2C 통신</strong>으로 바꾼 것이 I2C LCD예요. 전원 2개와 신호선 2개(SDA, SCL), 모두 4개면 돼요.</li>
+    <li>4일차에 배웠듯이 I2C는 선 두 개에 여러 기기를 달 수 있고, 기기마다 <strong>주소</strong>가 있어요. LCD에 글자를 보내려면 그 주소를 알아야 해요.</li>
+    <li>영어, 숫자, 기호만 쓸 수 있어요. 한글은 쓸 수 없어요.</li>
+  </ul>
+
+  <h2 id="circuit">실습 1: 연결하고 주소 찾기</h2>
+  <Activity title="I2C LCD 연결하기" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: I2C LCD, 점퍼선 4개(암-수). 조도 센서 회로는 그대로 두고, 도트 매트릭스는 빼요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>LCD 뒷면의 핀</th><th>보드</th><th>하는 일</th></tr></thead>
+        <tbody>
+          <tr><th>GND</th><td>GND</td><td>전원 −</td></tr>
+          <tr><th>VCC</th><td>5V</td><td>전원 +</td></tr>
+          <tr><th>SDA</th><td>A4</td><td>데이터가 오가는 선</td></tr>
+          <tr><th>SCL</th><td>A5</td><td>박자를 맞추는 선</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong> 도트 매트릭스의 선 5개를 빼요.</li>
+      <li>LCD를 위 표대로 연결해요. VCC와 GND를 바꿔 꽂으면 고장 나요. 꽂기 전에 짝과 서로 확인해요.</li>
+      <li>USB를 꽂고 아래 "주소 찾기" 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+      <li>"찾았다: 0x27"처럼 나온 주소를 적어요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={scanner} title="I2C 주소 찾기" result="연결된 I2C 기기의 주소가 나와요. LCD는 대개 0x27 또는 0x3F예요." />
+  <Memo id="d08p3-addr" label="내 LCD의 I2C 주소" rows={1} placeholder="예: 0x27" />
+  <Callout title="0x27은 무슨 숫자일까?">
+    <p>앞의 <code>0x</code>는 16진수라는 표시예요. 16진수는 0~9 다음에 A~F를 써서 한 자리에 16가지를 나타내요. 0x27은 2 × 16 + 7 = 39예요. 2진수 네 자리가 16진수 한 자리와 딱 맞아서, 컴퓨터 쪽에서는 주소를 16진수로 적는 일이 많아요.</p>
+  </Callout>
+  <Callout type="warn" title="'찾았다'가 나오지 않으면">
+    <p>아무 주소도 나오지 않고 "끝"만 나오면 선이 잘못된 것이에요. SDA가 A4, SCL이 A5인지, VCC가 5V인지 다시 봐요.</p>
+  </Callout>
+
+  <h2 id="hello">실습 2: 글자 쓰기</h2>
+  <Activity title="첫 화면 띄우기" time="약 8분" kind="실습">
+    <ol class="steps">
+      <li>아두이노 IDE의 라이브러리 관리에서 <code>LiquidCrystal I2C</code>를 검색해 설치해요. 이미 "설치됨"이면 건너뛰어요.</li>
+      <li>아래 코드의 <code>0x27</code>을 내 LCD의 주소로 바꿔 업로드해요.</li>
+      <li>글자가 보이지 않고 화면만 밝으면, LCD 뒷면의 <strong>파란 손잡이</strong>를 작은 드라이버로 천천히 돌려요. 글자의 진하기를 맞추는 손잡이예요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={hello} title="LCD에 글자 쓰기" result="첫째 줄에 Hello, IoT! 둘째 줄에 Day 8이 나와요." />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>코드</th><th>뜻</th></tr></thead>
+      <tbody>
+        <tr><th><code>lcd.setCursor(칸, 줄)</code></th><td>다음 글자를 쓸 자리를 정해요. 칸은 0~15, 줄은 0(위)과 1(아래)이에요.</td></tr>
+        <tr><th><code>lcd.print(내용)</code></th><td>그 자리부터 글자나 숫자를 써요. 쓴 만큼 자리가 오른쪽으로 옮겨 가요.</td></tr>
+        <tr><th><code>lcd.clear()</code></th><td>화면을 모두 지워요. 자주 부르면 화면이 깜빡거려요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Quiz q="둘째 줄의 다섯 번째 칸부터 글자를 쓰려면?" options={['lcd.setCursor(5, 2)', 'lcd.setCursor(4, 1)', 'lcd.setCursor(1, 4)', 'lcd.setCursor(2, 5)']} answer={1}>
+    칸과 줄 모두 0부터 세요. 다섯 번째 칸은 4, 둘째 줄은 1이에요. 순서는 (칸, 줄)이에요.
+  </Quiz>
+
+  <h2 id="value">실습 3: 센서 값 표시하기</h2>
+  <CodeBlock code={lightLcd} title="조도 값을 LCD에" result="Light: 뒤에 조도 센서 값이 계속 바뀌어 나와요." />
+  <Callout type="think" title='lcd.print("   ")는 왜 있을까?'>
+    <p>이 줄을 지우고 올린 뒤, 센서를 가려 값을 1000 가까이로 올렸다가 손을 떼 보세요. 값이 98이 됐는데 화면에는 <strong>9823</strong>처럼 보여요. LCD는 새로 쓴 칸만 바꾸고 나머지는 그대로 두기 때문에, 앞서 쓴 네 자리 숫자의 꼬리가 남아요. 빈칸을 덧써서 지워요. 확인한 뒤에는 다시 넣어 두세요.</p>
+  </Callout>
+
+  <h2 id="explain">활동: 결과만 보여 주기, 근거도 보여 주기</h2>
+  <p>같은 판단을 두 가지 화면으로 만들어 견주어 봐요.</p>
+  <CodeBlock code={resultOnly} title="화면 A: 결과만" result="DARK 또는 BRIGHT만 나와요." />
+  <CodeBlock code={explain} title="화면 B: 결과와 근거" result="첫째 줄에 판단과 확실한 정도, 둘째 줄에 '읽은 값/기준값 (차이)'가 나와요. 예: 첫째 줄 DARK  sure, 둘째 줄 742/500 (+242)" />
+  <Activity title="두 화면으로 같은 실험 하기" time="약 12분" kind="실험">
+    <p>화면 A를 올리고 아래 네 가지를 해 본 뒤, 화면 B를 올리고 똑같이 해 봐요. 화면만 보고 답할 수 있는지 적어요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>상황</th><th>화면 A로 알 수 있나</th><th>화면 B로 알 수 있나</th></tr></thead>
+        <tbody>
+          <tr><th>① 손 그늘을 만들었는데 BRIGHT로 나온다. 기준값을 얼마로 바꿔야 할까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>② 판단이 DARK와 BRIGHT 사이에서 깜빡거린다. 왜일까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>③ 짝이 몰래 A0의 선을 뺐다. 무엇이 잘못됐는지 알 수 있을까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>④ 지금 판단을 얼마나 믿어도 될까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Memo id="d08p3-compare" label="두 화면의 차이 (상황 ①~④에서 알 수 있었던 것)" rows={4} />
+  <Reveal label="생각해 볼 점 보기">
+    <ul>
+      <li><strong>①</strong> 화면 B는 그늘일 때의 값이 보이므로 "기준값을 이 값보다 조금 낮게"라고 바로 정할 수 있어요.</li>
+      <li><strong>②</strong> 화면 B에서는 차이가 +5, −3처럼 0 근처를 오가는 것이 보여요. 값이 기준 가까이에서 흔들리는 것이 원인이에요. 5일차의 "여유 구간"이 필요한 까닭이 눈에 보여요.</li>
+      <li><strong>③</strong> 선이 빠지면 값이 이상하게 떠다녀요. 화면 A는 그럴듯하게 DARK나 BRIGHT를 계속 내보내지만, 화면 B는 값이 엉뚱하다는 것을 보여 줘요.</li>
+      <li><strong>④</strong> 화면 B는 기준에서 멀면 sure, 가까우면 ?unsure라고 알려 줘요. 기계가 "잘 모르겠다"고 말할 수 있어요.</li>
+    </ul>
+  </Reveal>
+  <Callout title="설명할 수 있는 판단">
+    <p>인공지능이 내린 판단을 사람이 믿고 쓰려면 결과만으로는 모자라요. <strong>무엇을 보고, 무엇과 견주어, 얼마나 확실하게</strong> 판단했는지를 함께 보여 줘야 틀렸을 때 알아채고 고칠 수 있어요. 대출 심사, 병의 진단처럼 사람에게 큰 영향을 주는 판단일수록 더 그래요. 오늘 만든 둘째 줄이 그 가장 단순한 모습이에요.</p>
+    <p>기준값 하나짜리 판단은 근거를 보여 주기 쉬워요. 7일차의 가장 가까운 이웃은 "어떤 이웃 때문에 그렇게 판단했는지"를 보여 줄 수 있어요. 수백만 개의 숫자로 이루어진 큰 인공지능은 근거를 보여 주기가 훨씬 어렵고, 그것을 풀려는 연구가 이어지고 있어요.</p>
+  </Callout>
+  <Classify q="어느 화면의 좋은 점일까요?" bins={['근거도 보여 주는 화면', '결과만 보여 주는 화면']} items={whyItems}>
+    근거를 보여 주면 틀림을 알아채고 고칠 수 있어요. 결과만 보여 주면 단순하고 빨리 읽혀요. 누가, 언제 보는 화면인지에 따라 골라요.
+  </Classify>
+  <Activity title="누구에게 어떤 화면을?" time="약 4분" kind="짝 토의">
+    <p>아래 두 사람에게는 각각 어떤 화면이 알맞을까요? 한 기기에 두 화면을 다 넣는다면 어떻게 나눠 보여 줄까요?</p>
+    <ul>
+      <li>복도를 지나가며 조명 상태를 힐끗 보는 학생</li>
+      <li>조명이 이상하다는 신고를 받고 점검하러 온 관리 선생님</li>
+    </ul>
+  </Activity>
+  <h3>도전</h3>
+  <ol>
+    <li>3일차의 버튼(D5)을 연결해, 평소에는 화면 A를 보여 주다가 버튼을 누르고 있는 동안만 화면 B를 보여 주게 해 보세요.</li>
+    <li>7일차의 "가장 가까운 이웃" 코드에 LCD를 붙여, 둘째 줄에 <code>votes 2/3</code>처럼 표가 어떻게 갈렸는지 보여 주게 해 보세요. <code>classify</code> 함수가 표의 수를 돌려주게 바꾸면 돼요.</li>
+  </ol>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="I2C LCD를 쓰기 전에 주소를 먼저 찾는 까닭은?" options={['화면의 밝기를 정하려고', 'I2C는 주소로 상대를 가려 데이터를 보내기 때문에', '글자 크기를 정하려고', '한글을 쓰려고']} answer={1}>
+    I2C는 선 두 개에 여러 기기가 함께 달려요. 주소가 틀리면 LCD가 자기에게 온 데이터인 줄 몰라요.
+  </Quiz>
+  <Quiz n="2" q="값이 1023에서 98로 줄었는데 LCD에 9823으로 보여요. 고치는 방법은?" options={['LCD를 새것으로 바꾼다', '숫자를 쓴 뒤 빈칸을 덧써서 앞서 쓴 글자의 꼬리를 지운다', '주소를 바꾼다', 'delay를 없앤다']} answer={1}>
+    LCD는 새로 쓴 칸만 바꿔요. 남은 글자는 빈칸으로 덮어 지워요.
+  </Quiz>
+  <Quiz n="3" q="판단의 근거(읽은 값, 기준값, 차이)를 함께 보여 줄 때 가장 큰 좋은 점은?" options={['화면이 화려해진다', '판단이 틀렸을 때 알아채고 원인을 찾아 고칠 수 있다', '센서가 더 정확해진다', '전기를 덜 쓴다']} answer={1}>
+    근거가 보이면 기준이 잘못됐는지, 센서가 이상한지, 아슬아슬한 판단인지 사람이 가려낼 수 있어요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>출력 신호 형식에 따른 분류: 디지털, 아날로그, 통신형</li>
+        <li>형식에 따른 핀과 읽는 방법, 장단점</li>
+        <li>도트 매트릭스: setLed, setRow, 그림을 2진수로</li>
+        <li>I2C LCD: 주소 찾기, setCursor, print</li>
+        <li>센서 값을 막대, 그림, 글자로 보여 주기</li>
+        <li>판단의 결과와 근거를 함께 보여 주기</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>9일차 예고</h3>
+      <ul>
+        <li>변환 현상에 따른 센서의 분류</li>
+        <li>후보 센서 두 가지를 재서 비교하기</li>
+        <li>수행평가 ② 준비</li>
+      </ul>
+      <p><a href={dayUrl(9)} style="color:#fff">9일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>USB 분리 → 부품 수 확인(I2C LCD, 도트 매트릭스 모듈, 조도 센서, 10kΩ 저항, 암-수 점퍼선 4개) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

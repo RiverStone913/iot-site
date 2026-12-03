@@ -1,0 +1,27 @@
+---
+// 센서가 내보내는 신호의 세 가지 모양: 디지털(둘 중 하나), 아날로그(이어지는 전압), 통신형(약속된 0과 1의 줄)
+const W = 180, H = 70;
+const analog = Array.from({ length: 61 }, (_, i) => { const t = i / 60; return `${i ? 'L' : 'M'}${(t * W).toFixed(1)} ${(H / 2 - Math.sin(t * 5.2) * 22 - Math.sin(t * 11) * 7).toFixed(1)}`; }).join(' ');
+const bits = [1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1];
+let data = `M0 ${H - 10}`;
+bits.forEach((b, i) => { data += ` V${b ? 10 : H - 10} H${((i + 1) * W) / bits.length}`; });
+const cols = [
+  { x: 20, title: '디지털', sub: '둘 중 하나 (0 또는 1)', color: '#0b3c49', path: `M0 ${H - 10} H50 V10 H120 V${H - 10} H${W}`, read: 'digitalRead', ex: '버튼, 동작 감지(PIR)' },
+  { x: 230, title: '아날로그', sub: '끊김 없이 변하는 전압', color: '#b85c00', path: analog, read: 'analogRead', ex: '조도, 가변저항, 토양 수분' },
+  { x: 440, title: '통신형', sub: '약속대로 보내는 0과 1의 줄', color: '#1e7d4f', path: data, read: '라이브러리', ex: '온습도(DHT11), I2C 센서' },
+];
+---
+<svg viewBox="0 0 640 220" role="img" aria-labelledby="sig-t sig-d" font-family="inherit">
+  <title id="sig-t">센서가 내보내는 신호의 세 가지 형식</title>
+  <desc id="sig-d">첫째, 디지털 신호는 낮은 상태와 높은 상태 둘 중 하나만 가지며 digitalRead로 읽는다. 버튼과 동작 감지 센서가 그렇다. 둘째, 아날로그 신호는 끊김 없이 오르내리는 전압이며 analogRead로 읽는다. 조도 센서, 가변저항, 토양 수분 센서가 그렇다. 셋째, 통신형은 센서가 값을 숫자로 바꾼 뒤 약속된 순서의 0과 1의 줄로 보내며 라이브러리로 읽는다. 온습도 센서와 I2C 센서가 그렇다.</desc>
+  {cols.map((c) => (
+    <g transform={`translate(${c.x} 0)`}>
+      <text x={W / 2} y="22" font-size="15" font-weight="700" fill={c.color} text-anchor="middle">{c.title}</text>
+      <text x={W / 2} y="42" font-size="12" fill="#56676f" text-anchor="middle">{c.sub}</text>
+      <rect x="0" y="54" width={W} height={H + 12} rx="8" fill="#f6f8f9" stroke="#e3e9ec" />
+      <path d={c.path} transform="translate(0 60)" fill="none" stroke={c.color} stroke-width="3" stroke-linejoin="round" />
+      <text x={W / 2} y="164" font-size="13" font-weight="700" fill="#1b2a31" text-anchor="middle" font-family="Consolas, monospace">{c.read}</text>
+      <text x={W / 2} y="186" font-size="12" fill="#56676f" text-anchor="middle">{c.ex}</text>
+    </g>
+  ))}
+</svg>

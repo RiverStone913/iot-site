@@ -1,0 +1,26 @@
+---
+// 8x8 도트 매트릭스의 한 줄 = 2진수 8자리. 하트 그림으로 보여 준다.
+const rows = ['00000000', '01100110', '11111111', '11111111', '11111111', '01111110', '00111100', '00011000'];
+const C = 26, L = 60, T = 34;
+---
+<svg viewBox="0 0 640 280" role="img" aria-labelledby="mx-t mx-d" font-family="inherit">
+  <title id="mx-t">도트 매트릭스의 한 줄은 0과 1 여덟 자리</title>
+  <desc id="mx-d">가로 8칸, 세로 8줄의 LED 판에 하트가 그려져 있다. 각 줄은 켜진 칸을 1, 꺼진 칸을 0으로 적은 여덟 자리 2진수와 같다. 위에서부터 {rows.join(', ')}이다.</desc>
+  <rect x={L - 10} y={T - 10} width={C * 8 + 20} height={C * 8 + 20} rx="10" fill="#20282c" />
+  {rows.map((r, y) => r.split('').map((b, x) => (
+    <circle cx={L + x * C + C / 2} cy={T + y * C + C / 2} r="9" fill={b === '1' ? '#e5484d' : '#3a454b'} />
+  )))}
+  {rows.map((r, y) => (
+    <g>
+      <text x={L - 22} y={T + y * C + C / 2 + 5} font-size="12" fill="#56676f" text-anchor="end">{y}번 줄</text>
+      <path d={`M${L + C * 8 + 16} ${T + y * C + C / 2} h26`} stroke="#c9d3d8" stroke-width="1.5" />
+      <text x={L + C * 8 + 50} y={T + y * C + C / 2 + 5} font-size="15" font-weight="700" fill="#1b2a31" font-family="Consolas, monospace">B{r}</text>
+    </g>
+  ))}
+  <g transform="translate(450 70)" font-size="13" fill="#1b2a31">
+    <circle cx="9" cy="0" r="9" fill="#e5484d" /><text x="26" y="5">켜짐 = 1</text>
+    <circle cx="9" cy="30" r="9" fill="#3a454b" /><text x="26" y="35">꺼짐 = 0</text>
+    <text x="0" y="78" fill="#56676f">한 줄 = 2진수 8자리</text>
+    <text x="0" y="98" fill="#56676f">그림 하나 = 8줄</text>
+  </g>
+</svg>

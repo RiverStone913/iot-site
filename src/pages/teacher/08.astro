@@ -1,0 +1,110 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { u, periodUrl } from '../../lib/url.js';
+
+const ch = `// 3교시 도전 1: 버튼(D5, INPUT_PULLUP)을 누르는 동안만 근거 보여 주기
+//   setup에  pinMode(5, INPUT_PULLUP);  추가
+  lcd.setCursor(0, 1);
+  if (digitalRead(5) == LOW) {     // 눌렸을 때만 둘째 줄에 근거
+    lcd.print(value);
+    lcd.print("/");
+    lcd.print(THRESHOLD);
+    lcd.print("        ");
+  } else {
+    lcd.print("                ");  // 16칸 지우기
+  }`;
+---
+<Base title="교사용 · 8일차 운영 메모" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '8일차' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>8일차 운영 메모</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 수행평가 문항, 채점 기준, 학생 정보는 이 쪽에 넣지 않습니다.</p>
+  </Callout>
+
+  <h2 id="before">수업 전 준비</h2>
+  <ul>
+    <li><strong>라이브러리 두 개</strong>를 학생 PC에 미리 설치한다: <code>LedControl</code>, <code>LiquidCrystal I2C</code>.</li>
+    <li><strong>LCD의 I2C 주소</strong>를 한 대로 미리 확인한다(대개 0x27, 일부 0x3F). 학생용 코드는 0x27로 적었다.</li>
+    <li><strong>작은 십자드라이버</strong>를 몇 개 준비한다. LCD 글자가 안 보이는 것은 대부분 뒷면 파란 손잡이(진하기) 때문이다.</li>
+    <li><strong>암-수 점퍼선</strong>이 키트에 4개 이상 있는지 확인한다. LCD 뒷면 핀에 바로 꽂는 데 쓴다.</li>
+    <li>도트 매트릭스 모듈을 한 번 연결해 <strong>0번 줄 0번 칸이 어느 모서리인지</strong> 확인한다. 모듈의 종류와 놓는 방향에 따라 그림이 돌아가거나 뒤집혀 나온다.</li>
+  </ul>
+
+  <h2 id="p1">1교시 · 신호의 모양으로 나누기</h2>
+  <p><a href={periodUrl(8, 1)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>4분</th><td>생각 열기</td><td>네 줄의 "읽은 코드"가 왜 다른지 묻는다.</td></tr>
+        <tr><th>12분</th><td>세 가지 형식, 분류, 장단점</td><td>그림의 세 신호 모양을 5일차 A/D 변환 그림, 4일차 UART 그림과 잇는다.</td></tr>
+        <tr><th>8분</th><td>한 센서 두 가지 출력(A0와 D0)</td><td><strong>AI 융합 지점.</strong> "판단을 센서 안에서 하느냐, 원래 값을 받아 내가 하느냐". 실물 센서의 파란 손잡이를 보여 준다.</td></tr>
+        <tr><th>12분</th><td>기기 속의 입력과 출력</td><td>전기 주전자의 "딸깍"이 디지털 센서라는 것이 요점이다.</td></tr>
+        <tr><th>10분</th><td>활동: 키트 센서 분류표</td><td>수행평가 ②와 프로젝트에서 다시 쓰는 표다. 메모 칸에 꼭 남기게 한다.</td></tr>
+        <tr><th>4분</th><td>확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>교과서와 다르게 쓴 곳</h3>
+  <ul>
+    <li>교과서 117~119쪽의 이 절은 제목이 "출력 형식에 따른 센서의 분류"이지만 내용은 <strong>기기(전기 주전자, 세탁기, 자율 주행 자동차)의 입출력 구조</strong>이고, 센서를 디지털/아날로그/통신형으로 나누는 표는 없다. 성취기준 [사자 03-02-02]와 교수학습 운영 계획(4월 5주: "아날로그, 디지털, I2C 통신형으로 분류하고 연결 핀과 읽기 함수의 차이를 정리")에 맞춰 앞부분을 새로 구성하고, 교과서 내용은 뒷부분 "기기 속의 입력과 출력"에 담았다.</li>
+    <li>교과서의 "주파수의 값에 따라 다양한 색을 표현하는 경우는 아날로그 모드"라는 문장은 "밝기나 색을 조절하면 아날로그 방식"으로 풀어 썼다.</li>
+    <li>"통신형"이라는 말은 계획서의 "I2C 통신형"에서 가져왔다. DHT11은 I2C가 아니라 선 하나로 보내는 자체 약속을 쓰지만, 센서 안에서 숫자로 바꿔 약속대로 보낸다는 점에서 함께 묶었다.</li>
+  </ul>
+
+  <h2 id="p2">2교시 · 점으로 보여 주기</h2>
+  <p><a href={periodUrl(8, 2)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>5분</th><td>도트 매트릭스란</td><td></td></tr>
+        <tr><th>13분</th><td>실습 1 연결, 하나씩 켜기, 방향 확인</td><td>불이 안 켜지면 DIN 쪽이 아니라 DOUT 쪽에 꽂은 경우가 많다.</td></tr>
+        <tr><th>14분</th><td>실습 2 그림 그리기, 내 그림</td><td>그림이 뒤집히거나 누워 나오면 모듈을 돌려 놓게 한다. 코드를 고치려 하면 시간이 많이 든다.</td></tr>
+        <tr><th>10분</th><td>실습 3 막대 그래프</td><td>교실 밝기에서 막대가 1~2칸만 움직이면 map의 범위를 내 자리 값으로 바꾸게 한다.</td></tr>
+        <tr><th>5분</th><td>실습 4 해와 달</td><td>3교시 생각 열기의 재료다. 시간이 없으면 시연만 한다.</td></tr>
+        <tr><th>3분</th><td>확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>키트 교안과 다른 점</h3>
+  <ul>
+    <li><strong>핀</strong>은 키트 교안과 같다(DIN 12, CLK 11, CS 10). 오늘은 3색 LED를 쓰지 않아 10·11번이 겹치지 않는다. <strong>프로젝트에서 3색 LED와 도트 매트릭스를 함께 쓰려면</strong> 도트 매트릭스를 다른 핀으로 옮기고 <code>LedControl(DIN, CLK, CS, 1)</code>의 숫자를 바꾸면 된다.</li>
+    <li><code>setLed</code>의 순서: 라이브러리의 정의는 (번호, 줄, 칸, 상태)다. 키트 교안은 (번호, 열, 행, 상태)로 설명하지만 이름만 다를 뿐 같은 자리다.</li>
+    <li>밝기는 교안의 8 대신 2로 낮췄다(눈부심, USB 전류).</li>
+    <li>글자 흘리기(전광판)는 넣지 않았다. 코드가 길어 2교시 분량을 넘는다.</li>
+  </ul>
+
+  <h2 id="p3">3교시 · 글자로 보여 주기, 근거 보여 주기 (AI 융합)</h2>
+  <p><a href={periodUrl(8, 3)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>3분</th><td>생각 열기</td><td>2교시의 해/달 화면을 띄워 놓고 시작한다.</td></tr>
+        <tr><th>12분</th><td>실습 1 연결, 주소 찾기</td><td>VCC/GND를 서로 확인한 뒤 USB를 꽂게 한다. 주소가 0x27이 아닌 학생은 이후 코드의 주소를 모두 바꿔야 한다.</td></tr>
+        <tr><th>8분</th><td>실습 2 글자 쓰기</td><td>"화면은 밝은데 글자가 없다" → 파란 손잡이. "네모만 한 줄 보인다" → 주소가 틀렸거나 init 전.</td></tr>
+        <tr><th>6분</th><td>실습 3 센서 값</td><td>꼬리 지우기는 꼭 직접 보게 한다.</td></tr>
+        <tr><th>16분</th><td>활동: 화면 A와 B 비교, 토의</td><td><strong>오늘의 중심.</strong> 상황 ③(짝이 몰래 선 빼기)이 가장 인상에 남는다. 선이 빠진 A0는 값이 떠다녀 화면 A는 멀쩡해 보인다.</td></tr>
+        <tr><th>5분</th><td>확인 문제, 정리</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={ch} title="도전 1 예시 답 (loop 안의 둘째 줄 부분)" />
+  <h3>알아 둘 것</h3>
+  <ul>
+    <li>LCD에는 한글을 쓸 수 없어 화면의 말을 영어로 했다(DARK, BRIGHT, sure, ?unsure). 뜻을 한 번 짚어 준다.</li>
+    <li>화면 B의 둘째 줄은 값이 네 자리이고 차이가 세 자리이면 15칸이다. 16칸을 넘지 않는다.</li>
+    <li>"확실한 정도"를 기준값과의 차이 30으로 가른 것은 임의로 정한 값이다. 5일차의 여유 구간(GAP 30)과 같은 수로 맞췄다.</li>
+    <li>사용자 정의 글자(createChar)는 넣지 않았다. 프로젝트 때 필요한 학생에게 키트 교안을 안내한다.</li>
+    <li>시리얼 모니터에 한글("찾았다")이 깨져 보이면 IDE 버전 문제다. 주소(0x27)만 읽으면 된다.</li>
+  </ul>
+
+  <h2 id="todo">성취기준과 그 밖의 확인</h2>
+  <ul>
+    <li><strong>성취기준 코드</strong>: 세 교시 모두 [사자 03-02-02](출력 신호 형식에 따른 분류). 교수학습 운영 계획의 4월 5주와 같다.</li>
+    <li>회로는 실물로 확인하지 않았다. 코드는 아두이노 우노 기준으로 컴파일만 확인했다(LedControl 1.0.6, LiquidCrystal I2C 1.1.2). 도트 매트릭스 그림의 방향, LCD 주소는 실물에 따라 다르다.</li>
+  </ul>
+</Base>

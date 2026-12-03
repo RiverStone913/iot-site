@@ -1,0 +1,185 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import SignalFig from '../../../components/figures/SignalFig.astro';
+
+const formItems = [
+  { text: '버튼: 눌림/안 눌림', answer: 0 },
+  { text: '조도 센서: 밝기에 따라 변하는 전압', answer: 1 },
+  { text: '온습도 센서(DHT11): 25.0℃, 48%를 숫자로 보냄', answer: 2 },
+  { text: '동작 감지(PIR) 센서: 움직임 있음/없음', answer: 0 },
+  { text: '토양 수분 센서의 A0 핀', answer: 1 },
+  { text: '가변저항: 손잡이 위치에 따라 변하는 전압', answer: 1 },
+  { text: 'I2C로 값을 보내는 밝기 센서', answer: 2 },
+];
+
+const washItems = [
+  { text: '빨래의 무게를 잰다', answer: 0 },
+  { text: '물의 높이를 잰다', answer: 0 },
+  { text: '무게에 맞는 물의 양과 세탁 시간을 정한다', answer: 1 },
+  { text: '남은 시간을 화면에 표시한다', answer: 2 },
+  { text: '뚜껑이 열렸는지 감지한다', answer: 0 },
+  { text: '뚜껑이 열리면 탈수를 멈추라고 정한다', answer: 1 },
+  { text: '모터로 빨래통을 돌린다', answer: 2 },
+];
+---
+<Lesson
+  day={8}
+  period={1}
+  textbook="Ⅲ-02 (117~119쪽)"
+  standards={['사자 03-02-02']}
+  goals={[
+    '센서를 출력 신호 형식(디지털, 아날로그, 통신형)에 따라 분류할 수 있다.',
+    '출력 신호 형식에 따라 연결하는 핀과 읽는 방법이 달라짐을 설명하고, 형식별 장단점을 비교할 수 있다.',
+    '가전제품의 입출력 구조를 센서, 판단, 출력으로 나누어 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 읽는 방법이 왜 다 달랐을까?</h2>
+  <p>지금까지 센서를 일곱 가지쯤 썼어요. 그런데 값을 읽는 코드가 센서마다 달랐어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>센서</th><th>꽂은 핀</th><th>읽은 코드</th></tr></thead>
+      <tbody>
+        <tr><th>버튼 (3일차)</th><td>D5</td><td><code>digitalRead(5)</code></td></tr>
+        <tr><th>조도 센서 (5일차)</th><td>A0</td><td><code>analogRead(A0)</code></td></tr>
+        <tr><th>초음파 센서 (6일차)</th><td>D6, D7</td><td><code>pulseIn(7, HIGH)</code></td></tr>
+        <tr><th>온습도 센서 (7일차)</th><td>D2</td><td><code>dht.readTemperature()</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Memo id="d08p1-open" label="왜 달랐을까? 내 생각" rows={2} />
+  <p>센서가 내보내는 <strong>신호의 모양</strong>이 다르기 때문이에요. 지난 시간에는 센서를 "무엇을 감지하느냐"로 나눴고, 오늘은 "어떤 모양의 신호를 내보내느냐"로 나눠요.</p>
+
+  <h2 id="form">출력 신호 형식에 따른 분류</h2>
+  <figure>
+    <SignalFig />
+    <figcaption>신호의 모양에 따라 꽂는 핀과 읽는 방법이 정해져요.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>디지털</th><th>아날로그</th><th>통신형</th></tr></thead>
+      <tbody>
+        <tr><th>센서가 내보내는 것</th><td>HIGH 또는 LOW</td><td>0~5V 사이의 전압</td><td>센서 안에서 숫자로 바꾼 값을 약속대로 보냄</td></tr>
+        <tr><th>꽂는 핀</th><td>디지털 핀(D2~D13)</td><td>아날로그 입력 핀(A0~A5)</td><td>약속에 맞는 핀 (I2C는 A4·A5)</td></tr>
+        <tr><th>읽는 방법</th><td><code>digitalRead</code></td><td><code>analogRead</code></td><td>라이브러리의 함수</td></tr>
+        <tr><th>얻는 값</th><td>0 또는 1</td><td>0~1023</td><td>25.0℃처럼 단위가 있는 값</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Classify q="이 센서의 출력 신호 형식은?" bins={['디지털', '아날로그', '통신형']} items={formItems}>
+    둘 중 하나만 내보내면 디지털, 변하는 전압을 내보내면 아날로그, 센서 안에서 숫자로 바꿔 약속대로 보내면 통신형이에요.
+  </Classify>
+  <Callout type="more" title="초음파 센서는 어디에 넣을까?">
+    <p>초음파 센서의 Echo 핀은 HIGH와 LOW만 내보내니 디지털이에요. 다만 값이 0/1에 담긴 것이 아니라 <strong>HIGH가 이어진 시간</strong>에 담겨 있어요. 그래서 <code>digitalRead</code>가 아니라 시간을 재는 <code>pulseIn</code>으로 읽었어요. 같은 디지털 신호라도 정보를 싣는 방법은 여러 가지예요.</p>
+  </Callout>
+
+  <h3>형식마다 잘하는 것이 달라요</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>좋은 점</th><th>아쉬운 점</th></tr></thead>
+      <tbody>
+        <tr><th>디지털</th><td>회로와 코드가 가장 단순하다. 잡음에 강하다</td><td>"있다/없다"밖에 모른다. 얼마나인지는 알 수 없다</td></tr>
+        <tr><th>아날로그</th><td>"얼마나"를 알 수 있다. 부품이 싸고 단순하다</td><td>선이 길면 잡음이 섞인다. 숫자의 뜻(몇 ℃인지)을 내가 풀어야 한다. 센서마다 아날로그 핀이 하나씩 든다</td></tr>
+        <tr><th>통신형</th><td>단위가 있는 정확한 값을 준다. I2C는 선 두 개에 센서 여러 개를 달 수 있다</td><td>라이브러리가 필요하다. 읽는 데 시간이 걸리는 것도 있다(DHT11은 2초에 한 번)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Quiz q="아날로그 입력 핀이 6개뿐인 보드에 온도 센서 10개를 달아야 해요. 가장 알맞은 방법은?" options={['아날로그 센서 10개를 A0에 함께 꽂는다', '주소가 서로 다른 I2C 통신형 센서를 선 두 개에 함께 단다', '디지털 센서로 바꿔 온도가 있다/없다만 안다', '센서를 6개로 줄인다']} answer={1}>
+    I2C는 기기마다 주소가 있어서 선 두 개(SDA, SCL)에 여러 개를 함께 달 수 있어요. 4일차에 배운 I2C의 장점이에요.
+  </Quiz>
+
+  <h3>한 센서, 두 가지 출력</h3>
+  <p>7일차의 토양 수분 센서 몸통에는 핀이 A0와 D0, 두 개 있었어요.</p>
+  <div class="split">
+    <div class="card"><span class="tag">A0</span><h3>아날로그 출력</h3><p>젖은 정도를 전압으로 그대로 내보내요. 기준값은 보드의 코드에서 정해요.</p></div>
+    <div class="card card--dark"><span class="tag">D0</span><h3>디지털 출력</h3><p>센서 몸통의 작은 부품이 기준과 비교해 "젖었다/말랐다"만 내보내요. 기준은 몸통의 파란 손잡이를 돌려 정해요.</p></div>
+  </div>
+  <Callout type="think" title="판단을 어디에서 할까?">
+    <p>D0를 쓰면 "젖었는지"의 판단이 센서 안에서 끝나요. 코드는 단순해지지만, 기준을 바꾸려면 드라이버로 손잡이를 돌려야 하고, 5일차처럼 데이터로 기준을 찾거나 7일차처럼 다른 값과 함께 판단할 수 없어요. A0를 쓰면 원래 값이 보드까지 오므로 판단을 마음대로 설계할 수 있어요. 3일차의 "판단의 자리"가 센서 하나 안에서도 갈려요.</p>
+  </Callout>
+  <Quiz q="'흙이 마르면 물을 준다'만 하면 되고 코드를 가장 단순하게 하고 싶어요. 그런데 나중에 '얼마나 말랐는지'를 기록해 물 주는 양을 조절하고 싶어질 수도 있어요. 처음부터 어느 핀을 쓰는 것이 좋을까요?" options={['D0: 코드가 단순하므로', 'A0: 원래 값이 있어야 나중에 기록하고 판단을 바꿀 수 있으므로', '둘 다 쓸 수 없다', '어느 쪽이든 똑같다']} answer={1}>
+    D0는 "젖었다/말랐다"만 알려 줘서 "얼마나"를 잃어요. 버린 정보는 되살릴 수 없으니, 나중에 쓸 가능성이 있으면 원래 값을 받아 둬요.
+  </Quiz>
+
+  <h2 id="appliance">기기 속의 입력과 출력</h2>
+  <p>교과서는 가전제품을 예로 들어, 센서의 신호가 판단을 거쳐 출력으로 바뀌는 구조를 설명해요.</p>
+  <h3>전기 주전자: 디지털에서 아날로그로</h3>
+  <div class="split">
+    <div class="card"><span class="tag">옛 방식</span><h3>바이메탈 온도 스위치</h3><p>물이 끓으면 금속 조각이 휘어 스위치가 "딸깍" 꺼져요. 끓었다/아니다만 아는 <strong>디지털</strong> 방식이에요. 전자 회로가 없어도 돼요.</p></div>
+    <div class="card card--dark"><span class="tag">요즘 방식</span><h3>온도 센서 + 마이크로프로세서</h3><p>물의 온도를 <strong>숫자로</strong> 읽어요. 그래서 "80℃까지만", "보온", "지금 온도 표시"가 가능해요.</p></div>
+  </div>
+  <p>센서가 "있다/없다" 대신 "얼마나"를 알려 주자 기기가 할 수 있는 일이 늘어났어요.</p>
+  <h3>세탁기: 센서 여러 개, 출력 여러 개</h3>
+  <Classify q="세탁기의 동작을 나눠 보세요." bins={['입력(센서)', '판단', '출력']} items={washItems}>
+    무게, 물 높이, 뚜껑은 센서가 감지해요. 물의 양과 시간, 멈춤을 정하는 것이 판단이고, 화면 표시와 모터가 출력이에요.
+  </Classify>
+  <Callout title="기능만이 아니라 안전도">
+    <p>세탁기는 뚜껑이 열리면 탈수를 멈추고, 모터가 지나치게 뜨거워지는지 지켜봐요. 센서는 편리한 기능을 더할 뿐 아니라 <strong>사고를 막는 데</strong>도 써요. 4일차의 "위험 요소와 대책"에서 대책의 많은 부분이 센서 하나를 더 다는 것이에요.</p>
+  </Callout>
+  <h3>출력에도 형식이 있어요</h3>
+  <p>교과서는 조명을 예로 들어요. 켜고 끄기만 하면 디지털 방식, 밝기나 색을 조절하면 아날로그 방식이에요. 우리도 이미 둘 다 해 봤어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>출력 형식</th><th>코드</th><th>우리가 한 것</th></tr></thead>
+      <tbody>
+        <tr><th>디지털</th><td><code>digitalWrite</code></td><td>LED 켜고 끄기 (1일차)</td></tr>
+        <tr><th>아날로그처럼(PWM)</th><td><code>analogWrite</code></td><td>LED 밝기, 모터 속도 (2일차, 4일차)</td></tr>
+        <tr><th>통신형</th><td>라이브러리의 함수</td><td>오늘 2·3교시: 도트 매트릭스, LCD</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="mine">활동: 키트 센서 분류표 만들기</h2>
+  <Activity title="두 가지 기준으로 정리하기" time="약 8분" kind="짝과 함께">
+    <p>지금까지 쓴 센서를 지난 시간의 기준(검출 대상)과 오늘의 기준(출력 신호 형식)으로 함께 정리해요. 아래 표의 빈칸을 채워요.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>센서</th><th>검출 대상</th><th>출력 신호 형식</th><th>꽂은 핀</th><th>읽는 방법</th></tr></thead>
+        <tbody>
+          <tr><th>조도 센서</th><td>빛 (물리량)</td><td>아날로그</td><td>A0</td><td>analogRead</td></tr>
+          <tr><th>동작 감지(PIR) 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>초음파 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>토양 수분 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>온습도 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Memo id="d08p1-table" label="내 분류표 (센서: 검출 대상 / 출력 형식 / 핀 / 읽는 방법)" rows={5} />
+  <Reveal label="예시 답 보기">
+    <ul>
+      <li><strong>동작 감지(PIR)</strong>: 적외선의 변화(물리량) / 디지털 / D3 / digitalRead</li>
+      <li><strong>초음파</strong>: 거리(물리량) / 디지털(HIGH가 이어진 시간) / Trig D6, Echo D7 / pulseIn</li>
+      <li><strong>토양 수분</strong>: 수분 / 아날로그(A0), 디지털(D0)도 있음 / A0 / analogRead</li>
+      <li><strong>온습도(DHT11)</strong>: 온도(물리량), 습도(화학량) / 통신형 / D2 / 라이브러리(dht.readTemperature 등)</li>
+    </ul>
+    <p>이 표는 5월의 수행평가 ②와 프로젝트에서 센서를 고를 때 그대로 쓸 수 있어요.</p>
+  </Reveal>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="센서를 '출력 신호 형식'으로 분류할 때의 기준은?" options={['무엇을 감지하는가', '어떤 모양의 신호를 내보내는가', '얼마나 비싼가', '어느 회사에서 만들었는가']} answer={1}>
+    디지털, 아날로그, 통신형처럼 내보내는 신호의 모양으로 나눠요. "무엇을 감지하는가"는 지난 시간의 검출 대상에 따른 분류예요.
+  </Quiz>
+  <Quiz n="2" q="analogRead로 읽어야 하는 센서는?" options={['버튼', '동작 감지(PIR) 센서', '조도 센서', '온습도 센서(DHT11)']} answer={2}>
+    조도 센서는 밝기에 따라 변하는 전압을 내보내요. 버튼과 PIR은 디지털, DHT11은 통신형이에요.
+  </Quiz>
+  <Quiz n="3" q="전기 주전자가 바이메탈 스위치 대신 온도 센서와 마이크로프로세서를 쓰게 되면서 가능해진 것은?" options={['물이 끓으면 꺼지는 것', '원하는 온도까지만 데우고 보온하는 것', '전기를 쓰지 않는 것', '물의 양을 늘리는 것']} answer={1}>
+    끓으면 꺼지는 것은 옛 방식도 했어요. 온도를 숫자로 알게 되자 설정 온도, 보온, 온도 표시가 가능해졌어요.
+  </Quiz>
+  <Reveal label="한 줄 정리 보기">
+    <ul>
+      <li>출력 신호 형식: 디지털(0/1) · 아날로그(변하는 전압) · 통신형(약속된 데이터)</li>
+      <li>형식에 따라 꽂는 핀과 읽는 방법이 정해져요: digitalRead · analogRead · 라이브러리</li>
+      <li>"있다/없다"보다 "얼마나"를 알면 할 수 있는 일이 늘어요. 대신 판단은 내가 설계해야 해요.</li>
+      <li>출력에도 형식이 있어요: 켜고 끄기, 세기 조절, 화면에 글자와 그림</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="book">교과서에서 찾기</h2>
+  <p>『사물인터넷과 센서제어』 Ⅲ단원 02 "센서의 분류" 가운데 "출력 형식에 따른 센서의 분류" 117~119쪽이에요. 전기 주전자는 117~118쪽, 세탁기는 118쪽, 자율 주행 자동차의 센서는 119쪽에 있어요.</p>
+</Lesson>
