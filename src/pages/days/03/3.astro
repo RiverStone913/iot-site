@@ -1,0 +1,269 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import PiezoFig from '../../../components/figures/PiezoFig.astro';
+import { dayUrl } from '../../../lib/url.js';
+
+const beep = `const int BUZZER = 8;
+
+void setup() {
+  pinMode(BUZZER, OUTPUT);
+}
+
+void loop() {
+  tone(BUZZER, 262, 300);         // 262Hz(도)를 0.3초 동안
+  delay(1000);
+}`;
+
+const scale = `const int BUZZER = 8;
+
+int notes[8] = {262, 294, 330, 349, 392, 440, 494, 523};   // 도레미파솔라시도
+
+void setup() {
+  pinMode(BUZZER, OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < 8; i++) {   // i를 0부터 7까지 하나씩 늘리며 되풀이
+    tone(BUZZER, notes[i], 250);
+    delay(300);
+  }
+  delay(1000);
+}`;
+
+const melody = `const int BUZZER = 8;
+
+const int C = 262, D = 294, E = 330, G = 392;   // 도, 레, 미, 솔
+const int REST = 0;                             // 쉼표
+
+int notes[] = {E, D, C, D, E, E, E, REST,  D, D, D, REST,  E, G, G, REST,
+               E, D, C, D, E, E, E, E,     D, D, E, D,     C, REST};
+int count = sizeof(notes) / sizeof(notes[0]);   // 음의 개수를 자동으로 세기
+
+void setup() {
+  pinMode(BUZZER, OUTPUT);
+}
+
+void loop() {
+  for (int i = 0; i < count; i++) {
+    if (notes[i] != REST) {
+      tone(BUZZER, notes[i], 250);
+    }
+    delay(300);
+  }
+  delay(2000);
+}`;
+
+const piano = `const int BTN_A = 5;
+const int BTN_B = 6;
+const int BUZZER = 8;
+
+void setup() {
+  pinMode(BTN_A, INPUT_PULLUP);
+  pinMode(BTN_B, INPUT_PULLUP);
+  pinMode(BUZZER, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(BTN_A) == LOW) {
+    tone(BUZZER, 262);            // 시간을 쓰지 않으면 멈추라고 할 때까지 계속
+  } else if (digitalRead(BTN_B) == LOW) {
+    tone(BUZZER, 330);
+  } else {
+    noTone(BUZZER);               // 소리 멈추기
+  }
+}`;
+
+const bell = `const int BTN = 5;
+const int BUZZER = 8;
+const int GREEN = 10;
+
+int last = HIGH;
+int visits = 0;                   // 누른 횟수
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(BUZZER, OUTPUT);
+  pinMode(GREEN, OUTPUT);
+  Serial.println("time_ms,visits");
+}
+
+void loop() {
+  int now = digitalRead(BTN);                 // ① 수집
+
+  if (last == HIGH && now == LOW) {           // ② 전처리: 눌린 순간만 고르기
+    visits = visits + 1;
+
+    Serial.print(millis());                   // ③ 연결: 기록을 컴퓨터로 보내기
+    Serial.print(",");
+    Serial.println(visits);
+
+    digitalWrite(GREEN, HIGH);                // ④ 판단에 따른 조치
+    tone(BUZZER, 659, 250);                   //    딩
+    delay(300);
+    tone(BUZZER, 523, 400);                   //    동
+    delay(500);
+    digitalWrite(GREEN, LOW);
+  }
+
+  last = now;
+  delay(20);
+}`;
+---
+<Lesson
+  day={3}
+  period={3}
+  standards={['사자 02-01-02', '사자 02-01-03']}
+  goals={[
+    'tone과 noTone으로 피에조 부저에서 원하는 높이의 소리를 낼 수 있다.',
+    '배열과 for 문으로 여러 음을 차례로 연주할 수 있다.',
+    '버튼, LED, 부저를 합쳐 초인종을 만들고, 그 동작을 구동 단계로 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 보지 않아도 아는 신호</h2>
+  <p>전자레인지가 다 돌아갔을 때, 세탁기가 끝났을 때, 차가 뒤로 가다 벽에 가까워졌을 때. 우리는 화면을 보지 않고도 알아요. <strong>소리</strong> 덕분이에요. 빛은 그쪽을 보고 있어야 전해지지만, 소리는 다른 일을 하고 있어도 전해져요.</p>
+  <p>이번 시간에는 보드에 목소리를 달아 줘요.</p>
+
+  <h2 id="piezo">피에조 부저와 소리</h2>
+  <p><span class="term">피에조 부저</span> 안에는 전기를 주면 모양이 살짝 변하는 얇은 판이 있어요. 전기를 빠르게 줬다 끊었다 하면 판이 떨리고, 그 떨림이 공기를 흔들어 소리가 돼요.</p>
+  <p>1초에 몇 번 떨리는지를 <span class="term">주파수</span>라고 하고 단위는 Hz(헤르츠)예요. 주파수가 높으면 높은 소리, 낮으면 낮은 소리가 나요.</p>
+  <figure>
+    <PiezoFig />
+    <figcaption>D8 → 부저의 + 다리, 반대쪽 다리 → GND. 주파수가 두 배가 되면 한 옥타브 높은 소리가 나요.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>음</th><td>도</td><td>레</td><td>미</td><td>파</td><td>솔</td><td>라</td><td>시</td><td>높은 도</td></tr></thead>
+      <tbody><tr><th>주파수(Hz)</th><td>262</td><td>294</td><td>330</td><td>349</td><td>392</td><td>440</td><td>494</td><td>523</td></tr></tbody>
+    </table>
+  </div>
+
+  <h2 id="beep">실습 1: 첫 소리 내기</h2>
+  <Activity title="부저 연결하기" time="약 7분" kind="실습">
+    <p><strong>준비물</strong>: 피에조 부저, 점퍼선 2개 (버튼 2개와 3색 LED 모듈은 그대로 둬요)</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>부저를 브레드보드에 꽂아요. 윗면이나 옆면의 + 표시(또는 긴 다리)를 확인해요.</li>
+      <li>+ 쪽을 8번 핀에, 반대쪽을 GND에 이어요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={beep} title="1초마다 삐" result="1초에 한 번씩 '도' 소리가 짧게 나요." />
+  <Callout title="새로 나온 것: tone">
+    <p><code>tone(핀, 주파수, 시간)</code>은 그 핀에서 정한 주파수의 소리를 정한 시간(밀리초) 동안 내요. <code>tone</code>은 소리를 시작만 시키고 바로 다음 줄로 넘어가요. 그래서 소리가 끝날 때까지 기다리려면 뒤에 <code>delay</code>가 필요해요.</p>
+  </Callout>
+  <Quiz q="tone(8, 262, 300); 에서 262를 523으로 바꾸면?" options={['소리가 더 커진다', '소리가 더 높아진다', '소리가 더 길어진다', '소리가 나지 않는다']} answer={1}>
+    둘째 값은 주파수예요. 주파수가 높아지면 음이 높아져요. 523Hz는 262Hz보다 한 옥타브 높은 도예요.
+  </Quiz>
+  <Callout type="warn" title="소리 예절">
+    <p>스무 명이 함께 울리면 꽤 시끄러워요. 확인이 끝나면 USB를 뽑거나 부저의 선 하나를 빼 두세요.</p>
+  </Callout>
+
+  <h2 id="scale">실습 2: 도레미파솔라시도</h2>
+  <p>음 여덟 개를 내려면 <code>tone</code>과 <code>delay</code>를 여덟 번 써야 할까요? 1일차 SOS 미션에서 "같은 줄이 되풀이되는데 줄일 방법이 없을까?"라고 물었어요. 그 답이 여기 있어요.</p>
+  <div class="split">
+    <div class="card"><span class="tag">배열</span><h3>값을 줄 세워 담기</h3><p><code>int notes[8] = &#123;262, 294, …&#125;;</code>는 숫자 여덟 개를 한 이름에 차례로 담아요. <code>notes[0]</code>이 첫째, <code>notes[7]</code>이 여덟째예요. 번호는 0부터 세요.</p></div>
+    <div class="card card--dark"><span class="tag">for 문</span><h3>정한 횟수만큼 되풀이</h3><p><code>for (int i = 0; i &lt; 8; i++)</code>는 i를 0에서 시작해 8보다 작은 동안 1씩 늘리며 중괄호 안을 되풀이해요. 모두 여덟 번 실행돼요.</p></div>
+  </div>
+  <CodeBlock code={scale} title="배열과 for 문으로 음계 연주" result="도레미파솔라시도가 차례로 나고 1초 쉬었다가 되풀이돼요." />
+  <Fill>
+    <p>위 코드에서 <code>notes[2]</code>의 값은 <Blank answer="330" label="첫째 빈칸" />이에요. for 문 안의 코드는 한 번 연주할 때 모두 <Blank answer="8|여덟" label="둘째 빈칸" />번 실행돼요.</p>
+  </Fill>
+  <h3>도전</h3>
+  <ol>
+    <li>거꾸로(높은 도에서 낮은 도로) 내려오게 해 보세요. 배열을 고쳐도 되고, for 문을 고쳐도 돼요.</li>
+    <li><code>delay(300)</code>의 숫자를 바꿔 빠르기를 바꿔 보세요.</li>
+  </ol>
+
+  <h2 id="melody">실습 3: 멜로디 연주</h2>
+  <p>주파수 숫자 대신 음 이름을 쓰면 악보처럼 읽을 수 있어요. 아래는 "비행기"로 알려진 멜로디예요.</p>
+  <CodeBlock code={melody} title="멜로디 연주" result="미레도레 미미미, 레레레, 미솔솔 … 멜로디가 나고 2초 쉬었다가 되풀이돼요." />
+  <Callout type="more" title="내 멜로디 만들기">
+    <p>아는 노래의 계이름을 배열에 넣어 보세요. 필요한 음(파 349, 라 440, 시 494, 높은 도 523)은 맨 위에 이름을 더 만들면 돼요.</p>
+  </Callout>
+
+  <h2 id="piano">실습 4: 버튼 피아노</h2>
+  <p>2교시의 버튼 두 개를 건반으로 써요. 누르는 동안만 소리가 나요.</p>
+  <CodeBlock code={piano} title="버튼 두 개로 두 음 내기" result="5번 버튼을 누르는 동안 '도', 6번 버튼을 누르는 동안 '미'가 나요. 손을 떼면 멈춰요." />
+  <Callout title="새로 나온 것: else if, noTone">
+    <p><code>else if</code>는 "앞의 조건이 아니고, 이 조건이 맞으면"이에요. 조건을 위에서부터 차례로 확인해 처음 맞는 것 하나만 실행해요. <code>noTone(핀)</code>은 소리를 멈춰요.</p>
+  </Callout>
+  <Quiz q="위 코드에서 두 버튼을 동시에 누르면 어떤 소리가 날까요?" options={['도', '미', '도와 미가 함께', '소리가 나지 않는다']} answer={0}>
+    조건을 위에서부터 확인하므로 첫 조건(5번 버튼)이 맞으면 그 아래는 보지 않아요. 부저 하나는 한 번에 한 음만 낼 수 있어요.
+  </Quiz>
+
+  <h2 id="bell">종합 실습: 기록하는 초인종</h2>
+  <p>오늘 배운 버튼(입력), LED와 부저(출력), 지난 시간의 시리얼 기록을 하나로 합쳐요. 버튼을 누르면 "딩동" 소리와 초록빛이 나고, 누가 언제 눌렀는지 기록이 남아요.</p>
+  <Activity title="초인종 만들기" time="약 12분" kind="실습">
+    <ol class="steps">
+      <li>회로는 그대로 둬요. (버튼 D5, 부저 D8, 3색 LED 모듈의 G가 D10)</li>
+      <li>아래 코드를 업로드하고 시리얼 모니터를 열어요.</li>
+      <li>버튼을 여러 번 눌러 보고 기록을 확인해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={bell} title="기록하는 초인종" result="버튼을 누르면 초록빛과 함께 '딩동'이 나고, 시리얼 모니터에 '시각,횟수'가 한 줄 남아요." />
+  <p>코드의 주석 ①~④는 1교시에 배운 구동 단계예요. 작은 초인종에도 네 단계가 모두 들어 있어요.</p>
+  <Order q="초인종에서 일어나는 일을 구동 단계 순서대로 놓아 보세요." items={[
+    '5번 핀으로 버튼의 상태를 읽는다',
+    '떨림과 계속 누르고 있는 상태를 걸러 내고 눌린 순간만 고른다',
+    '시각과 횟수를 시리얼 통신으로 컴퓨터에 보낸다',
+    '방문이라고 판단해 소리와 빛으로 알린다',
+  ]}>
+    수집 → 전처리 → 네트워크 연결 → 분석 및 의사 결정 순서예요. 이 초인종은 인터넷 대신 USB 케이블로 이어져 있고, 판단은 모두 기기 안에서 해요.
+  </Order>
+  <Callout type="think" title="이 초인종이 더 똑똑해지려면?">
+    <p>지금은 누르면 무조건 울려요. "밤 10시가 넘으면 소리 대신 빛만", "1분 안에 다섯 번 넘게 누르면 장난으로 보고 무시"처럼 바꾸려면 어떤 데이터가 더 필요할까요? 규칙으로 충분한 것과 학습이 필요한 것을 나눠 생각해 보세요.</p>
+  </Callout>
+  <h3>도전</h3>
+  <ol>
+    <li>세 번째 방문마다 다른 소리(더 높은 "딩동")가 나게 해 보세요. 2교시의 <code>%</code>를 써요.</li>
+    <li>6번 버튼을 "음소거" 단추로 만들어 보세요. 누를 때마다 소리가 켜지고 꺼지지만, 빛과 기록은 항상 남아요.</li>
+  </ol>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="피에조 부저에서 더 높은 소리를 내려면?" options={['tone의 주파수 값을 키운다', 'tone의 시간 값을 키운다', 'delay를 줄인다', '핀 번호를 바꾼다']} answer={0}>
+    소리의 높낮이는 주파수가 정해요. 시간 값은 소리의 길이예요.
+  </Quiz>
+  <Quiz n="2" q="int notes[5] = {262, 294, 330, 349, 392}; 에서 notes[4]의 값은?" options={['349', '392', '4', '없다(오류)']} answer={1}>
+    번호는 0부터 세므로 notes[4]는 다섯째 값인 392예요.
+  </Quiz>
+  <Quiz n="3" q="초인종 코드에서 '눌린 순간만 고르는' 부분은 구동 단계 가운데 무엇에 가장 가까울까요?" options={['센서 데이터 수집', '데이터 전처리 및 압축', '네트워크 연결', '분석 및 의사 결정']} answer={1}>
+    읽은 값 가운데 쓸모 있는 것만 남기고 나머지를 걸러 내는 일이라 전처리에 가까워요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>스마트 디바이스, MCU와 SBC, 센서의 네 세대</li>
+        <li>구동 단계: 수집 → 전처리 및 압축 → 네트워크 연결 → 분석 및 의사 결정</li>
+        <li>판단의 자리: 기기 안과 서버</li>
+        <li>버튼: digitalRead, INPUT_PULLUP, 눌린 순간 찾기</li>
+        <li>라벨: 데이터에 붙이는 정답</li>
+        <li>부저: tone, noTone, 배열과 for 문</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>4일차 예고</h3>
+      <ul>
+        <li>기기끼리 주고받는 약속: 프로토콜</li>
+        <li>DC 모터 돌리기, 가변저항으로 조절하기</li>
+        <li>수행평가 ① (논술)</li>
+      </ul>
+      <p>수행평가 ①은 1~3일차에 배운 "데이터의 흐름"을 바탕으로 해요. 1교시 쪽들의 한 줄 정리를 다시 읽어 두면 좋아요.</p>
+      <p><a href={dayUrl(4)} style="color:#fff">4일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>USB 분리 → 부품 수 확인(버튼 2개, 피에조 부저, 3색 LED 모듈) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

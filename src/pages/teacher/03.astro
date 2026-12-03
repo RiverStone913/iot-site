@@ -1,0 +1,155 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeBlock from '../../components/CodeBlock.astro';
+import { u, periodUrl } from '../../lib/url.js';
+
+const ch1 = `// 실습 2 도전 1: 평소에는 켜져 있다가 누르는 동안만 꺼지기
+  if (digitalRead(BTN) == LOW) {
+    digitalWrite(RED, LOW);
+  } else {
+    digitalWrite(RED, HIGH);
+  }
+
+// 실습 2 도전 2: 누르는 동안 빨강, 떼면 초록 (GREEN = 10, setup에 pinMode 추가)
+  if (digitalRead(BTN) == LOW) {
+    digitalWrite(RED, HIGH);
+    digitalWrite(GREEN, LOW);
+  } else {
+    digitalWrite(RED, LOW);
+    digitalWrite(GREEN, HIGH);
+  }`;
+
+const ch2 = `// 실습 2(음계) 도전 1: 거꾸로 내려오기 — for 문을 고치는 방법
+  for (int i = 7; i >= 0; i--) {
+    tone(BUZZER, notes[i], 250);
+    delay(300);
+  }`;
+
+const ch3 = `// 초인종 도전 1: 세 번째 방문마다 더 높은 딩동
+    if (visits % 3 == 0) {
+      tone(BUZZER, 1319, 250); delay(300);
+      tone(BUZZER, 1047, 400); delay(500);
+    } else {
+      tone(BUZZER, 659, 250);  delay(300);
+      tone(BUZZER, 523, 400);  delay(500);
+    }
+
+// 초인종 도전 2: 6번 버튼으로 음소거
+// 맨 위에:  const int BTN_MUTE = 6;  int lastMute = HIGH;  int mute = 0;
+// setup에:  pinMode(BTN_MUTE, INPUT_PULLUP);
+// loop 맨 앞에:
+  int nowMute = digitalRead(BTN_MUTE);
+  if (lastMute == HIGH && nowMute == LOW) {
+    mute = !mute;
+  }
+  lastMute = nowMute;
+// 소리 내는 두 줄을 감싸기:
+    if (mute == 0) {
+      tone(BUZZER, 659, 250);
+    }
+    delay(300);
+    if (mute == 0) {
+      tone(BUZZER, 523, 400);
+    }
+    delay(500);`;
+---
+<Base title="교사용 · 3일차 운영 메모" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '3일차' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>3일차 운영 메모</h1>
+  <Callout type="teacher" title="이 쪽에 대하여">
+    <p>수업 목록에는 나오지 않고 검색 엔진 수집도 막아 두었지만, 주소를 아는 사람은 누구나 볼 수 있어요. 수행평가 문항, 채점 기준, 학생 정보는 이 쪽에 넣지 않습니다.</p>
+  </Callout>
+
+  <h2 id="before">수업 전 준비</h2>
+  <ul>
+    <li>키트의 버튼이 2개씩 있는지 확인한다. 2교시 실습 4와 3교시 버튼 피아노에 2개가 필요하다. 1개뿐이면 실습 4는 2인 1조로 한다.</li>
+    <li>피에조 부저의 + 표시 위치를 미리 확인한다. 스티커가 붙어 있으면 떼지 않아도 소리가 난다(조금 작아진다).</li>
+    <li>회로는 2교시부터 3교시 끝까지 쌓아 가며 쓴다. 버튼 D5·D6, 3색 LED 모듈 D9·D10·D11, 부저 D8. 중간에 정리시키지 않는다.</li>
+    <li>3교시는 소리가 크다. 옆 교실 수업을 확인하고, "확인이 끝나면 USB를 뽑는다"를 먼저 약속한다.</li>
+  </ul>
+
+  <h2 id="p1">1교시 · 디바이스의 속을 보자</h2>
+  <p><a href={periodUrl(3, 1)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>5분</th><td>생각 열기</td><td>예상을 적게만 하고 답을 주지 않는다. "판단은 어디에서?" 절에서 스마트 스피커 이야기로 되돌아와 스스로 고치게 한다.</td></tr>
+        <tr><th>8분</th><td>스마트 디바이스, MCU와 SBC</td><td>보드의 검은 칩(MCU)을 직접 찾게 한다. 아래 "교과서와 다르게 쓴 곳" 참고.</td></tr>
+        <tr><th>5분</th><td>센서의 네 세대</td><td>교과서도 "엄격한 기준은 없다"고 한다. 외우게 하기보다 "뒤로 갈수록 센서 안에서 하는 일이 늘어난다"는 흐름만 잡는다.</td></tr>
+        <tr><th>10분</th><td>구동 단계</td><td>1일차 서비스 제공 4단계와 나란히 칠판에 적어 비교한다. 차이는 "전처리"가 따로 있다는 것.</td></tr>
+        <tr><th>10분</th><td>전처리 활동</td><td><strong>AI 융합 지점.</strong> -127.0을 넣고 평균을 내면 약 0.9℃가 된다는 것을 직접 계산하게 하면 효과가 크다.</td></tr>
+        <tr><th>8분</th><td>판단의 자리</td><td><strong>AI 융합 지점.</strong> 기준 세 가지(빠르기, 통신이 끊겼을 때, 개인 정보)로 판단하게 한다.</td></tr>
+        <tr><th>4분</th><td>기본 설정 표, 확인 문제</td><td>표는 읽기만 한다. 이미 한 일을 교과서 용어와 잇는 것이 목적이다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>교과서와 다르게 쓴 곳</h3>
+  <ul>
+    <li><strong>아두이노의 분류</strong>: 교과서 53쪽은 SBC 설명에서 "라즈베리파이, 아두이노, 비글본 블랙"을 함께 든다. 아두이노 우노 계열의 두뇌는 MCU이므로, 사이트는 "교과서는 개발 보드로 묶어 소개하지만 일하는 방식은 MCU 쪽"이라고 썼다. 교과서 문장을 그대로 묻는 문제는 내지 않았다.</li>
+    <li><strong>전처리 표의 -127.0</strong>: 실제로 일부 디지털 온도 센서가 연결이 끊겼을 때 내는 값이다. 학생에게는 "있을 수 없는 값"이라는 점만 짚으면 된다.</li>
+    <li><strong>온디바이스와 클라우드</strong>: 교과서 본문에는 없는 구분이다. AI 융합 내용으로 넣었다.</li>
+  </ul>
+  <h3>분류 문제에서 나올 수 있는 질문</h3>
+  <ul>
+    <li>"스마트 거울도 MCU로 만들 수 있지 않나요?" → 간단한 글자 표시는 된다. 문제의 문장은 뉴스·날씨 화면과 음악 재생을 함께 하므로 운영 체제가 있는 SBC가 알맞다.</li>
+    <li>"긴급 제동도 서버가 빠르면 되지 않나요?" → 통신이 한 번이라도 끊기면 사고가 난다. 빠르기보다 "끊겨도 되는가"가 핵심이다.</li>
+  </ul>
+
+  <h2 id="p2">2교시 · 버튼으로 말 걸기</h2>
+  <p><a href={periodUrl(3, 2)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>12분</th><td>실습 1 버튼 읽기</td><td>가장 흔한 실수: 버튼의 같은 쪽 두 다리에 연결(항상 0 또는 항상 1). "대각선"을 강조한다. 키트 교안은 5·6번 핀을 쓰며, 사이트도 같다.</td></tr>
+        <tr><th>5분</th><td>왜 누르면 0일까</td><td>INPUT으로 바꿔 떠 있는 핀을 직접 보게 하면 설명이 필요 없다. 시간이 모자라면 시범만 한다.</td></tr>
+        <tr><th>8분</th><td>실습 2 누르는 동안 켜기</td><td>3색 LED 모듈은 지난 시간 그대로 9·10·11번.</td></tr>
+        <tr><th>10분</th><td>실습 3 누를 때마다 바꾸기</td><td>오늘 가장 어려운 부분. "바로 전"과 "지금"을 칠판에 시간 순서로 그려 준다. delay(20)을 지우고 올려 보면 디바운스가 왜 필요한지 보인다(가끔 두 번 바뀐다).</td></tr>
+        <tr><th>12분</th><td>실습 4 라벨 기록기</td><td><strong>AI 융합 지점.</strong> 코드는 설명하지 않고 올려서 쓰게 한다. 20번을 끝낸 뒤 짝과 경계를 비교하는 대화가 핵심이다.</td></tr>
+        <tr><th>3분</th><td>확인 문제</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={ch1} title="실습 2 도전 예시 답" />
+  <h3>라벨 기록기에서 끌어낼 것</h3>
+  <ul>
+    <li>사람마다 경계가 다르다. → "누구의 라벨로 학습시키느냐에 따라 인공지능의 기준이 달라진다."</li>
+    <li>한 사람의 기록 안에도 어긋나는 줄이 있다. → "라벨에도 잡음이 있다." 1교시 전처리와 잇는다.</li>
+    <li>눈은 밝기를 숫자에 비례해 느끼지 않는다(낮은 값에서 차이를 크게 느낀다). 경계가 128보다 한참 낮게 나오는 학생이 많다. 질문이 나오면 그대로 설명한다.</li>
+    <li>기록은 5일차 "데이터로 기준 정하기"의 예고다. 그때는 <a href={u('lab/')}>센서 데이터 실험실</a>에서 조도 센서 값에 라벨을 붙인다.</li>
+  </ul>
+
+  <h2 id="p3">3교시 · 소리로 알리기</h2>
+  <p><a href={periodUrl(3, 3)}>학생용 쪽 열기</a></p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>내용</th><th>운영 메모</th></tr></thead>
+      <tbody>
+        <tr><th>3분</th><td>생각 열기</td><td></td></tr>
+        <tr><th>10분</th><td>부저와 주파수, 실습 1</td><td>소리가 안 나면 + 방향, 8번 핀, GND 순으로 확인한다.</td></tr>
+        <tr><th>10분</th><td>실습 2 음계</td><td>배열과 for 문이 처음 나온다. "번호는 0부터"를 손가락으로 세며 확인한다.</td></tr>
+        <tr><th>7분</th><td>실습 3 멜로디</td><td>복사해 올리고 듣는 것으로 충분하다. 자기 멜로디는 일찍 끝난 학생의 추가 활동이다.</td></tr>
+        <tr><th>5분</th><td>실습 4 버튼 피아노</td><td>else if 소개. 시간이 모자라면 건너뛰어도 종합 실습에 지장이 없다.</td></tr>
+        <tr><th>12분</th><td>종합 실습 초인종</td><td>코드의 ①~④ 주석을 1교시 구동 단계와 잇는다. 순서 문제로 확인.</td></tr>
+        <tr><th>3분</th><td>확인 문제, 정리</td><td>버튼 2개, 부저, 3색 LED 모듈이 돌아왔는지 확인. 수행평가 ① 일정을 다시 알린다.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <CodeBlock code={ch2} title="음계 도전 예시 답" />
+  <CodeBlock code={ch3} title="초인종 도전 예시 답" />
+  <h3>알아 둘 기술 사항</h3>
+  <ul>
+    <li><strong>tone과 analogWrite</strong>: 우노에서 <code>tone</code>을 쓰는 동안에는 3번과 11번 핀의 <code>analogWrite</code>가 제대로 동작하지 않는다(같은 타이머를 쓴다). 그래서 초인종 코드는 LED를 <code>digitalWrite</code>로 켠다. 학생이 부저와 3색 LED의 파랑(11번) 밝기 조절을 함께 쓰려다 막히면 이것이 원인이다.</li>
+    <li><strong>멜로디</strong>: "비행기"는 미국 전래 동요 가락(Mary Had a Little Lamb)이라 저작권 문제가 없다. 키트 교안에 있는 "학교 종"은 저작권이 남아 있어 사이트에 싣지 않았다.</li>
+    <li><strong>"이 초인종이 더 똑똑해지려면?"</strong>: "밤 10시 이후"는 시각 데이터와 규칙으로 충분하다. "장난인지 아닌지"는 기준을 정하기 어려워 누른 간격 기록과 라벨(장난이었다/아니었다)이 필요하다. 2교시 라벨과 잇는다.</li>
+  </ul>
+
+  <h2 id="todo">확인이 필요한 것</h2>
+  <ul>
+    <li><strong>성취기준 코드</strong>: 1교시 [사자 02-01-01], [사자 02-01-02], 2·3교시 [사자 02-01-02], [사자 02-01-03]으로 적었다.</li>
+    <li><strong>버튼 연결 방식</strong>: 키트 교안의 앞쪽 예제는 외부 저항을 쓰는 방식이고 뒤쪽 예제는 <code>INPUT_PULLUP</code>이다. 사이트는 저항이 필요 없는 <code>INPUT_PULLUP</code>으로 통일했다.</li>
+    <li>회로는 실물로 확인하지 않았다. 코드는 아두이노 우노 기준으로 컴파일만 확인했다. 도전 예시 답의 조각 코드는 컴파일하지 않았다.</li>
+  </ul>
+</Base>

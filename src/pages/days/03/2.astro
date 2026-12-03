@@ -1,0 +1,277 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import ButtonFig from '../../../components/figures/ButtonFig.astro';
+
+const btnRead = `const int BTN = 5;
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BTN, INPUT_PULLUP);     // 입력으로 쓰기 (안 누르면 HIGH)
+}
+
+void loop() {
+  int value = digitalRead(BTN);   // 핀의 상태 읽기: HIGH(1) 또는 LOW(0)
+  Serial.println(value);
+  delay(100);
+}`;
+
+const btnLed = `const int BTN = 5;
+const int RED = 9;
+
+void setup() {
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(RED, OUTPUT);
+}
+
+void loop() {
+  if (digitalRead(BTN) == LOW) {  // 눌렸으면
+    digitalWrite(RED, HIGH);
+  } else {                        // 아니면
+    digitalWrite(RED, LOW);
+  }
+}`;
+
+const toggle = `const int BTN = 5;
+const int RED = 9;
+
+int last = HIGH;                  // 바로 전에 읽은 버튼 상태
+int on = 0;                       // LED 상태 (0: 꺼짐, 1: 켜짐)
+
+void setup() {
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(RED, OUTPUT);
+}
+
+void loop() {
+  int now = digitalRead(BTN);
+
+  if (last == HIGH && now == LOW) {   // 안 눌림 → 눌림으로 바뀐 순간
+    on = !on;                         // 0이면 1로, 1이면 0으로
+    digitalWrite(RED, on);
+  }
+
+  last = now;                         // 지금 상태를 기억해 두기
+  delay(20);                          // 버튼의 떨림이 지나가길 기다리기
+}`;
+
+const cycle = `const int BTN = 5;
+const int R = 9;
+const int G = 10;
+const int B = 11;
+
+int last = HIGH;
+int count = 0;                    // 누른 횟수
+
+void setup() {
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+}
+
+void loop() {
+  int now = digitalRead(BTN);
+  if (last == HIGH && now == LOW) {
+    count = count + 1;
+    int step = count % 4;             // 4로 나눈 나머지: 1, 2, 3, 0, 1, 2, ...
+    digitalWrite(R, step == 1);
+    digitalWrite(G, step == 2);
+    digitalWrite(B, step == 3);       // step이 0이면 모두 꺼짐
+  }
+  last = now;
+  delay(20);
+}`;
+
+const labeler = `const int BTN_YES = 5;            // "밝다" 버튼
+const int BTN_NO = 6;             // "어둡다" 버튼
+const int LED = 9;
+
+int value = 0;                    // 지금 보여 주는 밝기 (0~255)
+
+void showNext() {                 // 새 밝기를 골라 보여 주기
+  value = random(0, 256);
+  analogWrite(LED, value);
+}
+
+void record(int label) {          // 밝기와 내 판단을 한 줄로 남기기
+  Serial.print(value);
+  Serial.print(",");
+  Serial.println(label);
+  analogWrite(LED, 0);
+  delay(400);
+  while (digitalRead(BTN_YES) == LOW || digitalRead(BTN_NO) == LOW) {
+    // 버튼에서 손을 뗄 때까지 기다리기
+  }
+  showNext();
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(BTN_YES, INPUT_PULLUP);
+  pinMode(BTN_NO, INPUT_PULLUP);
+  pinMode(LED, OUTPUT);
+  randomSeed(analogRead(A0));     // 켤 때마다 다른 순서가 나오게
+  Serial.println("value,label");  // 첫 줄: 각 칸의 이름
+  showNext();
+}
+
+void loop() {
+  if (digitalRead(BTN_YES) == LOW) record(1);   // 밝다 = 1
+  if (digitalRead(BTN_NO) == LOW) record(0);    // 어둡다 = 0
+}`;
+
+const labelSample = `value,label
+203,1
+41,0
+118,1
+96,0
+250,1
+77,0`;
+---
+<Lesson
+  day={3}
+  period={2}
+  standards={['사자 02-01-02', '사자 02-01-03']}
+  goals={[
+    'digitalRead로 버튼의 상태를 읽고, 누르면 LOW가 되는 까닭을 설명할 수 있다.',
+    '버튼을 누르는 순간을 찾아내 LED를 켜고 끄는 스위치를 만들 수 있다.',
+    '버튼으로 내 판단(라벨)을 데이터에 붙여 기록하고, 라벨이 무엇인지 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 기기에게 말을 거는 가장 단순한 방법</h2>
+  <p>지난 시간에는 키보드로 숫자를 보내 LED를 켰어요. 하지만 엘리베이터, 전자레인지, 초인종에는 키보드가 없어요. <strong>버튼</strong>이 있어요. 버튼은 "눌렸다"와 "안 눌렸다" 두 가지만 알려 주는 가장 단순한 입력 장치예요.</p>
+  <p>지금까지는 보드가 내보내기(출력)만 했어요. 오늘 처음으로 보드가 바깥의 상태를 <strong>읽어요(입력)</strong>. 1교시의 구동 단계로 말하면 ① 수집이에요.</p>
+
+  <h2 id="read">실습 1: 버튼 상태 읽기</h2>
+  <Activity title="버튼 연결하고 값 보기" time="약 10분" kind="실습">
+    <p><strong>준비물</strong>: 버튼 1개, 점퍼선 2개, 브레드보드</p>
+    <figure>
+      <ButtonFig />
+      <figcaption>D5 → 버튼 → GND. 버튼은 브레드보드 가운데 홈을 건너가게 꽂아요.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>USB를 뽑아요.</strong></li>
+      <li>버튼을 브레드보드 가운데 홈 위에 걸쳐 꽂아요. 다리 네 개가 홈의 양쪽으로 두 개씩 들어가요. 꾹 눌러 끝까지 넣어요.</li>
+      <li>버튼의 한쪽 다리를 5번 핀에, <strong>대각선 반대쪽 다리</strong>를 GND에 이어요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+      <li>버튼을 눌렀다 뗐다 하며 숫자가 어떻게 바뀌는지 봐요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={btnRead} title="버튼 상태를 시리얼로 보기" result="버튼을 안 누르면 1, 누르고 있으면 0이 나와요." />
+  <Quiz q="버튼을 누르고 있을 때 시리얼 모니터에 나오는 값은?" options={['1', '0', '5', '누를 때마다 다르다']} answer={1}>
+    누르면 5번 핀이 GND와 이어져 LOW(0)가 돼요. 거꾸로 느껴지지만 가장 흔히 쓰는 연결 방법이에요.
+  </Quiz>
+
+  <h3>왜 누르면 0일까?</h3>
+  <p>입력 핀은 아무것도 연결되어 있지 않으면 값이 정해지지 않아요. 주변의 전기 잡음에 따라 0과 1이 제멋대로 나와요. 이것을 "떠 있다(플로팅)"고 해요.</p>
+  <p><code>INPUT_PULLUP</code>은 보드 안에 들어 있는 저항으로 핀을 5V 쪽에 약하게 묶어 둬요. 그래서 평소에는 HIGH(1)이고, 버튼을 눌러 GND와 직접 이어지면 LOW(0)가 돼요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>버튼</th><th>5번 핀이 이어진 곳</th><th>digitalRead 값</th></tr></thead>
+      <tbody>
+        <tr><th>안 누름</th><td>보드 안 저항을 거쳐 5V</td><td>HIGH (1)</td></tr>
+        <tr><th>누름</th><td>버튼을 거쳐 GND</td><td>LOW (0)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout type="more" title="직접 확인해 보기">
+    <p><code>INPUT_PULLUP</code>을 <code>INPUT</code>으로 바꿔 업로드하고, 버튼을 누르지 않은 채 점퍼선 근처에 손을 가져가 보세요. 값이 제멋대로 바뀌면 그것이 떠 있는 핀이에요. 확인한 뒤에는 꼭 되돌려 놓아요.</p>
+  </Callout>
+
+  <h2 id="led">실습 2: 누르는 동안 켜기</h2>
+  <Activity title="버튼 + 3색 LED" time="약 8분" kind="실습">
+    <p><strong>준비물 추가</strong>: 3색 LED 모듈, 점퍼선 4개</p>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 지난 시간처럼 3색 LED 모듈을 연결해요. R → D9, G → D10, B → D11, − → GND.</li>
+      <li>버튼은 그대로 둬요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={btnLed} title="누르는 동안 빨강 켜기" result="버튼을 누르고 있는 동안만 빨간빛이 켜져요." />
+  <Callout title="새로 나온 것: else">
+    <p><code>if (조건) &#123; A &#125; else &#123; B &#125;</code>는 "조건이 맞으면 A, 아니면 B"예요. 둘 중 하나는 반드시 실행돼요.</p>
+  </Callout>
+  <h3>도전</h3>
+  <ol>
+    <li>거꾸로 만들어 보세요. 평소에는 켜져 있다가 누르는 동안만 꺼지게 해요.</li>
+    <li>누르는 동안은 빨강, 떼면 초록이 켜지게 해 보세요.</li>
+  </ol>
+
+  <h2 id="toggle">실습 3: 누를 때마다 켜고 끄기</h2>
+  <p>방의 전등 스위치는 누르고 있지 않아도 켜져 있어요. 한 번 누르면 켜지고 다시 누르면 꺼져요. 이렇게 만들려면 "눌려 있는가"가 아니라 <strong>"방금 눌렸는가"</strong>를 알아내야 해요.</p>
+  <ol class="flow">
+    <li><b>바로 전</b>안 눌림 (HIGH)</li>
+    <li class="is-on"><b>지금</b>눌림 (LOW)</li>
+    <li><b>결론</b>방금 눌렸다!</li>
+  </ol>
+  <CodeBlock code={toggle} title="누를 때마다 켜짐과 꺼짐 바꾸기" result="버튼을 한 번 누르면 켜지고, 다시 누르면 꺼져요. 누르고 있어도 한 번만 바뀌어요." />
+  <Callout title="delay(20)은 왜 넣을까?">
+    <p>버튼 속의 금속판은 눌리는 순간 아주 짧게 여러 번 붙었다 떨어져요. 보드는 너무 빨라서 이것을 "여러 번 눌렀다"고 읽어요. 잠깐 기다려 떨림을 지나 보내는 것을 <span class="term">디바운스</span>라고 해요. 1교시에 배운 <strong>전처리</strong>의 작은 예예요. 쓸모없는 신호를 걸러 내는 일이니까요.</p>
+  </Callout>
+  <Quiz q="위 코드에서 버튼을 3초 동안 계속 누르고 있으면 LED는 몇 번 바뀔까요?" options={['한 번', '3번', '150번쯤', '바뀌지 않는다']} answer={0}>
+    "바로 전에는 안 눌림, 지금은 눌림"인 순간은 처음 한 번뿐이에요. 그 뒤로는 바로 전도 눌림이라 조건이 맞지 않아요.
+  </Quiz>
+  <h3>도전: 누를 때마다 색 바꾸기</h3>
+  <p>누를 때마다 빨강 → 초록 → 파랑 → 꺼짐 순서로 바뀌게 해 보세요. 누른 횟수를 세는 변수가 필요해요.</p>
+  <Reveal label="코드 보기">
+    <CodeBlock code={cycle} title="누를 때마다 색 바꾸기" result="누를 때마다 빨강, 초록, 파랑, 꺼짐이 차례로 돌아가요." />
+    <p><code>%</code>는 나눈 나머지를 구해요. 숫자가 계속 커져도 나머지는 0, 1, 2, 3만 되풀이되므로 "돌아가며 바꾸기"에 자주 써요.</p>
+  </Reveal>
+
+  <h2 id="label">실습 4: 버튼으로 정답 알려 주기</h2>
+  <p>2일차에 "학습으로 판단하려면 데이터가 필요하다"고 했어요. 그런데 숫자만 모은다고 학습이 되지는 않아요. <strong>"이 숫자일 때 정답은 이것"</strong>이라고 누군가 알려 줘야 해요. 이렇게 데이터에 붙이는 정답을 <span class="term">라벨</span>이라고 해요.</p>
+  <div class="split">
+    <div class="card"><span class="tag">데이터만</span><h3>203, 41, 118, 96 …</h3><p>숫자만으로는 무엇이 밝고 무엇이 어두운지 알 수 없어요.</p></div>
+    <div class="card card--dark"><span class="tag">데이터 + 라벨</span><h3>203 밝다, 41 어둡다 …</h3><p>정답이 붙어 있으면 "어디부터가 밝은 것인지"를 데이터에서 찾을 수 있어요.</p></div>
+  </div>
+  <p>버튼 두 개를 "밝다"와 "어둡다" 단추로 써서 내 판단을 기록해 봐요.</p>
+  <Activity title="밝기 라벨 기록기" time="약 12분" kind="실습">
+    <p><strong>준비물 추가</strong>: 버튼 1개, 점퍼선 2개</p>
+    <figure>
+      <ButtonFig two={true} />
+      <figcaption>둘째 버튼은 D6 → 버튼 → GND. 3색 LED 모듈은 그대로 둬요.</figcaption>
+    </figure>
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 둘째 버튼을 6번 핀과 GND 사이에 연결해요.</li>
+      <li>USB를 꽂고 아래 코드를 업로드한 뒤 시리얼 모니터를 열어요.</li>
+      <li>LED가 켜지면 내 느낌대로 판단해요. 밝다고 느끼면 5번 버튼, 어둡다고 느끼면 6번 버튼을 눌러요.</li>
+      <li>버튼을 누르면 기록이 한 줄 남고, 다른 밝기가 나와요. <strong>20번</strong> 되풀이해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={labeler} title="밝기 라벨 기록기" result="LED가 매번 다른 밝기로 켜지고, 버튼을 누를 때마다 '밝기,라벨'이 한 줄씩 기록돼요." />
+  <CodeBlock code={labelSample} lang="text" title="시리얼 모니터에 쌓인 기록 (예)" />
+  <Activity title="내 기록 들여다보기" time="약 5분" kind="짝 활동">
+    <ol class="steps">
+      <li>내 기록에서 "밝다(1)"라고 한 값 가운데 가장 작은 값과, "어둡다(0)"라고 한 값 가운데 가장 큰 값을 찾아요.</li>
+      <li>그 둘 사이 어딘가가 내가 느끼는 밝음과 어두움의 경계예요. 짝의 경계와 비교해 보세요.</li>
+      <li>내 기록 안에 서로 어긋나는 줄이 있나요? (예: 96은 어둡다고 했는데 90은 밝다고 함)</li>
+    </ol>
+  </Activity>
+  <Memo id="d03p2-label" label="나의 경계는 어디쯤? 짝과 달랐던 점은?" rows={3} placeholder="예: 내 경계는 100~118 사이, 짝은 140쯤. 어긋나는 줄이 2개 있었다." />
+  <Callout type="think" title="라벨은 사람이 붙여요">
+    <p>같은 밝기를 보고도 사람마다 라벨이 다르고, 같은 사람도 때에 따라 달라요. 인공지능은 사람이 붙인 라벨을 정답으로 믿고 배우기 때문에, 라벨이 흔들리면 배운 기준도 흔들려요. 이렇게 정답이 붙은 데이터로 배우는 방법을 <span class="term">지도 학습</span>이라고 해요.</p>
+  </Callout>
+  <p>오늘 모은 것은 "보여 준 밝기"에 붙인 라벨이에요. 4월에 조도 센서를 배우면 <strong>센서가 잰 값</strong>에 라벨을 붙이고, 그 데이터에서 기준값을 찾아볼 거예요.</p>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Fill q="빈칸을 채워 정리해 보세요.">
+    <p>핀의 상태를 읽는 명령은 <Blank answer="digitalRead|digitalRead()" label="첫째 빈칸" />예요. <code>INPUT_PULLUP</code>으로 설정한 핀은 버튼을 누르지 않으면 <Blank answer="HIGH|high|1" label="둘째 빈칸" />, 누르면 <Blank answer="LOW|low|0" label="셋째 빈칸" />가 돼요.</p>
+  </Fill>
+  <Quiz n="1" q="pinMode(5, INPUT)으로만 설정하고 아무것도 연결하지 않은 핀을 읽으면?" options={['항상 0이 나온다', '항상 1이 나온다', '0과 1이 제멋대로 나온다', '오류가 나서 업로드되지 않는다']} answer={2}>
+    연결되지 않은 입력 핀은 "떠 있어서" 주변 잡음에 따라 값이 바뀌어요. 그래서 INPUT_PULLUP으로 평소 값을 정해 둬요.
+  </Quiz>
+  <Quiz n="2" q="'누를 때마다 켜짐과 꺼짐이 바뀌는' 스위치를 만들 때 꼭 필요한 것은?" options={['더 긴 점퍼선', '바로 전 버튼 상태를 기억하는 변수', 'analogWrite', '시리얼 모니터']} answer={1}>
+    "방금 눌렸다"를 알려면 바로 전 상태와 지금 상태를 비교해야 해요. 그래서 바로 전 상태를 변수에 담아 둬요.
+  </Quiz>
+  <Quiz n="3" q="'라벨'에 대한 설명으로 알맞은 것은?" options={['센서가 스스로 붙이는 번호', '데이터에 붙이는 정답으로, 흔히 사람이 붙인다', '데이터를 압축한 결과', '통신 속도의 단위']} answer={1}>
+    라벨은 "이 데이터의 정답은 이것"이라고 알려 주는 표시예요. 정답이 붙은 데이터로 배우는 것이 지도 학습이에요.
+  </Quiz>
+</Lesson>

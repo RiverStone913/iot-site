@@ -1,0 +1,46 @@
+---
+// 버튼 연결 그림. two 를 주면 버튼 두 개(D5, D6)를 그린다.
+const { two = false } = Astro.props;
+const btns = two
+  ? [{ y: 80, pin: 'D5', wire: '#2563a8' }, { y: 170, pin: 'D6', wire: '#7a3fa0' }]
+  : [{ y: 110, pin: 'D5', wire: '#2563a8' }];
+const gndY = two ? 250 : 210;
+const h = two ? 300 : 260;
+const id = two ? 'btn2' : 'btn1';
+---
+<svg viewBox={`0 0 620 ${h}`} role="img" aria-labelledby={`${id}-t ${id}-d`} font-family="inherit">
+  <title id={`${id}-t`}>{two ? '버튼 두 개 연결' : '버튼 연결'}</title>
+  <desc id={`${id}-d`}>{two
+    ? '첫째 버튼의 한쪽 다리는 보드의 5번 핀에, 둘째 버튼의 한쪽 다리는 6번 핀에 연결한다. 두 버튼의 반대쪽 다리는 모두 GND로 이어진다. 저항은 쓰지 않는다.'
+    : '버튼의 한쪽 다리는 보드의 5번 핀에, 대각선 반대쪽 다리는 GND에 연결한다. 저항은 쓰지 않는다. 버튼을 누르면 5번 핀이 GND와 이어진다.'}</desc>
+  <rect x="20" y="30" width="150" height={h - 60} rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="86" y={h / 2} font-size="15" font-weight="700" fill="#fff" text-anchor="middle" transform={`rotate(-90 86 ${h / 2})`}>오렌지보드</text>
+  {btns.map((b) => (
+    <g>
+      <rect x="156" y={b.y - 7} width="14" height="14" fill="#20282c" />
+      <text x="150" y={b.y + 5} font-size="14" font-weight="700" fill="#fff" text-anchor="end">{b.pin}</text>
+      <path d={`M170 ${b.y} H330`} stroke={b.wire} stroke-width="4" fill="none" stroke-linecap="round" />
+      <rect x="330" y={b.y - 30} width="70" height="60" rx="8" fill="#3a444a" stroke="#20282c" stroke-width="2" />
+      <circle cx="365" cy={b.y} r="17" fill="#c0392b" stroke="#7d2318" stroke-width="2" />
+      <circle cx="330" cy={b.y} r="5" fill="#d6dee2" stroke="#20282c" stroke-width="1.5" />
+      <circle cx="400" cy={b.y} r="5" fill="#d6dee2" stroke="#20282c" stroke-width="1.5" />
+      <path d={`M400 ${b.y} H500`} stroke="#20282c" stroke-width="4" fill="none" stroke-linecap="round" />
+      <text x="365" y={b.y - 38} font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">버튼</text>
+    </g>
+  ))}
+  <path d={`M500 ${btns[0].y} V${gndY} H170`} stroke="#20282c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="156" y={gndY - 7} width="14" height="14" fill="#20282c" />
+  <text x="150" y={gndY + 5} font-size="14" font-weight="700" fill="#fff" text-anchor="end">GND</text>
+  <text x="340" y={gndY + 24} font-size="12" fill="#56676f" text-anchor="middle">버튼의 반대쪽 다리는 GND로. 저항은 쓰지 않아요.</text>
+  <g transform={`translate(520 ${two ? 60 : 40})`}>
+    <text x="40" y="0" font-size="12" font-weight="700" fill="#0b3c49" text-anchor="middle">위에서 본 버튼</text>
+    <rect x="12" y="12" width="56" height="56" rx="6" fill="#3a444a" />
+    <circle cx="40" cy="40" r="15" fill="#c0392b" />
+    <g fill="#d6dee2" stroke="#20282c" stroke-width="1.5">
+      <circle cx="12" cy="20" r="6" /><circle cx="68" cy="20" r="6" /><circle cx="12" cy="60" r="6" /><circle cx="68" cy="60" r="6" />
+    </g>
+    <g fill="#f28c28" stroke="#9a4b06" stroke-width="1.5"><circle cx="12" cy="20" r="6" /><circle cx="68" cy="60" r="6" /></g>
+    <text x="40" y="88" font-size="11" fill="#56676f" text-anchor="middle">대각선 두 다리를</text>
+    <text x="40" y="102" font-size="11" fill="#56676f" text-anchor="middle">쓰면 틀리지 않아요</text>
+  </g>
+</svg>
