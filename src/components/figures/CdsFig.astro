@@ -1,0 +1,36 @@
+---
+---
+<svg viewBox="0 0 640 280" role="img" aria-labelledby="cds-t cds-d" font-family="inherit">
+  <title id="cds-t">조도 센서 연결</title>
+  <desc id="cds-d">보드의 5V는 10킬로옴 저항으로 이어지고, 저항의 반대쪽은 조도 센서의 한쪽 다리와 만난다. 이 만나는 곳을 보드의 A0 핀에 연결한다. 조도 센서의 다른 다리는 GND로 간다. 어두워지면 조도 센서의 저항이 커져 A0에서 읽는 값이 커지고, 밝아지면 값이 작아진다.</desc>
+  <rect x="20" y="30" width="140" height="220" rx="12" fill="#E8791A" stroke="#9a4b06" stroke-width="2" />
+  <text x="76" y="140" font-size="15" font-weight="700" fill="#fff" text-anchor="middle" transform="rotate(-90 76 140)">오렌지보드</text>
+  <g fill="#20282c"><rect x="146" y="63" width="14" height="14" /><rect x="146" y="133" width="14" height="14" /><rect x="146" y="203" width="14" height="14" /></g>
+  <g font-size="14" font-weight="700" fill="#fff" text-anchor="end"><text x="140" y="75">5V</text><text x="140" y="145">A0</text><text x="140" y="215">GND</text></g>
+  <path d="M160 70 H360 V84" stroke="#c0392b" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- 10k 저항 (세로) -->
+  <rect x="347" y="84" width="26" height="46" rx="11" fill="#e9d3a8" stroke="#8a6d3b" stroke-width="2" />
+  <rect x="348" y="92" width="24" height="5" fill="#7b4a1e" /><rect x="348" y="101" width="24" height="5" fill="#20282c" /><rect x="348" y="110" width="24" height="5" fill="#f28c28" /><rect x="348" y="120" width="24" height="4" fill="#c9a100" />
+  <text x="386" y="104" font-size="13" font-weight="700" fill="#0b3c49">10kΩ 저항</text>
+  <text x="386" y="121" font-size="11" fill="#56676f">갈색, 검정, 주황</text>
+  <!-- 만나는 점 → A0 -->
+  <path d="M360 130 V152" stroke="#20282c" stroke-width="4" stroke-linecap="round" />
+  <path d="M160 140 H360" stroke="#c9a100" stroke-width="4" stroke-linecap="round" />
+  <circle cx="360" cy="140" r="5.5" fill="#20282c" />
+  <!-- 조도 센서 -->
+  <circle cx="360" cy="176" r="24" fill="#f6e3b4" stroke="#8a6d3b" stroke-width="2" />
+  <path d="M346 166 h28 v7 h-28 v7 h28 v7 h-28" fill="none" stroke="#c0392b" stroke-width="2.5" stroke-linejoin="round" />
+  <text x="396" y="172" font-size="13" font-weight="700" fill="#0b3c49">조도 센서</text>
+  <text x="396" y="189" font-size="11" fill="#56676f">방향 상관없음</text>
+  <path d="M360 200 V210 H160" stroke="#20282c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+
+  <g transform="translate(490 60)">
+    <text x="60" y="0" font-size="13" font-weight="700" fill="#0b3c49" text-anchor="middle">읽는 값</text>
+    <rect x="0" y="16" width="120" height="58" rx="10" fill="#fff8e1" stroke="#e6cf8b" />
+    <text x="60" y="38" font-size="12" fill="#56676f" text-anchor="middle">밝을 때</text>
+    <text x="60" y="62" font-size="17" font-weight="700" fill="#1b2a31" text-anchor="middle">값이 작다</text>
+    <rect x="0" y="86" width="120" height="58" rx="10" fill="#0f2a33" />
+    <text x="60" y="108" font-size="12" fill="#cfe3e8" text-anchor="middle">어두울 때</text>
+    <text x="60" y="132" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">값이 크다</text>
+  </g>
+</svg>

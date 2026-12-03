@@ -1,0 +1,243 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { dayUrl, u } from '../../../lib/url.js';
+
+const nightData = `const int CDS = A0;
+const int R = 9;
+const int G = 10;
+const int B = 11;
+
+const int THRESHOLD = 500;        // ← 실험실에서 찾은 내 기준값으로 바꾸기
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+  Serial.println("value,led");
+}
+
+void loop() {
+  int value = analogRead(CDS);
+  int led = 0;
+
+  if (value >= THRESHOLD) {       // 기준값 이상이면 "어둡다" → 켜기
+    led = 1;
+  }
+
+  digitalWrite(R, led);
+  digitalWrite(G, led);
+  digitalWrite(B, led);
+
+  Serial.print(value);
+  Serial.print(",");
+  Serial.println(led);
+  delay(200);
+}`;
+
+const gap = `const int CDS = A0;
+const int R = 9;
+const int G = 10;
+const int B = 11;
+
+const int THRESHOLD = 500;        // 내 기준값
+const int GAP = 30;               // 여유 구간
+
+int led = 0;                      // 지금 조명 상태를 기억
+
+void setup() {
+  pinMode(R, OUTPUT);
+  pinMode(G, OUTPUT);
+  pinMode(B, OUTPUT);
+}
+
+void loop() {
+  int value = analogRead(CDS);
+
+  if (value >= THRESHOLD + GAP) {         // 확실히 어두우면 켜기
+    led = 1;
+  } else if (value <= THRESHOLD - GAP) {  // 확실히 밝으면 끄기
+    led = 0;
+  }                                       // 그 사이면 지금 상태 그대로
+
+  digitalWrite(R, led);
+  digitalWrite(G, led);
+  digitalWrite(B, led);
+  delay(100);
+}`;
+
+const errItems = [
+  { text: '교실 조명 아래 그대로인데 조명이 켜졌다', answer: 0 },
+  { text: '공책으로 가려 어두운데 조명이 켜지지 않았다', answer: 1 },
+  { text: '구름이 살짝 지나갔을 뿐인데 조명이 켜졌다', answer: 0 },
+  { text: '저녁이 되어 글씨가 안 보이는데도 꺼져 있다', answer: 1 },
+];
+---
+<Lesson
+  day={5}
+  period={3}
+  standards={['사자 03-01-01']}
+  goals={[
+    '센서 값에 라벨을 붙여 데이터를 모으고, 그 데이터에서 기준값을 찾을 수 있다.',
+    '기준값이 틀리게 판단한 경우를 두 종류로 나누어 세고, 무엇이 더 큰 문제인지 판단할 수 있다.',
+    '기준을 찾을 때 쓴 데이터와 시험할 때 쓰는 데이터를 구분해야 하는 까닭을 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 기준은 어떻게 정할까</h2>
+  <p>2교시에 기준값 500은 내 자리에 맞지 않았어요. 그럼 어떻게 정할까요? 세 가지 방법을 비교해 봐요.</p>
+  <ul class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+    <li class="card"><span class="tag">방법 1</span><h3>그럴듯한 숫자</h3><p>"가운데쯤이니까 500." 빠르지만 내 상황과 상관이 없어요.</p></li>
+    <li class="card"><span class="tag">방법 2</span><h3>몇 번 보고 어림</h3><p>"밝을 때 200쯤, 가리면 400쯤이니 300." 훨씬 낫지만 몇 번 본 것이 전부예요.</p></li>
+    <li class="card card--dark"><span class="tag">방법 3</span><h3>데이터에서 찾기</h3><p>"켜야 할 때"와 "꺼야 할 때"의 값을 많이 모으고, 둘을 가장 잘 가르는 숫자를 찾아요.</p></li>
+  </ul>
+  <p>방법 3이 3일차에 예고한 것이에요. 그때는 "보여 준 밝기"에 버튼으로 라벨을 붙였고, 오늘은 <strong>센서가 잰 값</strong>에 라벨을 붙여요.</p>
+
+  <h2 id="collect">활동 1: 라벨 붙여 데이터 모으기</h2>
+  <Activity title="밝다 15개, 어둡다 15개" time="약 12분" kind="실습">
+    <ol class="steps">
+      <li>보드에 2교시 실습 1의 "밝기를 숫자로 읽기" 코드를 다시 업로드해요. (숫자만 한 줄씩 보내는 코드)</li>
+      <li><a href={u('lab/')} target="_blank" rel="noopener">센서 데이터 실험실</a>에서 "보드 연결"을 눌러요. 지난 기록이 있으면 "모두 지우기"를 눌러요.</li>
+      <li>라벨 이름이 "밝다"와 "어둡다"인지 확인해요.</li>
+      <li><strong>조명을 꺼도 되는 상황</strong>을 만들고 "밝다" 단추(또는 키보드 1)를 눌러요. 그대로 둘 때, 몸을 조금 기울일 때, 센서를 살짝 돌릴 때처럼 조금씩 다르게 15번.</li>
+      <li><strong>조명을 켜야 하는 상황</strong>을 만들고 "어둡다" 단추(또는 키보드 2)를 눌러요. 손 그늘, 공책 그늘, 책상 아래, 손가락으로 덮기처럼 조금씩 다르게 15번.</li>
+    </ol>
+  </Activity>
+  <Callout type="think" title="헷갈리는 상황도 넣어요">
+    <p>아주 밝을 때와 완전히 덮을 때만 모으면 쉬운 문제가 돼요. 실제로는 "켤까 말까" 싶은 애매한 상황에서 판단이 갈려요. 그런 상황을 일부러 몇 개 넣고, 내가 생각하는 정답으로 라벨을 붙여요.</p>
+  </Callout>
+
+  <h2 id="see">활동 2: 점 그림 읽기</h2>
+  <p>실험실의 "3. 기준값 시험하기"에 점들이 나타나요. 윗줄이 "밝다", 아랫줄이 "어둡다"예요.</p>
+  <Activity title="그림에서 찾기" time="약 4분" kind="관찰">
+    <ol class="steps">
+      <li>"밝다" 점 가운데 가장 큰 값과 "어둡다" 점 가운데 가장 작은 값을 찾아요. 점 위에 마우스를 올리면 값이 보여요.</li>
+      <li>두 무리 사이에 빈 틈이 있나요, 아니면 서로 겹치나요?</li>
+    </ol>
+  </Activity>
+  <Memo id="d05p3-see" label="밝다의 가장 큰 값 / 어둡다의 가장 작은 값 / 겹치는가?" rows={2} placeholder="예: 밝다 최대 310 / 어둡다 최소 290 / 290~310에서 겹친다" />
+
+  <h2 id="threshold">활동 3: 기준값 움직이기</h2>
+  <Activity title="틀린 판단 세기" time="약 8분" kind="실험">
+    <ol class="steps">
+      <li>"기준값 움직이기" 막대를 500에 놓고 "맞게 판단"의 수를 적어요.</li>
+      <li>막대를 천천히 움직이며 맞게 판단한 수가 어떻게 변하는지 봐요. 속이 빈 점이 틀리게 판단한 기록이에요.</li>
+      <li>"가장 잘 맞는 기준값 찾기"를 누르고 그 값을 적어요.</li>
+    </ol>
+  </Activity>
+  <Memo id="d05p3-thr" label="500일 때 맞은 수 / 가장 잘 맞는 기준값과 그때 맞은 수" rows={2} placeholder="예: 500일 때 15/30 / 기준값 301일 때 29/30" />
+  <p>"가장 잘 맞는 기준값 찾기"가 한 일은 단순해요. 가능한 기준값을 하나씩 다 넣어 보고, 내가 붙인 라벨과 가장 많이 맞는 값을 고른 것이에요.</p>
+  <Callout title="이것이 기계 학습의 가장 단순한 모습이에요">
+    <p>사람이 기준을 써 주는 대신, <strong>라벨이 붙은 데이터</strong>를 주고 컴퓨터가 기준을 찾게 했어요. 2일차의 말로 하면 "규칙으로 판단"에서 "학습으로 판단"으로 한 걸음 옮긴 것이에요. 찾아낸 것은 여전히 숫자 하나지만, 그 숫자가 <strong>내 데이터에서 나왔다</strong>는 점이 달라요.</p>
+  </Callout>
+
+  <h3>틀림에도 두 종류가 있어요</h3>
+  <div class="split">
+    <div class="card"><span class="tag">밝은데 켰다</span><h3>헛켜짐</h3><p>필요 없는데 조명이 켜져요. 전기가 낭비돼요.</p></div>
+    <div class="card"><span class="tag">어두운데 안 켰다</span><h3>놓침</h3><p>필요한데 조명이 켜지지 않아요. 불편하거나 위험해요.</p></div>
+  </div>
+  <Classify q="어느 쪽 틀림일까요?" bins={['헛켜짐', '놓침']} items={errItems}>
+    켤 필요가 없는데 켜면 헛켜짐, 켜야 하는데 안 켜면 놓침이에요. 실험실은 이 둘을 따로 세어 보여 줘요.
+  </Classify>
+  <Activity title="무엇이 더 큰 문제일까?" time="약 4분" kind="짝 토의">
+    <p>기준값을 낮추면(더 쉽게 켜지게 하면) 놓침은 줄고 헛켜짐이 늘어요. 높이면 그 반대예요. 둘을 함께 없앨 수 없다면 어느 쪽을 줄여야 할까요? 아래 두 경우를 따로 생각해 보세요.</p>
+    <ul>
+      <li>내 책상의 스탠드</li>
+      <li>밤길 골목의 가로등</li>
+    </ul>
+  </Activity>
+  <Reveal label="생각해 볼 점 보기">
+    <ul>
+      <li>책상 스탠드는 놓쳐도 손으로 켜면 돼요. 자꾸 켜지는 헛켜짐이 더 거슬릴 수 있어요.</li>
+      <li>골목 가로등은 놓치면 안전 문제가 생겨요. 전기를 조금 더 쓰더라도 놓침을 줄이는 쪽으로 기준을 잡아요.</li>
+      <li>"가장 많이 맞는 기준"이 언제나 가장 좋은 기준은 아니에요. 어떤 틀림이 더 큰 피해를 주는지에 따라 사람이 정해야 해요.</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="apply">활동 4: 보드에 옮기고 시험하기</h2>
+  <Activity title="내 기준값으로 야간등 완성" time="약 8분" kind="실습">
+    <ol class="steps">
+      <li>실험실에서 "CSV로 내려받기"를 눌러 데이터를 저장하고, "연결 끊기"를 눌러요.</li>
+      <li>아래 코드의 <code>THRESHOLD</code>를 내가 찾은 기준값으로 바꿔 업로드해요.</li>
+      <li><strong>시험</strong>: 데이터를 모을 때 하지 않았던 새로운 상황 10가지를 만들어요. (필통 그늘, 옆 친구의 손, 의자에서 일어섰을 때 등) 상황마다 조명이 내 생각대로 동작했는지 세어요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={nightData} title="데이터에서 찾은 기준값으로 켜고 끄기" result="내 자리의 밝기에 맞게 켜지고 꺼져요. 시리얼 모니터에 '값,조명 상태'가 기록돼요." />
+  <Memo id="d05p3-test" label="새로운 상황 10번 가운데 맞게 동작한 횟수 / 틀린 상황은 무엇이었나" rows={3} />
+  <Callout title="왜 새로운 상황으로 시험할까?">
+    <p>기준을 찾을 때 쓴 데이터로 다시 시험하면 당연히 잘 맞아요. 이미 본 문제로 시험을 치는 것과 같아요. 정말 쓸모 있는지는 <strong>처음 보는 상황</strong>에서 맞는지로 알 수 있어요. 기준을 찾는 데 쓴 데이터를 <span class="term">학습 데이터</span>, 확인하는 데 쓰는 새 데이터를 <span class="term">시험 데이터</span>라고 해요.</p>
+  </Callout>
+  <Order q="오늘 한 일을 순서대로 놓아 보세요." items={[
+    '센서 값에 라벨을 붙여 데이터를 모은다',
+    '데이터를 그림으로 보고 두 무리가 어떻게 나뉘는지 살핀다',
+    '라벨과 가장 잘 맞는 기준값을 찾는다',
+    '기준값을 보드 코드에 옮긴다',
+    '처음 보는 상황으로 시험한다',
+  ]}>
+    데이터 모으기 → 살펴보기 → 기준 찾기(학습) → 적용 → 시험. 큰 인공지능을 만들 때도 뼈대는 같아요.
+  </Order>
+
+  <h2 id="limit">이 방법의 한계</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>한계</th><th>왜 생길까</th><th>어떻게 줄일까</th></tr></thead>
+      <tbody>
+        <tr><th>자리를 옮기면 틀린다</th><td>데이터를 모은 곳의 밝기에 맞춰진 기준이라서</td><td>쓸 곳에서 데이터를 모으거나, 여러 곳의 데이터를 함께 모아요.</td></tr>
+        <tr><th>시간이 지나면 틀린다</th><td>낮과 저녁, 맑은 날과 흐린 날의 밝기가 달라서</td><td>여러 시간대의 데이터를 넣고, 가끔 다시 모아 기준을 고쳐요.</td></tr>
+        <tr><th>라벨이 사람마다 다르다</th><td>"어둡다"의 느낌이 서로 달라서 (3일차 라벨 기록기)</td><td>쓸 사람이 직접 라벨을 붙이거나, 여러 사람의 라벨을 모아요.</td></tr>
+        <tr><th>숫자 하나로는 못 가르는 것이 있다</th><td>밝기만으로는 "사람이 있는지"를 알 수 없어서</td><td>다른 센서의 값을 함께 써요. (6일차, 7일차)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>도전: 경계에서 깜빡이지 않게</h3>
+  <p>값이 기준값 근처에서 흔들리면 조명이 깜빡거려요. 켜는 기준과 끄는 기준 사이에 여유 구간을 두면 막을 수 있어요.</p>
+  <Reveal label="코드 보기">
+    <CodeBlock code={gap} title="여유 구간을 둔 야간등" result="값이 기준값 근처에서 조금 흔들려도 조명이 깜빡이지 않아요." />
+    <p>집의 보일러와 에어컨도 같은 방법을 써요. 설정 온도에서 조금 벗어나야 켜지고 꺼져서, 자꾸 켰다 껐다 하지 않아요.</p>
+  </Reveal>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="'가장 잘 맞는 기준값 찾기'가 기준을 정하는 방법은?" options={['0과 1023의 가운데 값을 고른다', '가능한 기준값을 넣어 보고 라벨과 가장 많이 맞는 값을 고른다', '가장 최근에 읽은 값을 고른다', '사람이 입력한 값을 그대로 쓴다']} answer={1}>
+    라벨이 붙은 데이터를 기준으로, 틀린 판단이 가장 적은 값을 찾아요.
+  </Quiz>
+  <Quiz n="2" q="기준을 찾을 때 쓴 데이터로만 시험하면 안 되는 까닭은?" options={['데이터가 지워져서', '이미 본 데이터에는 당연히 잘 맞아서, 처음 보는 상황에서도 맞는지 알 수 없기 때문에', '센서가 닳아서', '통신 속도가 느려져서']} answer={1}>
+    학습 데이터에 잘 맞는 것과 새로운 상황에 잘 맞는 것은 달라요. 그래서 시험 데이터를 따로 써요.
+  </Quiz>
+  <Quiz n="3" q="밤길 골목의 가로등이라면 어느 쪽 틀림을 더 줄여야 할까요?" options={['헛켜짐 (밝은데 켜짐)', '놓침 (어두운데 안 켜짐)', '둘 다 상관없다', '틀림을 셀 필요가 없다']} answer={1}>
+    어두운데 켜지지 않으면 안전 문제가 생겨요. 전기를 조금 더 쓰더라도 놓침을 줄이는 쪽으로 기준을 잡아요.
+  </Quiz>
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 배운 것</h3>
+      <ul>
+        <li>센서와 신호 처리, 아날로그와 디지털</li>
+        <li>A/D 변환: 표본화 → 양자화 → 부호화, 10비트와 1023</li>
+        <li>수동형 센서와 능동형 센서, 조도 센서의 원리</li>
+        <li>analogRead로 밝기 읽기, map과 constrain</li>
+        <li>라벨 붙인 데이터에서 기준값 찾기, 헛켜짐과 놓침</li>
+        <li>학습 데이터와 시험 데이터</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>6일차 예고</h3>
+      <ul>
+        <li>일상 속 센서 시스템 분석하기</li>
+        <li>초음파 센서로 거리 재기</li>
+        <li>동작 감지(PIR) 센서로 사람 알아채기</li>
+      </ul>
+      <p><a href={dayUrl(6)} style="color:#fff">6일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="정리 정돈">
+    <p>실험실 "연결 끊기" → USB 분리 → 부품 수 확인(조도 센서, 10kΩ 저항, 3색 LED 모듈) → 키트 반납 → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>

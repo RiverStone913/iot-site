@@ -1,0 +1,49 @@
+---
+// A/D 변환 세 단계를 한 그림에: 부드러운 곡선(아날로그) → 일정한 간격으로 값 뽑기(표본화) → 가까운 단계로 맞추기(양자화) → 2진수(부호화)
+const L = 60, T = 30, W = 520, H = 160; // 그래프 영역
+const levels = 8;
+const n = 9; // 표본 개수
+const f = (t) => 3.5 + 2.6 * Math.sin(t * 2.1 + 0.4) + 0.9 * Math.sin(t * 5.3); // 0~7 사이의 곡선
+const X = (t) => L + (t / (n - 1)) * W;
+const Y = (v) => T + H - (v / (levels - 1)) * H;
+let curve = '';
+for (let i = 0; i <= 160; i += 1) {
+  const t = (i / 160) * (n - 1);
+  curve += `${i ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(f(t)).toFixed(1)} `;
+}
+const samples = Array.from({ length: n }, (_, i) => {
+  const v = f(i);
+  const q = Math.max(0, Math.min(levels - 1, Math.round(v)));
+  return { i, v, q, bin: q.toString(2).padStart(3, '0') };
+});
+---
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="adc-t adc-d" font-family="inherit">
+  <title id="adc-t">A/D 변환의 세 단계: 표본화, 양자화, 부호화</title>
+  <desc id="adc-d">부드럽게 이어지는 아날로그 신호 곡선에서 일정한 시간 간격으로 아홉 번 값을 뽑는다(표본화). 뽑은 값을 0부터 7까지 여덟 단계 가운데 가장 가까운 단계로 맞춘다(양자화). 그 단계 번호를 세 자리 2진수로 적는다(부호화). 차례대로 {samples.map((s) => `${s.q}은 ${s.bin}`).join(', ')}이다.</desc>
+  {Array.from({ length: levels }, (_, k) => (
+    <g>
+      <line x1={L} x2={L + W} y1={Y(k)} y2={Y(k)} stroke="#e3e9ec" />
+      <text x={L - 10} y={Y(k) + 4} font-size="12" fill="#56676f" text-anchor="end">{k}</text>
+    </g>
+  ))}
+  <text x="16" y={T + H / 2} font-size="12" fill="#56676f" text-anchor="middle" transform={`rotate(-90 16 ${T + H / 2})`}>단계 (0~7)</text>
+  <path d={curve} fill="none" stroke="#9db3bb" stroke-width="2.5" />
+  {samples.map((s) => (
+    <g>
+      <line x1={X(s.i)} x2={X(s.i)} y1={T + H} y2={Y(s.q)} stroke="#0b3c49" stroke-width="2" />
+      <circle cx={X(s.i)} cy={Y(s.v)} r="4" fill="#fff" stroke="#9db3bb" stroke-width="2" />
+      <circle cx={X(s.i)} cy={Y(s.q)} r="6" fill="#0b3c49" stroke="#fff" stroke-width="2" />
+      <text x={X(s.i)} y={T + H + 24} font-size="15" font-weight="700" fill="#1b2a31" text-anchor="middle">{s.q}</text>
+      <text x={X(s.i)} y={T + H + 48} font-size="13" font-weight="700" fill="#b85c00" text-anchor="middle" font-family="Consolas, monospace">{s.bin}</text>
+    </g>
+  ))}
+  <g font-size="12" fill="#56676f">
+    <text x={L + W + 14} y={T + H + 24}>양자화</text>
+    <text x={L + W + 14} y={T + H + 48}>부호화</text>
+    <text x={L + W / 2} y={T + H + 74} text-anchor="middle">시간 → (일정한 간격으로 값을 뽑는 것이 표본화)</text>
+  </g>
+  <g font-size="12">
+    <path d={`M${L} 14 h26`} stroke="#9db3bb" stroke-width="2.5" /><text x={L + 32} y="18" fill="#1b2a31">원래 신호(아날로그)</text>
+    <circle cx={L + 190} cy="14" r="6" fill="#0b3c49" stroke="#fff" stroke-width="2" /><text x={L + 202} y="18" fill="#1b2a31">가장 가까운 단계로 맞춘 값</text>
+  </g>
+</svg>

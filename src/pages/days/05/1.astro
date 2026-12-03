@@ -1,0 +1,181 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Fill from '../../../components/Fill.astro';
+import Blank from '../../../components/Blank.astro';
+import Memo from '../../../components/Memo.astro';
+import Reveal from '../../../components/Reveal.astro';
+import AdcFig from '../../../components/figures/AdcFig.astro';
+
+const adItems = [
+  { text: '교실의 온도', answer: 0 },
+  { text: '버튼이 눌렸는지 여부', answer: 1 },
+  { text: '가변저항 손잡이의 위치', answer: 0 },
+  { text: 'analogRead가 돌려준 숫자 512', answer: 1 },
+  { text: '창으로 들어오는 빛의 밝기', answer: 0 },
+  { text: '시리얼 통신으로 지나가는 비트', answer: 1 },
+];
+
+const activeItems = [
+  { text: '조도 센서: 주변에서 들어오는 빛을 받아 밝기를 안다', answer: 0 },
+  { text: '초음파 센서: 소리를 쏘고 되돌아오는 시간으로 거리를 잰다', answer: 1 },
+  { text: '온도 센서: 주변의 열에 따라 저항이 변한다', answer: 0 },
+  { text: '자동차의 레이더: 전파를 쏘아 앞차와의 거리를 잰다', answer: 1 },
+];
+---
+<Lesson
+  day={5}
+  period={1}
+  textbook="Ⅲ-01 (88~91쪽)"
+  standards={['사자 03-01-01']}
+  goals={[
+    '센서가 무엇이고 감지한 신호가 어떤 과정을 거쳐 숫자가 되는지 설명할 수 있다.',
+    'A/D 변환의 세 단계(표본화, 양자화, 부호화)를 설명하고, analogRead의 값이 0~1023인 까닭을 말할 수 있다.',
+    '수동형 센서와 능동형 센서를 구분하고, 조도 센서가 빛을 감지하는 원리를 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 1023은 어디서 왔을까?</h2>
+  <p>지난 시간 가변저항을 끝까지 돌리면 1023이 나왔어요. 1000도 아니고 1024도 아닌 1023. 그리고 손잡이를 아무리 살살 돌려도 512와 513 사이의 값은 나오지 않았어요.</p>
+  <Activity title="왜 하필 1023?" time="약 2분" kind="함께 생각해 보기">
+    <p>이 숫자가 어디서 왔을지 짐작해 보세요. 힌트: 1023 + 1 = 1024, 그리고 1024 = 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2 × 2.</p>
+  </Activity>
+  <Memo id="d05p1-open" label="내 짐작" rows={2} />
+  <p>오늘부터 4월 한 달은 <strong>센서</strong>를 배워요. 3월에는 사람이 버튼과 손잡이로 값을 넣었지만, 이제는 세상이 값을 넣어요.</p>
+
+  <h2 id="sensor">센서란?</h2>
+  <p><span class="term">센서</span>는 열, 빛, 온도, 압력, 소리, 기울기 같은 물리적인 양이나 그 변화를 감지해 <strong>전기 신호로 바꾸는</strong> 장치예요. 사람의 눈, 귀, 피부가 하는 일을 기계에서 맡아요.</p>
+  <p>센서가 감지한 신호는 디바이스가 이해할 수 있는 형태로 바뀌어야 해요. 교과서는 이 과정을 이렇게 그려요.</p>
+  <ol class="flow">
+    <li><b>대상 감지</b>센서가 빛, 열 등을 전기 신호로</li>
+    <li><b>신호 조정</b>잡음을 없애고 키우기</li>
+    <li class="is-on"><b>A/D 변환</b>아날로그를 숫자로</li>
+    <li><b>디지털 신호 처리</b>판단하고 계산하기</li>
+    <li><b>D/A 변환</b>숫자를 다시 아날로그로</li>
+    <li><b>출력</b>액추에이터를 움직이기</li>
+  </ol>
+
+  <h2 id="analog">아날로그와 디지털</h2>
+  <div class="split">
+    <div class="card"><span class="tag">아날로그</span><h3>끊김 없이 이어지는 값</h3><p>온도는 22℃에서 23℃로 갈 때 그 사이의 모든 값을 지나가요. 세상의 물리량은 거의 다 아날로그예요.</p></div>
+    <div class="card card--dark"><span class="tag">디지털</span><h3>띄엄띄엄 떨어진 값</h3><p>0과 1, 또는 0, 1, 2, 3처럼 셀 수 있는 값이에요. 컴퓨터와 보드는 디지털만 다룰 수 있어요.</p></div>
+  </div>
+  <Classify q="아날로그일까요, 디지털일까요?" bins={['아날로그', '디지털']} items={adItems}>
+    온도, 밝기, 손잡이 위치처럼 세상에 있는 양은 끊김 없이 이어지는 아날로그예요. 눌림/안 눌림, 보드가 읽어 낸 숫자, 통신의 비트는 디지털이에요.
+  </Classify>
+  <p>세상은 아날로그인데 보드는 디지털만 알아요. 그 사이를 이어 주는 것이 <span class="term">A/D 변환기</span>(ADC, Analog-to-Digital Converter)예요.</p>
+
+  <h2 id="adc">A/D 변환의 세 단계</h2>
+  <figure>
+    <AdcFig />
+    <figcaption>부드러운 곡선(원래 신호)에서 일정한 간격으로 값을 뽑고, 가장 가까운 단계로 맞춘 뒤, 2진수로 적어요.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>단계</th><th>하는 일</th><th>비유</th></tr></thead>
+      <tbody>
+        <tr><th>① 표본화</th><td>신호를 일정한 시간 간격으로 나누어 그때그때의 값을 뽑아요.</td><td>움직이는 장면을 1초에 몇 장씩 사진으로 찍기</td></tr>
+        <tr><th>② 양자화</th><td>뽑은 값을 정해진 단계 가운데 가장 가까운 정수로 맞춰요.</td><td>키를 잴 때 172.6cm를 173cm로 적기</td></tr>
+        <tr><th>③ 부호화</th><td>그 정수를 0과 1의 2진수로 바꿔요.</td><td>173을 컴퓨터가 쓰는 10101101로 적기</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Order q="A/D 변환이 일어나는 순서대로 놓아 보세요." items={[
+    '아날로그 신호가 들어온다',
+    '표본화: 일정한 간격으로 값을 뽑는다',
+    '양자화: 가장 가까운 단계의 정수로 맞춘다',
+    '부호화: 정수를 2진수로 바꾼다',
+  ]}>
+    표본화 → 양자화 → 부호화예요. 이 과정을 거치면 이어지는 신호가 0과 1의 줄이 돼요.
+  </Order>
+
+  <h3>그래서 1023이에요</h3>
+  <p>단계를 2진수 몇 자리(비트)로 적느냐에 따라 단계의 수가 정해져요. 그림은 3비트라서 2×2×2 = 8단계(0~7)예요. 오렌지보드의 A/D 변환기는 <strong>10비트</strong>라서 2를 열 번 곱한 <strong>1024단계</strong>, 곧 0부터 1023까지예요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>비트 수</th><td>1</td><td>2</td><td>3</td><td>8</td><td>10</td></tr></thead>
+      <tbody>
+        <tr><th>단계 수</th><td>2</td><td>4</td><td>8</td><td>256</td><td>1024</td></tr>
+        <tr><th>값의 범위</th><td>0~1</td><td>0~3</td><td>0~7</td><td>0~255</td><td>0~1023</td></tr>
+        <tr><th>우리가 본 곳</th><td>digitalRead</td><td></td><td>위 그림</td><td>analogWrite</td><td>analogRead</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>5V를 1024단계로 나누면 한 단계는 약 0.005V예요. 그보다 작은 차이는 구별하지 못해요. 512와 513 사이의 값이 나오지 않았던 까닭이에요.</p>
+  <Fill>
+    <p>오렌지보드의 A/D 변환기는 <Blank answer="10" label="첫째 빈칸" />비트예요. A0 핀에 5V의 절반인 2.5V가 들어오면 <code>analogRead</code>는 약 <Blank answer="512|511" label="둘째 빈칸" />를 돌려줘요. 단계를 4비트로 적는다면 모두 <Blank answer="16" label="셋째 빈칸" />단계가 돼요.</p>
+  </Fill>
+
+  <h3>촘촘할수록 좋기만 할까?</h3>
+  <p>값을 더 자주 뽑고(표본화 간격을 줄이고) 단계를 더 잘게 나누면 원래 신호에 더 가까워져요. 대신 데이터의 양이 늘고 더 빠른 처리가 필요해요.</p>
+  <Quiz q="교실 온도를 기록하는 센서가 1초에 1000번씩 값을 뽑는다면?" options={['온도 변화를 놓칠 수 있다', '거의 같은 값이 쌓여 저장과 전송에 낭비가 크다', 'A/D 변환이 되지 않는다', '센서가 능동형으로 바뀐다']} answer={1}>
+    교실 온도는 천천히 변해요. 필요 이상으로 자주 뽑으면 데이터만 늘어요. 3일차의 "전처리 및 압축"이 필요한 까닭이기도 해요. 무엇을 재느냐에 따라 알맞은 간격이 달라요.
+  </Quiz>
+
+  <h2 id="dac">거꾸로: D/A 변환과 액추에이터</h2>
+  <p><span class="term">D/A 변환기</span>(DAC)는 반대로 디지털 값을 아날로그 신호로 바꿔요. 판단한 결과를 세상에 돌려줄 때 써요. 이렇게 시스템을 움직이거나 구동하는 장치를 <span class="term">액추에이터</span>라고 해요. 모터, 스피커, 조명이 그런 예예요.</p>
+  <Callout title="analogWrite는 진짜 아날로그일까?">
+    <p>오렌지보드의 <code>analogWrite</code>는 전압을 실제로 바꾸는 것이 아니라 아주 빠르게 켜고 끄는 PWM으로 "아날로그처럼 보이게" 해요. 2일차의 LED 밝기와 4일차의 모터 속도가 그렇게 조절됐어요.</p>
+  </Callout>
+
+  <h2 id="kinds">신호원에 따른 센서: 수동형과 능동형</h2>
+  <p>센서가 반응하는 빛, 열, 습도, 압력 같은 것을 <span class="term">신호원</span>이라고 해요.</p>
+  <div class="split">
+    <div class="card"><span class="tag">수동형 센서</span><h3>밖에서 오는 것을 받아요</h3><p>외부의 신호원에 반응해 작동해요. 스스로 무엇을 내보내지 않아요.</p></div>
+    <div class="card card--dark"><span class="tag">능동형 센서</span><h3>스스로 내보내고 받아요</h3><p>센서가 신호원을 직접 만들어 내보낸 뒤 돌아오는 것을 측정해요. 구조가 더 복잡해요.</p></div>
+  </div>
+  <p>교과서는 카메라로 비유해요. 어두운 곳에서 그대로 찍으면 수동형, 어두움을 보정하려고 플래시를 스스로 터뜨리면 능동형이에요.</p>
+  <Classify q="수동형일까요, 능동형일까요?" bins={['수동형', '능동형']} items={activeItems}>
+    주변에서 오는 빛이나 열을 받기만 하면 수동형, 소리나 전파를 스스로 쏘고 돌아오는 것을 재면 능동형이에요. 초음파 센서는 다음 주에 직접 써 봐요.
+  </Classify>
+  <Callout type="more" title="지능형 센서">
+    <p>3일차에 배운 4세대 스마트 센서를 교과서 Ⅲ단원에서는 <span class="term">지능형 센서</span>라고 불러요. 센서 소자에 A/D 변환기, 마이크로프로세서, 메모리, 통신 모듈을 함께 넣어 스스로 제어, 판단, 저장, 통신을 해요.</p>
+  </Callout>
+
+  <h2 id="cds">오늘의 센서: 조도 센서</h2>
+  <p><span class="term">조도 센서</span>는 주변의 밝기를 감지해요. 황화카드뮴(CdS)이라는 물질로 만들어서 CdS 센서라고도 불러요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>밝을 때</th><th>어두울 때</th></tr></thead>
+      <tbody>
+        <tr><th>CdS 안에서 일어나는 일</th><td>빛을 받아 전기를 나르는 알갱이가 늘어난다</td><td>전기를 나르는 알갱이가 줄어든다</td></tr>
+        <tr><th>저항</th><td>작아진다</td><td>커진다</td></tr>
+        <tr><th>전류</th><td>잘 흐른다</td><td>잘 흐르지 못한다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li>빛이 들어가야 하므로 유리나 플라스틱으로 덮고, CdS를 구불구불하게 놓아 넓게 닿게 만들어요. 센서 윗면의 구불구불한 줄이 그것이에요.</li>
+    <li>정확한 밝기(럭스)를 재기보다 "밝다/어둡다"를 가리는 데 써요.</li>
+    <li>쓰임: 어두워지면 켜지는 가로등, 자동차의 자동 전조등</li>
+  </ul>
+  <Quiz q="조도 센서에 손을 덮어 어둡게 하면 센서의 저항은?" options={['작아진다', '커진다', '변하지 않는다', '0이 된다']} answer={1}>
+    어두워지면 CdS 안에서 전기를 나르는 알갱이가 줄어 저항이 커져요.
+  </Quiz>
+
+  <h2 id="check">개념 확인 문제</h2>
+  <Quiz n="1" q="센서가 하는 일을 가장 잘 설명한 것은?" options={['전기 신호를 빛으로 바꾼다', '물리적인 양이나 그 변화를 감지해 전기 신호로 바꾼다', '데이터를 인터넷으로 보낸다', '모터를 돌린다']} answer={1}>
+    센서는 열, 빛, 압력 같은 물리량을 감지해 전기 신호로 바꾸는 장치예요.
+  </Quiz>
+  <Quiz n="2" q="A/D 변환에서 '뽑은 값을 가장 가까운 정수 단계로 맞추는' 단계는?" options={['표본화', '양자화', '부호화', '증폭']} answer={1}>
+    일정 간격으로 뽑으면 표본화, 정수 단계로 맞추면 양자화, 2진수로 바꾸면 부호화예요.
+  </Quiz>
+  <Quiz n="3" q="A/D 변환기를 10비트에서 12비트로 바꾸면 단계의 수는?" options={['2배', '4배', '12배', '변하지 않는다']} answer={1}>
+    비트가 하나 늘 때마다 단계가 2배가 돼요. 두 비트가 늘면 2 × 2 = 4배, 4096단계가 돼요.
+  </Quiz>
+  <Reveal label="한 줄 정리 보기">
+    <ul>
+      <li>센서: 물리량이나 그 변화를 감지해 전기 신호로 바꾸는 장치</li>
+      <li>A/D 변환: 표본화 → 양자화 → 부호화. 10비트라서 0~1023</li>
+      <li>D/A 변환은 그 반대. 판단 결과를 액추에이터로 전해요.</li>
+      <li>수동형 센서는 받기만, 능동형 센서는 스스로 내보내고 받아요.</li>
+      <li>조도 센서(CdS): 밝으면 저항이 작아지고 어두우면 커져요.</li>
+    </ul>
+  </Reveal>
+
+  <h2 id="book">교과서에서 찾기</h2>
+  <p>『사물인터넷과 센서제어』 Ⅲ단원 01 "센서의 활용" 88~91쪽이에요. 센서의 동작 원리와 A/D 변환은 89쪽, D/A 변환과 수동형·능동형 센서는 90쪽, 조도 센서는 91쪽에 있어요. 88쪽의 "에너지 하베스팅" 이야기도 읽어 보세요.</p>
+</Lesson>
