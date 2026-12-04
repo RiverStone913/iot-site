@@ -1,0 +1,44 @@
+---
+// 세로로 내려가는 간단한 흐름도.
+// nodes: [{ t: 'start' | 'do' | 'ask', text, no?: '아니요일 때 하는 일' }]
+// 마지막 칸에서 둘째 칸(첫 처리)으로 돌아가는 화살표를 그린다.
+const { id, title, desc, nodes } = Astro.props;
+const CX = 270, W = 270, H = 46, DH = 72, GAP = 34;
+let y = 16;
+const placed = nodes.map((n) => {
+  const h = n.t === 'ask' ? DH : H;
+  const item = { ...n, y, h, cy: y + h / 2 };
+  y += h + GAP;
+  return item;
+});
+const height = y - GAP + 30;
+const last = placed[placed.length - 1];
+const back = placed[1];
+---
+<svg viewBox={`0 0 640 ${height}`} role="img" aria-labelledby={`${id}-t ${id}-d`} font-family="inherit">
+  <title id={`${id}-t`}>{title}</title>
+  <desc id={`${id}-d`}>{desc}</desc>
+  <defs>
+    <marker id={`${id}-a`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#56676f" /></marker>
+  </defs>
+  {placed.map((n, i) => (
+    <g>
+      {i > 0 && <path d={`M${CX} ${placed[i - 1].y + placed[i - 1].h} V${n.y}`} stroke="#56676f" stroke-width="2" marker-end={`url(#${id}-a)`} />}
+      {i > 0 && placed[i - 1].t === 'ask' && <text x={CX + 10} y={n.y - 12} font-size="12" font-weight="700" fill="#0b3c49">예</text>}
+      {n.t === 'start' && <rect x={CX - 80} y={n.y} width="160" height={n.h} rx={n.h / 2} fill="#0b3c49" />}
+      {n.t === 'do' && <rect x={CX - W / 2} y={n.y} width={W} height={n.h} rx="8" fill="#e3eef1" stroke="#14596b" stroke-width="2" />}
+      {n.t === 'ask' && <path d={`M${CX} ${n.y} L${CX + W / 2 + 10} ${n.cy} L${CX} ${n.y + n.h} L${CX - W / 2 - 10} ${n.cy} z`} fill="#fdebd9" stroke="#b85c00" stroke-width="2" />}
+      <text x={CX} y={n.cy + 5} font-size="14" font-weight="700" fill={n.t === 'start' ? '#fff' : '#1b2a31'} text-anchor="middle">{n.text}</text>
+      {n.t === 'ask' && n.no && (
+        <g>
+          <path d={`M${CX + W / 2 + 10} ${n.cy} H${CX + W / 2 + 62}`} stroke="#56676f" stroke-width="2" marker-end={`url(#${id}-a)`} />
+          <text x={CX + W / 2 + 14} y={n.cy - 8} font-size="12" font-weight="700" fill="#0b3c49">아니요</text>
+          <rect x={CX + W / 2 + 64} y={n.cy - H / 2} width="160" height={H} rx="8" fill="#fff" stroke="#14596b" stroke-width="2" />
+          <text x={CX + W / 2 + 144} y={n.cy + 5} font-size="13" font-weight="700" fill="#1b2a31" text-anchor="middle">{n.no}</text>
+        </g>
+      )}
+    </g>
+  ))}
+  <path d={`M${CX} ${last.y + last.h} V${last.y + last.h + 16} H60 V${back.cy} H${CX - W / 2 - (back.t === 'ask' ? 12 : 2)}`} fill="none" stroke="#56676f" stroke-width="2" marker-end={`url(#${id}-a)`} />
+  <text x="66" y={back.cy - 8} font-size="12" fill="#56676f">되풀이</text>
+</svg>

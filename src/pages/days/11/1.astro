@@ -10,7 +10,15 @@ import CodeBlock from '../../../components/CodeBlock.astro';
 import AssessGate from '../../../components/AssessGate.astro';
 import AssessInfo3 from '../../../components/AssessInfo3.astro';
 import ServoFig from '../../../components/figures/ServoFig.astro';
+import FlowFig from '../../../components/figures/FlowFig.astro';
 import { periodUrl, u } from '../../../lib/url.js';
+
+const shadeFlow = [
+  { t: 'start', text: '시작' },
+  { t: 'do', text: '조도 센서의 값 읽기' },
+  { t: 'ask', text: '값이 기준보다 작은가?', no: '가리개 올리기' },
+  { t: 'do', text: '가리개 내리기' },
+];
 
 const servoBasic = `#include <Servo.h>              // 서보모터 라이브러리
 
@@ -149,6 +157,12 @@ void loop() {
   <Quiz q="어두울 때 800, 밝을 때 760쯤이 나오는 자리예요. 기준값을 780으로 정했더니 날개가 덜덜 떨어요. 가장 먼저 할 일은?" options={['서보모터를 새것으로 바꾼다', '기준값을 500으로 바꾼다', '두 상황의 값이 더 크게 벌어지도록 센서의 자리나 방향을 바꾸고 다시 잰다', 'delay를 없앤다']} answer={2}>
     두 무리의 값이 너무 가까우면 어떤 기준을 잡아도 흔들려요. 기준을 고치기 전에 센서가 두 상황을 뚜렷이 다르게 읽도록 해요. 9일차의 "잘 재는 방법"과 같은 생각이에요.
   </Quiz>
+  <h3>가리개의 동작을 흐름도로</h3>
+  <p>프로그램이 하는 일을 차례대로 그린 그림을 <span class="term">흐름도</span>라고 해요. 둥근 칸은 시작, 네모는 하는 일, 마름모는 예·아니요로 갈리는 판단이에요. 위 코드의 <code>if</code>가 마름모, <code>loop</code>가 되돌아가는 화살표예요.</p>
+  <figure>
+    <FlowFig id="fl11" title="햇빛 가리개의 동작 흐름도" desc="시작한 뒤 조도 센서의 값을 읽는다. 값이 기준보다 작은지 묻고, 아니면 가리개를 올린다. 작으면 가리개를 내린다. 그 뒤 값 읽기로 돌아가 되풀이한다." nodes={shadeFlow} />
+    <figcaption>입력(읽기) → 처리(판단) → 출력(움직이기)이 위에서 아래로 놓이고, 끝나면 처음으로 돌아가요.</figcaption>
+  </figure>
   <h3>도전</h3>
   <ol>
     <li>기준값 가까이에서 날개가 떨지 않게, 내릴 때의 기준과 올릴 때의 기준을 다르게 해 보세요(예: 350보다 작으면 내리고, 450보다 크면 올리고, 그 사이에서는 그대로 두기).</li>
