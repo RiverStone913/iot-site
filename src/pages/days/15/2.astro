@@ -1,0 +1,112 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo4 from '../../../components/AssessInfo4.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const fixItems = [
+  { text: '우산을 걸쳐 놓으면 감지하지 못한다 (값 780, 기준 820)', answer: 0 },
+  { text: '소리가 무섭다고 했다', answer: 1 },
+  { text: '끄는 버튼을 찾는 데 8초가 걸렸다', answer: 2 },
+  { text: '천천히 걸어 나가면 알리지 않는다', answer: 0 },
+  { text: '소리가 무엇을 뜻하는지 몰랐다', answer: 1 },
+  { text: '센서의 선이 보여서 건드리게 된다', answer: 2 },
+];
+---
+<Lesson
+  day={15}
+  period={2}
+  standards={['사자 04-03']}
+  goals={[
+    '사용자 테스트에서 얻은 의견을 정리하고 고칠 것을 까닭과 함께 고를 수 있다.',
+    '고치기 전과 뒤를 같은 시험으로 견주어 나아졌는지 숫자로 보일 수 있다.',
+    '테스트와 개선의 과정을 근거와 함께 기록할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 다 고칠 수는 없다</h2>
+  <p>테스트를 하고 나면 고치고 싶은 것이 열 가지쯤 생겨요. 남은 시간은 한 시간이 안 돼요. 오늘 할 일은 열 가지를 다 고치는 것이 아니라 <strong>가장 중요한 하나나 둘을 골라, 고쳤더니 나아졌다는 것을 보이는 것</strong>이에요.</p>
+
+  <h2 id="sort">의견 정리하기</h2>
+  <p>적어 온 것을 고칠 곳에 따라 나눠 봐요. 고칠 곳이 다르면 고치는 방법도 달라요.</p>
+  <Classify q="어디를 고쳐야 할까요?" bins={['판단 (기준, 조건, 센서의 자리)', '알림 (출력의 방식)', '모양 (배치, 몸체)']} items={fixItems}>
+    감지하지 못하거나 잘못 감지하는 것은 판단의 문제예요. 알아채지 못하거나 뜻을 모르거나 불쾌한 것은 알림의 문제예요. 찾기 어렵거나 건드리게 되는 것은 모양의 문제예요.
+  </Classify>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>고칠 곳</th><th>흔한 고침</th></tr></thead>
+      <tbody>
+        <tr><th>판단</th><td>기준값을 다시 잰다(사용자의 방식으로). 센서의 자리나 방향을 옮긴다. 조건의 묶음을 바꾼다. 기준을 둘로 나눈다</td></tr>
+        <tr><th>알림</th><td>소리의 높이와 길이를 바꾼다. 소리 대신 빛, 또는 둘 다. 알림의 뜻을 LCD나 색으로 보인다. 끄는 방법을 쉽게 한다</td></tr>
+        <tr><th>모양</th><td>버튼을 손이 가는 자리로 옮긴다. 선을 가리거나 고정한다. 무엇을 하는 장치인지 한 줄 써 붙인다</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="pick">고칠 것 고르기</h2>
+  <p>두 가지를 물어요. <strong>사용자의 문제를 푸는 데 얼마나 중요한가</strong>, 그리고 <strong>남은 시간에 고칠 수 있는가</strong>. 중요하고 고칠 수 있는 것부터 해요. 중요한데 고칠 수 없는 것은 버리지 말고 "한계와 다음에 할 일"로 적어요. 발표에서 그대로 말할 거리가 돼요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>지금 고칠 수 있다</th><th>지금은 고칠 수 없다</th></tr></thead>
+      <tbody>
+        <tr><th>중요하다</th><td><strong>지금 고친다</strong></td><td>한계로 적는다, 다음에 할 일</td></tr>
+        <tr><th>덜 중요하다</th><td>시간이 남으면</td><td>내려놓는다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Quiz q="사용자가 '소리가 예뻤으면 좋겠다'와 '우산을 걸쳐 놓으면 안 울린다'를 말했어요. 시간이 하나만 고칠 만큼 남았다면?" options={['소리를 예쁘게 바꾼다. 더 쉬우니까', '걸쳐 놓아도 감지하게 고친다. 이 장치가 푸는 문제와 바로 이어지니까', '둘 다 반씩 고친다', '아무것도 고치지 않는다']} answer={1}>
+    알리지 못하면 이 장치가 있는 까닭이 없어져요. 문제 문장으로 돌아가서 무엇이 더 가까운지 봐요. 소리는 시간이 남으면 고쳐요.
+  </Quiz>
+  <Memo id="d15p2-pick" label="고칠 것(하나나 둘)과 고른 까닭 / 고치지 못하는 것과 까닭" rows={4} />
+
+  <h2 id="fix">고치고, 같은 시험으로 견주기</h2>
+  <p>"고쳤더니 좋아졌어요"는 주장이에요. <strong>"고치기 전에는 여섯 번 가운데 두 번 놓쳤고, 고친 뒤에는 여섯 번 가운데 한 번도 놓치지 않았어요"</strong>는 근거예요. 그러려면 고치기 전과 뒤에 <strong>같은 시험</strong>을 해야 해요.</p>
+  <Order q="개선을 근거와 함께 보이는 순서로 놓아 보세요." items={['문제가 된 상황을 정해 고치기 전의 결과를 센다 (또는 사진을 찍는다)', '되는 코드를 다른 이름으로 저장한다', '한 가지만 고친다', '같은 상황으로 같은 횟수만큼 다시 시험한다', '고치기 전과 뒤의 숫자를 나란히 적는다']}>
+    고치기 전의 결과를 먼저 남겨야 해요. 고친 뒤에는 되돌려서 세기 어려워요. 한 번에 한 가지만 고쳐야 무엇 때문에 나아졌는지 말할 수 있어요.
+  </Order>
+  <Activity title="고치기" time="약 25분" kind="제작">
+    <ol class="steps">
+      <li>고칠 것 하나에 대해 <strong>고치기 전의 결과</strong>를 남겨요. 판단이라면 그 상황을 여섯 번 해서 맞은 횟수, 알림이나 모양이라면 사진과 걸린 시간.</li>
+      <li>코드를 고칠 것이면 다른 이름으로 저장하고 고쳐요.</li>
+      <li>같은 상황을 같은 횟수만큼 다시 해요. 될 수 있으면 아까의 사용자에게 다시 써 보게 해요.</li>
+      <li><strong>다른 것이 망가지지 않았는지</strong>도 봐요. 놓침을 줄이려고 기준을 낮췄다면 헛동작이 늘지 않았는지 세어 봐요.</li>
+      <li>고친 모습의 사진을 찍어요.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>고친 것</th><th>고치기 전</th><th>고친 뒤</th><th>근거</th></tr></thead>
+        <tbody>
+          <tr><th>예: 우산 감지 기준</th><td>걸쳐 놓으면 6번 가운데 2번 놓침 (값 770~790)</td><td>기준을 820/760에서 760/700으로. 6번 가운데 0번 놓침</td><td>빈 우산꽂이 6번에서 헛동작 0번 (값 610~650)</td></tr>
+          <tr><th>1)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+          <tr><th>2)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Activity>
+  <Callout type="warn" title="나아지지 않았다면">
+    <p>그것도 결과예요. 숨기지 말고 "이렇게 고쳤으나 여섯 번 가운데 두 번에서 그대로였다. 까닭은 ○○로 보인다"라고 적어요. 고쳐서 더 나빠졌다면 저장해 둔 앞의 파일로 돌아가요. 숫자를 좋게 보이려고 시험을 쉽게 바꾸면 안 돼요.</p>
+  </Callout>
+  <Callout type="think" title="같은 시험으로 견준다는 것">
+    <p>인공지능의 성능을 견줄 때에도 똑같아요. 새 모델이 더 낫다고 말하려면 앞의 모델과 <strong>같은 문제</strong>로 시험해야 해요. 시험을 바꾸면 무엇이 나아졌는지 알 수 없어요. 그리고 한쪽이 좋아질 때 다른 쪽이 나빠지지 않았는지 함께 봐요.</p>
+  </Callout>
+  <Memo id="d15p2-fix" label="고친 것 / 고치기 전(숫자) / 고친 뒤(숫자) / 다른 것이 망가지지 않았다는 확인" rows={5} />
+
+  <h2 id="record">사용자 테스트 기록 쓰기</h2>
+  <p>프로젝트 기록장의 사용자 테스트 기록을 써요. 1교시와 이번 시간의 메모를 보고 옮겨요. <strong>이 시간에는 생성형 AI와 인터넷 검색을 쓰지 않아요.</strong> 선생님의 안내에 따라 진행해요.</p>
+  <AssessGate no={4}>
+    <AssessInfo4 />
+  </AssessGate>
+  <Activity title="쓰기 전에 모으기" time="약 3분" kind="혼자서">
+    <ul>
+      <li>1교시 메모: 구현한 기능, 본 것과 들은 말, 장치가 틀린 순간과 값</li>
+      <li>이번 시간 메모: 고칠 것과 고른 까닭, 고치기 전과 뒤의 숫자</li>
+      <li>사진: 고치기 전과 뒤</li>
+    </ul>
+  </Activity>
+  <p>다음 시간에는 <a href={periodUrl(15, 3)}>코드를 정리해서 내고 발표를 준비</a>해요.</p>
+</Lesson>

@@ -1,0 +1,151 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import Checklist from '../../../components/Checklist.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo4 from '../../../components/AssessInfo4.astro';
+import { dayUrl } from '../../../lib/url.js';
+
+const head = `// 우산 알리미
+// 문제: 우산을 자주 두고 가는 학생은 종례 뒤 나갈 때 우산을 잊는다
+// 입력: 조도 센서 A0(우산이 있나), 동작 감지 D3(사람이 움직이나), 버튼 D7(알림 끄기)
+// 출력: 부저 D8
+// 기준: 조도 760보다 크면 "있다", 700보다 작으면 "없다" (우산꽂이 바닥에서 여섯 번씩 재서 정함)
+// 한계: 우산이 아닌 긴 물건도 우산으로 본다`;
+
+const code = [
+  { title: '맨 위에 머리말이 있다', desc: '무엇을 하는 장치인지, 입력과 출력의 핀, 기준값과 정한 까닭, 한계.' },
+  { title: '핀과 기준값이 맨 위에 이름으로 모여 있다', desc: '코드 가운데에 숫자가 그대로 박혀 있지 않다.' },
+  { title: '변수 이름에서 뜻이 드러난다', desc: 'a, b, x가 아니라 moving, dark처럼.' },
+  { title: '토막마다 한 줄 설명이 있다', desc: '읽기, 예외, 판단, 출력, 확인.' },
+  { title: '쓰지 않는 줄을 지웠다', desc: '시험하다 남은 줄, 주석으로 막아 둔 옛 코드.' },
+  { title: '정리한 뒤에 다시 올려 움직이는 것을 확인했다', desc: '정리하다가 망가뜨리는 일이 흔하다.' },
+];
+
+const rehearse = [
+  { title: '3분 안에 끝난다', desc: '짝이 시간을 쟀다.' },
+  { title: '시연이 한 번에 된다', desc: '보여 줄 장면과 순서를 정했다. 안 될 때 보여 줄 영상이 있다.' },
+  { title: '문제에서 시작한다', desc: '부품 소개가 아니라 누구의 어떤 문제인지부터 말한다.' },
+  { title: '숫자가 하나 이상 있다', desc: '기준값을 정한 근거, 고치기 전과 뒤.' },
+  { title: '한계를 말한다', desc: '틀리는 경우와 다음에 할 일.' },
+];
+---
+<Lesson
+  day={15}
+  period={3}
+  standards={['사자 04-03']}
+  goals={[
+    '다른 사람이 읽을 수 있게 코드를 정리해서 낼 수 있다.',
+    '문제 정의에서 개선까지의 과정을 3분 발표의 짜임으로 엮을 수 있다.',
+    '내 장치의 판단 방법과 한계를 듣는 사람이 알 수 있게 설명할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 장치는 스스로 설명하지 않는다</h2>
+  <p>잘 만든 장치도 책상 위에 놓여 있기만 하면 불이 켜지는 상자예요. 누구의 어떤 문제에서 시작했고, 왜 이 센서와 이 기준을 골랐고, 써 보게 했더니 무엇이 드러나 어떻게 고쳤는지는 <strong>만든 사람이 말해 줘야</strong> 전해져요. 이번 시간에는 코드를 정리해서 내고, 다음 시간의 발표를 준비해요.</p>
+  <AssessGate no={4}>
+    <AssessInfo4 />
+  </AssessGate>
+
+  <h2 id="code">코드 정리해서 내기</h2>
+  <p>내는 코드는 선생님이 읽고, 한 학기 뒤의 내가 읽어요. 움직이는 것은 그대로 두고 <strong>읽히게</strong> 만들어요.</p>
+  <CodeBlock code={head} title="코드 맨 위의 머리말 (예시)" />
+  <Checklist id="d15p3-code" items={code} />
+  <Callout type="warn" title="정리는 고치기가 아니에요">
+    <p>이름을 바꾸고 설명을 다는 동안 동작을 바꾸지 않아요. 정리하기 전에 되는 파일을 따로 남겨 두고, 정리한 뒤에 다시 올려서 14일차의 시험 가운데 하나를 해 봐요. 파일 이름과 내는 곳은 선생님의 안내를 따라요.</p>
+  </Callout>
+  <Quiz q="내는 코드로 더 좋은 것은?" options={['if (a > 760 && b == 1 && !c)', 'if (hasUmbrella && moving && !muted)  // 우산이 있고, 사람이 움직이고, 끄지 않았으면', '둘은 똑같이 움직이므로 차이가 없다', '줄 수가 적은 쪽']} answer={1}>
+    보드에게는 둘이 같지만 읽는 사람에게는 달라요. 이름과 한 줄 설명이 있으면 코드가 곧 설계의 기록이 돼요.
+  </Quiz>
+
+  <h2 id="media">사진과 영상</h2>
+  <ul>
+    <li><strong>전체 사진 한 장</strong>: 쓰일 자리에 놓인 모습. 회로만 찍지 않고 무엇을 하는 장치인지 보이게.</li>
+    <li><strong>움직이는 영상 하나</strong>: 20~30초. 조건이 맞을 때 움직이고, 아닐 때 가만히 있는 것을 이어서. 가로로 찍고 손이 가리지 않게 해요.</li>
+    <li>사람의 얼굴과 이름표가 나오지 않게 찍어요.</li>
+    <li>영상은 발표 날 시연이 안 될 때의 대비이기도 해요.</li>
+  </ul>
+
+  <h2 id="story">3분 발표의 짜임</h2>
+  <p>발표는 3분, 이어서 질문과 대답이 2분이에요. 3분은 생각보다 짧아요. 한 일을 다 말하려 하지 말고 <strong>문제 → 설계 → 구현 → 개선</strong>의 줄기 하나만 따라가요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>시간</th><th>말할 것</th><th>예 (우산 알리미)</th></tr></thead>
+      <tbody>
+        <tr><th>30초</th><td><strong>문제</strong>: 누가, 언제, 무엇 때문에 불편한가. 어떻게 알았나</td><td>"종례 뒤 우산꽂이에 남은 우산을 세어 보니 비 온 날 사흘 동안 평균 네 개였습니다."</td></tr>
+        <tr><th>40초</th><td><strong>설계</strong>: 요구사항, 고른 센서와 까닭, 판단 방법</td><td>"우산이 있는지는 조도 센서로, 사람이 나가는지는 동작 감지 센서로 알아냅니다. 둘 다 참일 때에만 알립니다."</td></tr>
+        <tr><th>50초</th><td><strong>시연</strong>: 움직일 때와 가만히 있을 때를 모두</td><td>우산을 꽂고 손을 흔든다 → 울린다. 우산을 빼고 손을 흔든다 → 조용하다</td></tr>
+        <tr><th>40초</th><td><strong>테스트와 개선</strong>: 무엇이 드러났고 어떻게 고쳤나, 숫자로</td><td>"친구가 우산을 걸쳐 놓자 여섯 번 가운데 두 번 놓쳤습니다. 기준을 다시 재서 0번으로 줄였습니다."</td></tr>
+        <tr><th>20초</th><td><strong>한계와 다음</strong>: 틀리는 경우, 더 하고 싶은 것</td><td>"우산이 아닌 긴 물건도 우산으로 봅니다. 무게 센서를 더하면 가릴 수 있을 것입니다."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Order q="발표의 줄기를 순서대로 놓아 보세요." items={['누구의 어떤 문제인가', '요구사항과 판단 방법', '시연', '사용자 테스트에서 드러난 것과 고친 것', '한계와 다음에 할 일']}>
+    문제에서 시작해 한계로 끝나요. 부품 소개로 시작하면 듣는 사람이 "그래서 이게 왜 필요하지?"를 끝까지 궁금해해요.
+  </Order>
+  <Callout type="think" title="판단 방법과 한계를 말하는 까닭">
+    <p>"센서로 감지해서 알려 줍니다"는 설명이 아니에요. <strong>무엇을 보고, 어떤 기준으로, 왜 그 기준인지</strong>를 말해야 듣는 사람이 믿을지 말지를 정할 수 있어요. 그리고 어떤 때 틀리는지를 먼저 밝히는 장치가 더 믿을 만해요. 사람의 일에 쓰이는 인공지능에게 "왜 그렇게 판단했는지 설명할 수 있어야 한다", "어디까지 믿어도 되는지 밝혀야 한다"고 요구하는 것과 같은 까닭이에요.</p>
+  </Callout>
+  <Memo id="d15p3-talk" label="발표 줄기: 문제 한 문장 / 판단 방법 한 문장 / 시연할 장면 둘 / 드러난 것과 고친 것(숫자) / 한계" rows={7} />
+
+  <h2 id="qa">질문에 대비하기</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>나올 만한 질문</th><th>답의 재료</th></tr></thead>
+      <tbody>
+        <tr><th>왜 그 센서를 골랐나요?</th><td>12일차 설계서의 후보 센서 견주기</td></tr>
+        <tr><th>기준값은 어떻게 정했나요?</th><td>13일차에 잰 값과 시험 결과</td></tr>
+        <tr><th>틀리게 움직이면 어떻게 되나요?</th><td>놓침과 헛동작 가운데 어느 쪽을 더 막았는지, 끄는 방법</td></tr>
+        <tr><th>가장 어려웠던 것은?</th><td>제작 기록의 "생긴 문제와 해결"</td></tr>
+        <tr><th>시간이 더 있다면?</th><td>고치지 못해 한계로 적어 둔 것</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout title="모르는 질문을 받으면">
+    <p>지어내지 않아요. "그 경우는 시험해 보지 못했습니다. 해 본다면 이렇게 확인하겠습니다"가 좋은 답이에요.</p>
+  </Callout>
+
+  <h2 id="rehearse">짝과 연습하기</h2>
+  <Activity title="한 번 해 보기" time="약 12분" kind="짝">
+    <ol class="steps">
+      <li>짝에게 시간을 재 달라고 하고 처음부터 끝까지 한 번 해요. 중간에 멈추지 않아요.</li>
+      <li>짝은 듣고 나서 질문 하나를 해요.</li>
+      <li>3분을 넘겼다면 <strong>말을 빨리 하지 말고 내용을 덜어요</strong>.</li>
+      <li>바꿔서 해요.</li>
+    </ol>
+  </Activity>
+  <Checklist id="d15p3-rehearse" items={rehearse} />
+
+  <h2 id="wrap">오늘의 정리와 다음 시간 예고</h2>
+  <div class="split">
+    <div class="card">
+      <h3>오늘 한 것</h3>
+      <ul>
+        <li>설명하지 않고 써 보게 하기, 본 대로 적기</li>
+        <li>의견을 판단, 알림, 모양으로 나눠 고칠 것 고르기</li>
+        <li>고치기 전과 뒤를 같은 시험으로 견주기</li>
+        <li>코드 정리해서 내기</li>
+        <li>3분 발표의 줄기 세우기</li>
+      </ul>
+    </div>
+    <div class="card card--dark">
+      <h3>16일차 예고</h3>
+      <ul>
+        <li>발표와 시연</li>
+        <li>친구의 발표에 의견 주기</li>
+        <li>한 학기 돌아보기</li>
+      </ul>
+      <p><a href={dayUrl(16)} style="color:#fff">16일차 미리 보기 →</a></p>
+    </div>
+  </div>
+  <Callout title="다음 시간까지">
+    <p>발표 자료(3분 분량)와 사진, 영상을 준비해 와요. 발표 자료는 화려하지 않아도 돼요. 문제, 설계(흐름도나 핀 연결표), 고치기 전과 뒤가 보이면 충분해요. 발표 자료를 만들 때에는 생성형 AI를 써도 되지만, 내가 재지 않은 숫자나 하지 않은 일을 넣지 않아요.</p>
+  </Callout>
+  <Callout title="정리 정돈">
+    <p>코드 파일 내기 → 기록장 제출 → 사진·영상이 저장됐는지 확인 → USB 분리 → <strong>시제품을 풀지 않고</strong> 이름표와 함께 보관함에(발표 날 시연해요) → 의자 넣기 → PC 종료</p>
+  </Callout>
+</Lesson>
