@@ -1,0 +1,137 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Order from '../../../components/Order.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo4 from '../../../components/AssessInfo4.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const inCheck = `const int SENSOR_A = A0;          // 아날로그 센서의 핀 (내 핀 연결표대로)
+const int SENSOR_D = 3;           // 디지털 센서의 핀
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(SENSOR_D, INPUT);       // 버튼이면 INPUT_PULLUP
+}
+
+void loop() {
+  Serial.print("A = ");
+  Serial.print(analogRead(SENSOR_A));
+  Serial.print("   D = ");
+  Serial.println(digitalRead(SENSOR_D));
+  delay(300);
+}`;
+
+const outCheck = `const int OUT = 8;                // 확인할 출력 장치의 핀
+
+void setup() {
+  pinMode(OUT, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(OUT, HIGH);        // 1초 켜고
+  delay(1000);
+  digitalWrite(OUT, LOW);         // 1초 끄기
+  delay(1000);
+}`;
+
+const logItems = [
+  { text: '조도 센서를 A0에 연결. 우산 없음 310~322, 있음 780~802로 갈림', answer: 0 },
+  { text: '열심히 했다', answer: 1 },
+  { text: 'PIR이 가만히 있어도 1이 나옴 → 켠 뒤 30초를 기다리니 0으로 돌아옴', answer: 0 },
+  { text: '잘 안 됐다. 다음에 더 해야겠다', answer: 1 },
+  { text: '부저를 D8에서 확인함. 다음 시간: 조도 조건과 부저 잇기', answer: 0 },
+  { text: '회로를 만들었다', answer: 1 },
+];
+---
+<Lesson
+  day={13}
+  period={1}
+  standards={['사자 04-02']}
+  goals={[
+    '돌려받은 의견을 반영해 설계를 고치고, 바꾼 것과 까닭을 기록할 수 있다.',
+    '설계서의 핀 연결표대로 부품을 하나씩 연결하고 따로따로 동작을 확인할 수 있다.',
+    '제작 기록에 한 일, 생긴 문제, 해결과 다음 할 일을 값과 함께 적을 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 종이 위의 설계, 책상 위의 회로</h2>
+  <p>설계서는 "이렇게 될 것이다"라는 예상이에요. 오늘부터는 그 예상을 하나씩 확인해요. 예상대로 되는 것도 있고, 안 되는 것도 있어요. 안 되는 것을 일찍 찾을수록 고칠 시간이 넉넉해요. 그래서 오늘의 원칙은 하나예요. <strong>하나씩 꽂고, 하나씩 확인하고, 될 때마다 저장하고 적는다.</strong></p>
+  <ol class="flow">
+    <li><b>문제 정의</b>끝</li>
+    <li><b>설계</b>끝</li>
+    <li class="is-on"><b>제작</b>오늘은 회로, 다음 시간은 프로그램</li>
+    <li><b>사용자 테스트</b>15일차</li>
+    <li><b>발표</b>16일차</li>
+  </ol>
+  <AssessGate no={4}>
+    <AssessInfo4 />
+  </AssessGate>
+  <Callout title="생성형 AI와 인터넷 검색">
+    <p>오늘 회로를 만들고 코드를 짜는 수업 시간에는 써도 돼요. 10일차에 배운 대로 보드, 핀, 값의 방향, 하고 싶은 일을 알려 주고, 받은 코드는 한 줄씩 내 회로와 견줘요. <strong>3교시 끝에 제작 기록을 쓰는 시간에는 쓰지 않아요.</strong> 선생님이 "지금부터 평가 시간"이라고 알려 줘요.</p>
+  </Callout>
+
+  <h2 id="feedback">돌려받은 의견 반영하기</h2>
+  <Activity title="설계 고치기" time="약 7분" kind="혼자서">
+    <ol class="steps">
+      <li>돌려받은 문제 정의서와 설계서의 의견을 읽어요. 이해가 안 되는 의견은 선생님께 물어요.</li>
+      <li>12일차에 짝이 준 질문, "첫 센서 확인"에서 알게 된 것을 떠올려요.</li>
+      <li>설계에서 <strong>바꿀 것</strong>을 정해요. 센서, 핀, 기준, 흐름도의 갈래 가운데 무엇이든 돼요.</li>
+      <li>바꾼 것과 까닭을 아래 메모에 적어 두고, 3교시에 제작 기록으로 옮겨요.</li>
+    </ol>
+  </Activity>
+  <Memo id="d13p1-change" label="설계에서 바꾼 것 / 바꾼 까닭 (바꾸지 않았다면 그 까닭)" rows={3} placeholder="예: 우산 감지를 초음파에서 조도 센서로 바꿈 / 첫 센서 확인에서 가는 우산대를 놓쳤기 때문" />
+
+  <h2 id="log">제작 기록 쓰는 법</h2>
+  <p>기록장의 제작 기록은 날마다 세 칸을 채워요. <strong>오늘 한 일, 생긴 문제, 해결 방법이나 다음 할 일</strong>이에요. 11일차의 디버깅 기록지처럼 <strong>값과 까닭</strong>이 들어가야 다음 시간의 나와 발표 때의 내가 읽고 쓸 수 있어요.</p>
+  <Classify q="제작 기록에 쓸 만한 문장일까요?" bins={['쓸 만하다', '막연하다']} items={logItems}>
+    무엇을, 어느 핀에, 값이 얼마였는지, 그래서 어떻게 했는지가 있으면 쓸 만해요. "열심히", "잘 안 됐다"는 다음 시간에 읽어도 무엇을 해야 할지 알 수 없어요.
+  </Classify>
+  <Callout title="적으면서 만들어요">
+    <p>3교시 끝에 한꺼번에 쓰려면 기억이 안 나요. 이 쪽과 다음 교시의 메모 칸에 그때그때 적어 두고, 기록 시간에 기록장으로 옮겨요. 회로 사진을 한 장 찍어 두면 발표 자료로도 쓸 수 있어요.</p>
+  </Callout>
+
+  <h2 id="power">먼저 전원 줄부터</h2>
+  <p>부품이 여러 개가 되면 보드의 5V와 GND 구멍이 모자라요. 브레드보드 양옆의 긴 줄(전원 줄)을 써요.</p>
+  <ol class="steps">
+    <li><strong>USB를 뽑아요.</strong></li>
+    <li>보드의 <strong>5V</strong>를 브레드보드의 빨간 줄(+)에, <strong>GND</strong>를 파란 줄(−)에 점퍼선 하나씩으로 이어요.</li>
+    <li>이제 모든 부품의 전원은 빨간 줄에서, GND는 파란 줄에서 가져와요.</li>
+    <li>선의 색을 정해요. 5V는 빨강, GND는 검정(또는 갈색), 신호는 그 밖의 색. 지키면 틀린 곳이 눈에 보여요.</li>
+  </ol>
+  <Callout type="warn" title="빨간 줄과 파란 줄이 닿으면">
+    <p>5V와 GND가 바로 이어지면(합선) 보드가 꺼지고 PC가 USB를 끊어요. 부품이 뜨거워지기도 해요. 선을 꽂거나 뺄 때에는 <strong>늘 USB를 먼저 뽑고</strong>, 다시 꽂기 전에 빨간 줄과 파란 줄을 눈으로 한 번 따라가요.</p>
+  </Callout>
+
+  <h2 id="one">하나씩 연결하고 하나씩 확인하기</h2>
+  <p>11일차의 미션에서 해 본 순서 그대로예요. 부품 하나를 꽂을 때마다 <strong>그 부품만 확인하는 짧은 코드</strong>를 올려요. 프로그램 전체는 다음 시간에 짜요.</p>
+  <Order q="회로를 만드는 순서로 놓아 보세요." items={['전원 줄(5V, GND)을 잇는다', '첫째 센서를 연결하고 값이 찍히는지 본다', '둘째 센서를 더하고 두 값이 함께 찍히는지 본다', '출력 장치를 하나씩 연결해 혼자 움직이는지 본다', '센서 하나와 출력 하나를 조건으로 잇는다']}>
+    한 번에 하나만 더해야, 안 될 때 "방금 더한 것"이 원인이라고 바로 알 수 있어요. 10일차 디버깅의 "한 번에 하나만"과 같은 생각이에요.
+  </Order>
+  <Activity title="입력부터: 센서 확인" time="약 15분" kind="제작">
+    <ol class="steps">
+      <li>핀 연결표를 펴 놓고 <strong>첫째 센서</strong>를 연결해요. 배운 날의 쪽에서 연결 방법을 다시 봐도 돼요.</li>
+      <li>아래 코드의 핀 번호를 내 것으로 바꿔 올리고, 시리얼 모니터에서 값이 상황에 따라 변하는지 봐요.</li>
+      <li>되면 파일을 저장해요(<code>내프로젝트_1</code>). 그리고 <strong>둘째 센서</strong>를 더해 두 값이 함께 변하는지 봐요.</li>
+      <li>온습도 센서, 초음파 센서처럼 읽는 방법이 다른 센서는 배운 날의 코드(7일차, 6일차)를 가져와 확인해요.</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={inCheck} title="센서 확인: 아날로그 하나, 디지털 하나" result="A = 512   D = 0 처럼 두 값이 한 줄에 나오고, 상황을 바꾸면 값이 변해요." />
+  <Activity title="출력: 하나씩 혼자 움직여 보기" time="약 8분" kind="제작">
+    <ol class="steps">
+      <li><strong>USB를 뽑고</strong> 출력 장치 하나를 연결해요.</li>
+      <li>아래 코드로 그 장치만 켰다 껐다 해요. 부저는 <code>tone</code>, 서보모터는 11일차의 코드, DC 모터는 4일차의 회로(트랜지스터)가 필요해요.</li>
+      <li>출력이 둘이면 하나씩 따로 확인한 뒤 저장해요(<code>내프로젝트_2</code>).</li>
+    </ol>
+  </Activity>
+  <CodeBlock code={outCheck} title="출력 확인: 1초 켜고 1초 끄기" result="연결한 장치가 1초마다 켜졌다 꺼져요." />
+  <Memo id="d13p1-parts" label="확인한 부품과 핀 / 찍힌 값이나 움직임 / 안 된 것" rows={4} placeholder="예: 조도 A0: 310↔790 됨 / PIR D3: 손 흔들면 1 됨 / 부저 D8: 소리 남 / 버튼 D7: 아직" />
+  <Quiz q="센서 둘과 부저를 한꺼번에 다 꽂고 긴 코드를 올렸더니 아무 반응이 없어요. 가장 좋은 다음 행동은?" options={['코드를 처음부터 다시 짠다', '부품을 하나만 남기고 그것만 확인하는 짧은 코드부터 다시 올린다', '보드를 바꾼다', '선을 전부 새것으로 바꾼다']} answer={1}>
+    한꺼번에 하면 원인이 될 곳이 너무 많아요. 하나로 줄여 되는 것을 확인하고, 하나씩 더해 가다가 안 되는 순간을 찾아요.
+  </Quiz>
+  <p>다음 시간에는 센서를 쓰일 자리에 놓고 <a href={periodUrl(13, 2)}>기준값을 재요</a>.</p>
+</Lesson>
