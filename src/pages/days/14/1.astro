@@ -1,0 +1,150 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Order from '../../../components/Order.astro';
+import Memo from '../../../components/Memo.astro';
+import Checklist from '../../../components/Checklist.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo4 from '../../../components/AssessInfo4.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const skeleton = `const int SENSOR1 = A0;           // 아날로그 센서 (내 핀으로)
+const int SENSOR2 = 3;            // 디지털 센서
+const int OUT = 8;                // 출력 장치
+const int LIMIT1 = 550;           // 13일차에 재서 정한 기준값
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(SENSOR2, INPUT);
+  pinMode(OUT, OUTPUT);
+}
+
+void loop() {
+  // 1) 읽기: 센서 값을 변수에 담는다
+  int value1 = analogRead(SENSOR1);
+  int value2 = digitalRead(SENSOR2);
+
+  // 2) 판단: 조건마다 뜻이 드러나는 이름을 붙인다 (dark, near, moving …)
+  bool cond1 = (value1 > LIMIT1);
+  bool cond2 = (value2 == HIGH);
+  bool act = cond1 && cond2;      // 요구사항에 맞게 && 또는 ||
+
+  // 3) 출력: 판단대로 움직인다
+  if (act) {
+    digitalWrite(OUT, HIGH);
+  } else {
+    digitalWrite(OUT, LOW);
+  }
+
+  // 4) 확인: 값과 판단을 함께 찍는다
+  Serial.print(value1);
+  Serial.print(" ");
+  Serial.print(value2);
+  Serial.print("  cond1=");
+  Serial.print(cond1);
+  Serial.print(" cond2=");
+  Serial.print(cond2);
+  Serial.print(" act=");
+  Serial.println(act);
+  delay(200);
+}`;
+
+const restore = [
+  { title: '사진·핀 연결표와 회로가 같다', desc: '옮기다 빠진 선이 없는지 하나씩 짚었다.' },
+  { title: '빨간 줄과 파란 줄이 닿지 않는다', desc: 'USB를 꽂기 전에 전원 줄을 눈으로 따라갔다.' },
+  { title: '지난 시간의 되는 코드가 오늘도 된다', desc: '번호를 붙여 저장한 마지막 파일을 올려 확인했다.' },
+  { title: '센서의 자리가 그대로다', desc: '고정한 자리와 방향이 바뀌지 않았다. 바뀌었으면 기준값을 다시 쟀다.' },
+];
+
+const shapeItems = [
+  { text: '마름모 "우산이 꽂혀 있나?"', answer: 1 },
+  { text: '네모 "두 센서의 값 읽기"', answer: 0 },
+  { text: '마름모에서 "아니요"로 나가는 갈래', answer: 2 },
+  { text: '맨 아래에서 위로 돌아가는 화살표', answer: 3 },
+  { text: '네모 "부저로 알리기"', answer: 0 },
+  { text: '마름모 "값이 믿을 만한가?"', answer: 1 },
+];
+---
+<Lesson
+  day={14}
+  period={1}
+  standards={['사자 04-02', '사자 04-03']}
+  goals={[
+    '보관한 회로가 설계서와 같은지 확인하고 지난 시간의 상태로 되살릴 수 있다.',
+    '설계서의 흐름도를 읽기-판단-출력의 뼈대 코드로 옮길 수 있다.',
+    '조건에 이름을 붙여 묶고, 값과 판단을 함께 찍어 동작을 확인할 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 부품은 다 된다, 이제 머리를 넣을 차례</h2>
+  <p>지난 시간에 센서는 값을 내고 출력 장치는 혼자 움직였어요. 하지만 아직은 따로 노는 부품들이에요. 오늘은 그 사이에 <strong>판단</strong>을 넣어 요구사항대로 움직이는 하나의 시스템으로 만들어요. 이렇게 기기 안에 들어가 부품을 다스리는 프로그램을 <span class="term">펌웨어</span>라고 해요.</p>
+  <AssessGate no={4}>
+    <AssessInfo4 />
+  </AssessGate>
+  <Callout title="오늘의 평가 시간">
+    <p>오늘은 평가 시간이 두 번 있어요. <strong>회로 점검</strong>(선생님이 돌아다니며 한 사람씩 봐요)과 3교시 끝의 <strong>제작 기록 쓰기</strong>예요. 그 밖의 제작 시간에는 생성형 AI와 인터넷 검색을 써도 돼요. 내 차례의 점검을 받는 동안에는 쓰지 않아요.</p>
+  </Callout>
+
+  <h2 id="restore">보관한 회로 되살리기</h2>
+  <p>일주일 동안 옮겨지고 쌓여 있던 회로예요. 새 코드를 짜기 전에 <strong>지난 시간의 상태로 돌아왔는지</strong>부터 확인해요. 이것을 건너뛰면 새 코드의 잘못인지 빠진 선의 잘못인지 가릴 수 없어요.</p>
+  <Checklist id="d14p1-restore" items={restore} />
+  <Callout type="warn" title="지난 코드가 오늘은 안 된다면">
+    <p>코드는 그대로이니 바뀐 것은 회로나 환경이에요. 13일차 3교시의 "반으로 나눠 찾기"대로 시리얼 모니터의 값부터 봐요. 오늘 교실이 더 밝거나 어두우면 기준값만 다시 재면 돼요.</p>
+  </Callout>
+
+  <h2 id="inspect">회로 점검</h2>
+  <p>이번 시간과 다음 시간에 선생님이 돌아다니며 한 사람씩 회로를 봐요. 내 차례가 오면 아래를 보여 줘요. 차례를 기다리는 동안에는 아래 "뼈대 세우기"를 계속해요.</p>
+  <ul>
+    <li>설계서(핀 연결표)와 회로를 나란히 놓고, 다르게 바꾼 곳과 까닭 말하기</li>
+    <li>센서 두 가지 이상의 값이 상황에 따라 변하는 모습 (시리얼 모니터)</li>
+    <li>출력 장치가 움직이는 모습</li>
+    <li>전원 줄과 GND가 흔들리지 않게 꽂혀 있는 모습</li>
+  </ul>
+  <Callout title="점검 때 바로 보여 줄 수 있게">
+    <p>13일차의 "센서 확인" 코드와 "출력 확인" 코드를 따로 저장해 두었다면 그것을 올려 보여 주는 것이 가장 빨라요. 오늘 짜는 코드가 반쯤 된 상태여도 점검은 받을 수 있어요.</p>
+  </Callout>
+
+  <h2 id="map">흐름도를 코드로 옮기기</h2>
+  <p>설계서의 흐름도는 이미 프로그램이에요. 모양마다 코드에서 짝이 정해져 있어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>흐름도</th><th>코드</th><th>예</th></tr></thead>
+      <tbody>
+        <tr><th>네모 (하는 일)</th><td>명령 한두 줄</td><td><code>int light = analogRead(CDS);</code></td></tr>
+        <tr><th>마름모 (판단)</th><td><code>if (조건)</code></td><td><code>if (light &gt; LIMIT)</code></td></tr>
+        <tr><th>"아니요" 갈래</th><td><code>else</code></td><td><code>else &#123; noTone(BUZZER); &#125;</code></td></tr>
+        <tr><th>위로 돌아가는 화살표</th><td><code>loop()</code> 자체</td><td>따로 쓰지 않아도 되풀이된다</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Classify q="흐름도의 이 부분은 코드에서 무엇이 될까요?" bins={['명령', 'if (조건)', 'else', 'loop']} items={shapeItems}>
+    하는 일은 명령, 예·아니요로 갈리는 곳은 if, 아니요 쪽은 else, 되풀이는 loop가 맡아요. 흐름도에 없는 것은 코드에도 없어야 하고, 코드에 넣은 것은 흐름도에도 그려 넣어요.
+  </Classify>
+
+  <h2 id="skeleton">뼈대 세우기</h2>
+  <p>11일차에 읽은 가리개 코드처럼 <code>loop</code>를 토막으로 나눠요. 오늘은 <strong>읽기 → 판단 → 출력 → 확인</strong>의 네 토막으로 시작해요. 토막마다 한 줄짜리 설명(주석)을 달아 두면 나중에 고칠 곳을 바로 찾아요.</p>
+  <CodeBlock code={skeleton} title="읽기-판단-출력의 뼈대" result="두 조건이 모두 참일 때에만 출력 장치가 켜지고, 시리얼 모니터에 값과 판단이 함께 찍혀요." />
+  <Activity title="내 요구사항 하나를 뼈대에 넣기" time="약 20분" kind="제작">
+    <ol class="steps">
+      <li>13일차에 저장한 마지막 파일을 열어 <strong>다른 이름으로 저장</strong>해요(<code>내프로젝트_4</code>). 되는 파일은 그대로 남겨 둬요.</li>
+      <li>뼈대의 핀과 기준값을 내 것으로 바꿔요. 초음파, 온습도, 서보모터는 읽고 움직이는 줄을 배운 날의 코드로 바꿔 넣어요.</li>
+      <li><code>cond1</code>, <code>cond2</code>의 이름을 뜻이 드러나게 바꿔요. 예: <code>hasUmbrella</code>, <code>moving</code>, <code>dark</code>, <code>near</code>.</li>
+      <li>요구사항 가운데 <strong>가장 중요한 하나</strong>에 맞게 두 조건을 <code>&amp;&amp;</code>나 <code>||</code>로 묶어요.</li>
+      <li>올린 뒤 네 가지 경우(둘 다 참, 하나만 참 둘, 둘 다 거짓)를 만들어 보고, 찍힌 <code>act</code>가 요구사항과 맞는지 봐요.</li>
+    </ol>
+  </Activity>
+  <Callout title="이름이 곧 설명이에요">
+    <p><code>if (a &gt; 550 &amp;&amp; b == 1)</code>은 일주일 뒤의 나도 못 읽어요. <code>if (hasUmbrella &amp;&amp; moving)</code>은 발표 때 그대로 읽어 주면 설명이 돼요. 변수 이름은 영어 낱말이나 로마자로 쓰고, 뜻은 옆에 주석으로 적어요.</p>
+  </Callout>
+  <Order q="뼈대의 loop가 한 바퀴 도는 순서로 놓아 보세요." items={['센서 값을 읽어 변수에 담는다', '값을 기준과 견주어 조건마다 참·거짓을 정한다', '조건을 묶어 움직일지 정한다', '정한 대로 출력 장치를 켜거나 끈다', '값과 판단을 시리얼 모니터에 찍는다']}>
+    읽기 → 판단 → 출력 → 확인이에요. 읽은 값을 변수에 담아 두고 판단과 확인에서 같은 값을 쓰는 것이 중요해요. 판단할 때와 찍을 때 따로 읽으면 서로 다른 값이 될 수 있어요.
+  </Order>
+  <Quiz q="조건을 hasUmbrella || moving 으로 묶었더니 우산이 없는데도 사람이 지나갈 때마다 부저가 울려요. 요구사항은 '우산이 있고 사람이 나갈 때 알린다'예요. 어떻게 고칠까요?" options={['기준값을 올린다', '||를 &&로 바꾼다', 'delay를 늘린다', '부저를 뺀다']} answer={1}>
+    "또는"은 하나만 참이어도 참이에요. 둘 다 참일 때에만 움직여야 하므로 "그리고"로 묶어요. 찍힌 cond 값을 보면 어느 조건 때문에 울렸는지 바로 보여요.
+  </Quiz>
+  <Memo id="d14p1-skel" label="넣은 요구사항 / 조건의 이름과 묶은 방법 / 네 가지 경우에서 맞게 움직였나" rows={4} placeholder="예: 우산이 있고 사람이 나가면 알린다 / hasUmbrella && moving / 넷 다 맞음. 단, 가만히 있다가 일어날 때 한 박자 늦음" />
+  <p>다음 시간에는 계획대로 되지 않을 때를 다루는 <a href={periodUrl(14, 2)}>예외 처리와 상태</a>를 넣어요.</p>
+</Lesson>
