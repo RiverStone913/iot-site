@@ -1,0 +1,83 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo4 from '../../../components/AssessInfo4.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const kindItems = [
+  { text: '헷갈리는 물건을 가려내지 못한다', answer: 0 },
+  { text: '끄는 버튼을 찾기 어렵다', answer: 1 },
+  { text: '문제가 정말 자주 생기는 일인지 모르겠다', answer: 2 },
+  { text: '교실이 어두운 날에는 기준이 맞지 않는다', answer: 0 },
+  { text: '알림 소리가 옆 사람에게 방해가 된다', answer: 1 },
+  { text: '사용자가 한 명뿐이라 다른 사람에게도 맞는지 알 수 없다', answer: 2 },
+];
+---
+<Lesson
+  day={16}
+  period={2}
+  standards={['사자 04-03']}
+  goals={[
+    '질문을 받았을 때 근거를 들어 답하고, 모르는 것은 모른다고 말할 수 있다.',
+    '받은 의견을 갈래로 나누어 읽고 다음에 고칠 것을 찾을 수 있다.',
+    '내 발표와 프로젝트의 과정을 스스로 돌아볼 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 질문은 선물이다</h2>
+  <p>질문을 받으면 공격받는 것처럼 느껴질 때가 있어요. 그런데 질문은 듣는 사람이 내 장치를 <strong>진짜로 쓴다고 상상해 봤다</strong>는 뜻이에요. 만든 사람이 다섯 주 동안 못 본 것을 처음 보는 사람이 2분 만에 짚어 주기도 해요.</p>
+
+  <h2 id="answer">질문에 답하는 법</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>질문</th><th>아쉬운 답</th><th>좋은 답</th></tr></thead>
+      <tbody>
+        <tr><th>"기준값은 어떻게 정했나요?"</th><td>"해 보니까 그게 잘 됐어요."</td><td>"우산이 있을 때 다섯 번은 800~860, 없을 때 다섯 번은 610~650이 나와서 그 사이로 정했습니다."</td></tr>
+        <tr><th>"빗자루를 꽂으면요?"</th><td>"그럴 일은 없을 것 같아요."</td><td>"울립니다. 조도 센서는 무엇이 가렸는지는 알 수 없기 때문입니다. 한계로 적어 두었습니다."</td></tr>
+        <tr><th>"밤에도 되나요?"</th><td>"아마 될 거예요."</td><td>"시험해 보지 못했습니다. 어두우면 빈 우산꽂이의 값도 올라갈 테니 기준을 다시 재야 할 것 같습니다."</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Callout title="답의 세 가지 재료">
+    <p><strong>잰 값</strong>(기록장에 있어요), <strong>센서의 원리</strong>(왜 그런지), <strong>해 보지 않았다는 사실</strong>(지어내지 않아요). 셋 가운데 하나로 답하면 돼요.</p>
+  </Callout>
+  <Quiz q="질문에 대한 답을 모를 때 가장 좋은 것은?" options={['그럴듯하게 지어서 답한다', '질문을 못 들은 척한다', '시험해 보지 못했다고 말하고, 어떻게 확인할지를 말한다', '질문한 사람에게 되묻기만 한다']} answer={2}>
+    모른다는 것을 아는 것도 결과예요. 어떻게 확인할지를 말하면 다음에 할 일이 돼요.
+  </Quiz>
+
+  <h2 id="go">발표 ②</h2>
+  <Activity title="발표 이어 가기" time="약 35분" kind="전체">
+    <ol class="steps">
+      <li>1교시와 같은 방법으로 이어 가요.</li>
+      <li>발표를 마친 사람은 듣는 사람의 역할에 집중해요. 내 차례가 끝났다고 다른 일을 하지 않아요.</li>
+      <li>발표마다 인상 깊은 점 하나와 질문이나 고칠 제안 하나를 적어요.</li>
+    </ol>
+  </Activity>
+  <Memo id="d16p2-ideas" label="친구의 발표에서 배운 것 (이어서)" rows={4} />
+
+  <h2 id="read">받은 의견 읽기</h2>
+  <p>친구들이 적어 준 의견을 받으면 한 장씩 읽고 갈래로 나눠 봐요. 15일차에 사용자의 의견을 나눈 것과 같아요.</p>
+  <Classify q="이 의견은 무엇에 대한 것일까요?" bins={['판단 (센서, 기준)', '쓰임 (알림, 모양)', '문제와 근거']} items={kindItems}>
+    판단에 대한 의견은 센서와 기준을 다시 보게 하고, 쓰임에 대한 의견은 알림과 모양을 다시 보게 해요. 문제와 근거에 대한 의견은 처음의 관찰과 테스트로 돌아가게 해요.
+  </Classify>
+  <Callout type="think" title="여러 사람이 같은 것을 짚었다면">
+    <p>한 사람의 의견은 그 사람의 취향일 수 있지만, 서너 사람이 같은 곳을 짚었다면 장치의 문제예요. 15일차에 "사용자가 둘이면 버릇과 문제를 가릴 수 있다"고 한 것과 같아요. 데이터가 많을수록 우연과 사실을 가르기 쉬워요.</p>
+  </Callout>
+  <Memo id="d16p2-fb" label="받은 의견 가운데 가장 여러 번 나온 것 / 뜻밖이었던 것 / 다시 만든다면 가장 먼저 고칠 것" rows={5} />
+
+  <h2 id="self">내 발표 돌아보기</h2>
+  <p>프로젝트 기록장의 자기평가지를 써요. 선생님의 안내에 따라 진행해요. 쓰기 전에 아래를 떠올려 봐요.</p>
+  <ul>
+    <li>다섯 단계(문제 정의, 설계, 회로, 프로그램과 테스트, 발표) 가운데 가장 잘한 것과 가장 어려웠던 것</li>
+    <li>처음의 문제 문장과 지금의 시제품 사이에서 달라진 것, 그 까닭</li>
+    <li>다시 한다면 다르게 할 한 가지</li>
+  </ul>
+  <AssessGate no={4}>
+    <AssessInfo4 />
+  </AssessGate>
+  <p>마지막 시간에는 <a href={periodUrl(16, 3)}>한 학기를 돌아봐요</a>.</p>
+</Lesson>

@@ -1,0 +1,95 @@
+---
+import Lesson from '../../../layouts/Lesson.astro';
+import Callout from '../../../components/Callout.astro';
+import Activity from '../../../components/Activity.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Classify from '../../../components/Classify.astro';
+import Memo from '../../../components/Memo.astro';
+import Checklist from '../../../components/Checklist.astro';
+import AssessGate from '../../../components/AssessGate.astro';
+import AssessInfo4 from '../../../components/AssessInfo4.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const before = [
+  { title: '시제품이 움직인다', desc: '보관함에서 꺼내 선을 확인하고 한 번 돌려 봤다.' },
+  { title: '보여 줄 장면 둘이 정해져 있다', desc: '조건이 맞아 움직일 때, 조건이 아니어서 가만히 있을 때.' },
+  { title: '발표 자료와 영상이 열린다', desc: '발표할 컴퓨터에서 미리 열어 봤다.' },
+  { title: '안 될 때의 계획이 있다', desc: '시연이 안 되면 영상을 보여 주고, 왜 안 되는지 짐작을 말한다.' },
+  { title: '3분의 줄기를 한 번 속으로 말해 봤다', desc: '문제 → 설계 → 시연 → 테스트와 개선 → 한계.' },
+];
+
+const fbItems = [
+  { text: '"잘했어요."', answer: 1 },
+  { text: '"기준을 다시 재서 놓침이 2번에서 0번으로 줄었다는 숫자가 있어서 믿음이 갔어요."', answer: 0 },
+  { text: '"신기했어요."', answer: 1 },
+  { text: '"문 앞을 그냥 지나가는 사람에게도 울릴 것 같은데, 그 경우는 시험해 봤나요?"', answer: 0 },
+  { text: '"더 열심히 하면 좋겠어요."', answer: 1 },
+  { text: '"버튼이 장치 뒤쪽에 있어 처음 쓰는 사람은 못 찾을 것 같아요. 앞으로 옮기면 어떨까요?"', answer: 0 },
+];
+---
+<Lesson
+  day={16}
+  period={1}
+  standards={['사자 04-03']}
+  goals={[
+    '시제품을 시연하며 문제 정의에서 개선까지의 과정을 3분 안에 발표할 수 있다.',
+    '친구의 발표를 듣고 판단 방법과 근거를 찾아 들을 수 있다.',
+    '발표자에게 도움이 되는 구체적인 질문과 의견을 줄 수 있다.',
+  ]}
+>
+  <h2 id="open">생각 열기: 다섯 주의 끝</h2>
+  <p>12일차에 "누가, 언제, 무엇 때문에 불편한가"라는 문장 하나로 시작했어요. 그 문장이 설계서가 되고, 회로가 되고, 코드가 되고, 다른 사람의 손을 거쳐 고쳐졌어요. 오늘은 그 과정을 친구들 앞에 내놓아요. 잘된 것만이 아니라 <strong>어떻게 알아냈고 어떻게 고쳤는지</strong>를 보여 주는 자리예요.</p>
+  <AssessGate no={4}>
+    <AssessInfo4 />
+  </AssessGate>
+  <Callout title="오늘의 진행">
+    <p>한 사람에 5분이에요. <strong>발표와 시연 3분, 질문과 대답 2분.</strong> 순서는 선생님이 알려 줘요. 발표하는 시간에는 생성형 AI와 인터넷 검색을 쓰지 않아요. 듣는 사람은 발표마다 의견을 적어서 발표자에게 전해요.</p>
+  </Callout>
+
+  <h2 id="check">발표 전 점검</h2>
+  <Checklist id="d16p1-before" items={before} />
+  <Callout type="warn" title="시연이 안 될 때">
+    <p>발표 자리에서는 잘 되던 것도 안 될 때가 있어요. 밝기가 다르고, 옮기다 선이 빠지고, 긴장해서 순서를 틀려요. 당황해서 선을 만지며 시간을 보내지 말고 <strong>10초만 확인하고 영상으로 넘어가요</strong>. 그리고 "지금은 조명이 달라 기준값이 맞지 않는 것 같습니다"처럼 짐작되는 까닭을 말해요. 안 되는 까닭을 값으로 설명할 수 있다면 그것도 배운 것을 보여 주는 거예요.</p>
+  </Callout>
+
+  <h2 id="listen">듣는 사람이 할 일</h2>
+  <p>듣는 것도 오늘의 공부예요. 친구들의 문제와 풀이를 한 자리에서 보는 날은 다시 오지 않아요. 발표마다 아래 넷을 찾아 들어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>찾을 것</th><th>들으며 물어볼 것</th></tr></thead>
+      <tbody>
+        <tr><th>문제</th><td>누구의 어떤 불편인가. 어떻게 알았나</td></tr>
+        <tr><th>판단 방법</th><td>무엇을 재서, 어떤 기준으로, 무엇을 하나</td></tr>
+        <tr><th>근거</th><td>기준과 개선에 숫자나 사진이 있나</td></tr>
+        <tr><th>한계</th><td>어떤 때 틀리나. 틀리면 누가 어떤 일을 겪나</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Classify q="발표자에게 도움이 되는 의견일까요?" bins={['도움이 된다', '도움이 덜 된다']} items={fbItems}>
+    도움이 되는 의견은 <strong>무엇을 보고 그렇게 생각했는지</strong>가 들어 있어요. "잘했어요"는 기분은 좋지만 무엇을 지키고 무엇을 고칠지 알려 주지 않아요.
+  </Classify>
+  <Callout title="좋은 질문의 세 가지 꼴">
+    <ul>
+      <li><strong>다른 경우를 묻기</strong>: "○○한 사람이 쓰면 어떻게 되나요?" "밤에는요?"</li>
+      <li><strong>근거를 묻기</strong>: "그 기준값은 어떻게 정했나요?" "몇 번 해 본 결과인가요?"</li>
+      <li><strong>고른 까닭을 묻기</strong>: "소리 대신 빛을 쓰지 않은 까닭이 있나요?"</li>
+    </ul>
+    <p>질문은 흠을 잡는 것이 아니에요. 발표자가 미처 말하지 못한 것을 말할 기회를 주는 거예요.</p>
+  </Callout>
+  <Quiz q="친구의 장치가 시연에서 움직이지 않았어요. 듣는 사람으로서 가장 좋은 것은?" options={['웃는다', '실패했다고 의견에 적는다', '영상과 설명을 듣고, 왜 안 됐는지에 대한 발표자의 짐작이 값에 근거하는지 본다', '아무것도 적지 않는다']} answer={2}>
+    시연은 과정의 한 장면일 뿐이에요. 문제를 어떻게 정의했고 무엇을 근거로 고쳤는지가 발표의 줄기예요.
+  </Quiz>
+
+  <h2 id="go">발표 ①</h2>
+  <Activity title="발표하고, 듣고, 적기" time="약 35분" kind="전체">
+    <ol class="steps">
+      <li>내 차례 앞 사람이 발표할 때 시제품을 들고 앞쪽에서 기다려요.</li>
+      <li>3분 발표와 시연, 2분 질문과 대답.</li>
+      <li>듣는 사람은 발표가 끝날 때마다 <strong>인상 깊은 점 하나</strong>와 <strong>질문이나 고칠 제안 하나</strong>를 적어요.</li>
+      <li>내 발표가 끝나면 받은 질문을 잊기 전에 아래 메모에 적어 둬요.</li>
+    </ol>
+  </Activity>
+  <Memo id="d16p1-ideas" label="친구의 발표에서 배운 것: 내 프로젝트에 가져오고 싶은 생각, 새로 알게 된 센서의 쓰임" rows={5} />
+  <Memo id="d16p1-asked" label="내 발표에서 받은 질문과 내가 한 대답" rows={3} />
+  <p><a href={periodUrl(16, 2)}>2교시</a>에 발표가 이어져요.</p>
+</Lesson>
