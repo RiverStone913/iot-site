@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
+import { periodUrl } from '../../lib/url.js';
 
 const sketch = `void setup() {
   Serial.begin(9600);
@@ -120,7 +121,7 @@ const sketch2 = `  Serial.print(analogRead(A0));   // 값 두 개를 쉼표로 �
 
     <h2 id="remote">5. 판단을 보드로 보내기</h2>
     <div class="lab-panel">
-      <p>보드는 값을 보내기만 하고, <strong>판단은 이 PC가</strong> 한 뒤 결과를 글자 하나로 돌려보내요. 첫째 라벨이면 <code>0</code>, 둘째 라벨이면 <code>1</code>이에요. 보드에는 "글자를 받으면 켜고 끄는" 코드만 있으면 돼요(10일차 3교시).</p>
+      <p>보드는 값을 보내기만 하고, <strong>판단은 이 PC가</strong> 한 뒤 결과를 글자 하나로 돌려보내요. 첫째 라벨이면 <code>0</code>, 둘째 라벨이면 <code>1</code>이에요. 보드에는 "글자를 받으면 켜고 끄는" 코드만 있으면 돼요(<a href={periodUrl(10, 3) + "#where"} target="_blank" rel="noopener">10일차 3교시의 코드</a>).</p>
       <div class="mon-form lab-bar">
         <label>판단 방법
           <select data-lab-remotehow>

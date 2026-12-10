@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
-import { u } from '../../lib/url.js';
+import { u, periodUrl } from '../../lib/url.js';
 
 const t = (n, hash = '') => u(`teacher/${String(n).padStart(2, '0')}/`) + hash;
 
@@ -12,8 +12,8 @@ const groups = [
     title: '1. 보드와 PC만으로',
     need: '보드, USB 케이블, 크롬이나 엣지',
     items: [
-      { id: 'lab-serial', day: 5, what: '실험실에 실제 보드 연결하기', how: '5일차의 조도 센서 코드를 올리고 실험실에서 "보드 연결하기"를 누른다. 시리얼 모니터는 닫는다.', ok: '그래프가 센서 값에 따라 움직인다.', bad: '연결이 안 되면 3교시 활동을 "가상 센서로 연습하기"로 진행하고 알려 주세요.' },
-      { id: 'lab-send', day: 10, what: '실험실 "5. 판단을 보드로 보내기"', how: '10일차 3교시의 코드를 올리고 실험실에서 기준값을 넘나들게 한다.', ok: '판단이 바뀔 때 보드의 LED가 켜지고 꺼진다.', bad: '글자가 가지 않으면 알려 주세요. 가상 포트로만 시험한 기능이에요.' },
+      { id: 'lab-serial', day: 5, open: [{ label: '5일차 2교시 코드', href: periodUrl(5, 2) + '#circuit' }, { label: '실험실 1. 값 받기', href: u('lab/') + '#connect' }], what: '실험실에 실제 보드 연결하기', how: '5일차의 조도 센서 코드를 올리고 실험실에서 "보드 연결하기"를 누른다. 시리얼 모니터는 닫는다.', ok: '그래프가 센서 값에 따라 움직인다.', bad: '연결이 안 되면 3교시 활동을 "가상 센서로 연습하기"로 진행하고 알려 주세요.' },
+      { id: 'lab-send', day: 10, open: [{ label: '10일차 3교시 코드', href: periodUrl(10, 3) + '#where' }, { label: '실험실 5. 판단을 보드로 보내기', href: u('lab/') + '#remote' }], what: '실험실 "5. 판단을 보드로 보내기"', how: '10일차 3교시의 코드를 올리고 실험실에서 기준값을 넘나들게 한다.', ok: '판단이 바뀔 때 보드의 LED가 켜지고 꺼진다.', bad: '글자가 가지 않으면 알려 주세요. 가상 포트로만 시험한 기능이에요.' },
     ],
   },
   {
@@ -99,7 +99,9 @@ const total = groups.reduce((n, g) => n + g.items.length, 0);
               <tr>
                 <td><input type="checkbox" data-ck={it.id} aria-label={`${it.what} 확인함`} /></td>
                 <td><a href={t(it.day, it.hash)}>{it.day}일차</a></td>
-                <td><strong>{it.what}</strong><br />{it.how}</td>
+                <td><strong>{it.what}</strong><br />{it.how}{it.open && (
+                  <span class="ck-open">열기: {it.open.map((o, i) => (<>{i > 0 && ' · '}<a href={o.href} target="_blank" rel="noopener">{o.label}</a></>))}</span>
+                )}</td>
                 <td>{it.ok}</td>
                 <td>{it.bad}</td>
               </tr>
@@ -126,6 +128,7 @@ const total = groups.reduce((n, g) => n + g.items.length, 0);
   .ck-table td:nth-child(2) { white-space: nowrap; }
   .ck-table input[type="checkbox"] { width: 22px; height: 22px; }
   .ck-table tr.is-done td:nth-child(n+3) { opacity: 0.55; }
+  .ck-open { display: block; margin-top: 6px; font-size: 0.92em; }
 </style>
 
 <script>
