@@ -1,0 +1,155 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { u } from '../../lib/url.js';
+
+const t = (n, hash = '') => u(`teacher/${String(n).padStart(2, '0')}/`) + hash;
+
+// id는 이 기기에 표시를 저장하는 이름이다. 항목을 고쳐도 id는 바꾸지 않는다.
+const groups = [
+  {
+    id: 'board',
+    title: '1. 보드와 PC만으로',
+    need: '보드, USB 케이블, 크롬이나 엣지',
+    items: [
+      { id: 'lab-serial', day: 5, what: '실험실에 실제 보드 연결하기', how: '5일차의 조도 센서 코드를 올리고 실험실에서 "보드 연결하기"를 누른다. 시리얼 모니터는 닫는다.', ok: '그래프가 센서 값에 따라 움직인다.', bad: '연결이 안 되면 3교시 활동을 "가상 센서로 연습하기"로 진행하고 알려 주세요.' },
+      { id: 'lab-send', day: 10, what: '실험실 "5. 판단을 보드로 보내기"', how: '10일차 3교시의 코드를 올리고 실험실에서 기준값을 넘나들게 한다.', ok: '판단이 바뀔 때 보드의 LED가 켜지고 꺼진다.', bad: '글자가 가지 않으면 알려 주세요. 가상 포트로만 시험한 기능이에요.' },
+    ],
+  },
+  {
+    id: 'parts',
+    title: '2. 부품의 다리와 방향',
+    need: '키트 한 벌. 회로를 만들지 않고 부품만 봐도 되는 것이 많아요.',
+    items: [
+      { id: 'r10k', day: 5, what: '10kΩ 저항이 키트마다 있는가', how: '색 띠가 갈색, 검정, 주황인 저항을 찾는다.', ok: '키트마다 하나 이상 있다.', bad: '없으면 조도 센서 회로를 만들 수 없어요. 따로 준비해요.' },
+      { id: 'pir-pins', day: 6, what: 'PIR 센서의 핀 순서', how: '뚜껑을 벗기거나 기판의 글자를 본다.', ok: 'VCC, OUT, GND의 자리를 알았다(가운데가 OUT).', bad: '학생용 쪽은 "핀 이름을 확인하고"라고만 썼어요. 수업에서 자리를 말해 줘요.' },
+      { id: 'buzzer', day: 6, what: '피에조 부저의 극성 표시', how: '부저 윗면이나 다리 길이를 본다.', ok: '+ 표시(또는 긴 다리)가 어느 쪽인지 알았다.', bad: '표시가 없는 부저는 어느 쪽으로 꽂아도 돼요.' },
+      { id: 'dht-pins', day: 7, what: '온습도 센서 모듈의 핀 순서', how: '모듈 기판의 +, −, S(또는 OUT) 글자를 본다.', ok: '세 핀의 자리를 알았다.', bad: '학생용 쪽은 "글자를 확인"하라고만 썼어요.' },
+      { id: 'soil-dir', day: 7, what: '토양 수분 센서 값의 방향', how: '7일차 코드를 올리고 센서를 마른 채로, 젖은 휴지에 댄 채로 값을 읽는다.', ok: '젖을수록 값이 작아진다.', bad: '반대로 커지면 알려 주세요. 7일차의 설명과 기준값 조건을 뒤집어야 해요.' },
+      { id: 'tmp36', day: 9, what: 'TMP36과 트랜지스터 가르기, 다리 순서', how: '평평한 면의 글자를 읽어 둘을 가른다. TMP36은 평평한 면을 마주 보고 왼쪽부터 5V, 신호(A1), GND로 꽂는다.', ok: '시리얼 모니터에 방 온도에 가까운 값이 나온다.', bad: '부품이 뜨거워지면 바로 USB를 뽑아요. 거꾸로 꽂은 거예요.' },
+    ],
+  },
+  {
+    id: 'motor',
+    title: '3. 모터',
+    need: 'DC 모터, 트랜지스터, 다이오드, 330Ω 저항, 서보모터',
+    items: [
+      { id: 'tr-legs', day: 4, hash: '#p2', what: '트랜지스터의 다리 순서', how: '4일차 2교시의 회로를 그대로 만든다. 평평한 면을 마주 보고 왼쪽 GND, 가운데 저항을 거쳐 D3, 오른쪽 모터.', ok: '모터가 돌고, 속도 값을 바꾸면 빠르기가 달라진다.', bad: '돌지 않으면 왼쪽과 오른쪽 다리를 바꿔 보고, 그래야 돈다면 알려 주세요.' },
+      { id: 'diode', day: 4, hash: '#p2', what: '다이오드의 방향', how: '띠가 있는 쪽을 5V 쪽으로 꽂는다.', ok: '모터가 돌고 다이오드가 뜨겁지 않다.', bad: '뜨거워지면 거꾸로예요.' },
+      { id: 'motor-usb', day: 4, hash: '#p2', what: 'USB 전원으로 DC 모터가 도는가', how: '모터를 멈췄다 돌리기를 여러 번 한다.', ok: '보드가 다시 켜지지 않고 PC의 USB 연결도 끊기지 않는다.', bad: '끊기면 다른 USB 단자를 쓰거나 속도 값을 낮춰요.' },
+      { id: 'servo-pin', day: 11, what: '서보모터 핀 D9, USB 전원', how: '11일차 1교시의 코드를 올린다.', ok: '서보모터가 각도대로 움직이고 보드가 다시 켜지지 않는다.', bad: '키트 교안의 핀이 9번이 아니면 알려 주세요.' },
+    ],
+  },
+  {
+    id: 'display',
+    title: '4. 표시 장치',
+    need: 'I2C LCD, 도트 매트릭스 모듈',
+    items: [
+      { id: 'lcd-addr', day: 8, what: 'LCD의 I2C 주소', how: '8일차 3교시의 주소 찾기 코드를 올리고 시리얼 모니터를 본다.', ok: '0x27이 나온다.', bad: '0x3F가 나오면 알려 주세요. 학생용 코드의 주소를 바꿔요. 키트마다 다르면 수업에서 각자 바꾸게 해요.' },
+      { id: 'dot-dir', day: 8, what: '도트 매트릭스의 0번 줄 0번 칸', how: '8일차 2교시의 "하나씩 켜기" 코드를 올린다.', ok: '어느 모서리가 (0, 0)인지 알았다.', bad: '그림이 돌아가거나 뒤집혀 보이면 모듈을 돌려 놓는 방향을 수업에서 정해 줘요.' },
+    ],
+  },
+  {
+    id: 'ble',
+    title: '5. 블루투스',
+    need: '보드, 안드로이드 스마트폰, 될 수 있으면 아이폰 한 대',
+    items: [
+      { id: 'ble-name', day: 10, what: '보드 이름 바꾸기 명령', how: '10일차 2교시 실습 1대로 AT+NAME이름, AT+RESET, AT?NAME을 보낸다.', ok: '스마트폰의 목록에 새 이름이 보인다.', bad: '안 되면 예전 교안의 방법(RES**D)을 해 보고, 어느 쪽이 되는지 알려 주세요.' },
+      { id: 'nrf', day: 10, what: 'nRF Toolbox의 UART 화면', how: '앱에서 보드에 연결해 L, l, P를 보낸다.', ok: 'LED와 부저가 움직인다. 버튼 이름이 학생용 쪽과 같다.', bad: '화면이 다르면 달라진 이름을 알려 주세요.' },
+      { id: 'appinv', day: 10, what: '앱 인벤터의 블록 이름', how: '10일차 3교시대로 앱을 만들어 안드로이드에서 실행한다.', ok: '블록 이름이 학생용 쪽과 같고 버튼으로 LED가 켜진다.', bad: '한국어 화면에서 다르게 보이는 블록 이름을 알려 주세요.' },
+      { id: 'remote-android', day: 10, hash: '#iphone', what: '웹 리모컨: 안드로이드 크롬', how: '웹 리모컨에서 연결하고 켜기를 한 번 누른다.', ok: 'LED가 켜진다. 목록이 비어 있지 않다.', bad: '목록이 비면 크롬의 위치, 근처 기기 권한을 켜요.' },
+      { id: 'remote-ios', day: 10, hash: '#iphone', what: '웹 리모컨: 아이폰 Bluefy', how: 'Bluefy 앱의 주소창에 웹 리모컨 주소를 넣고 연결한다.', ok: '켜기, 끄기, 소리가 된다.', bad: '확인하지 못했거나 안 되면 아이폰 학생은 짝이나 예비 안드로이드로 실행해요.' },
+      { id: 'servo-ble', day: 11, what: '블루투스와 서보모터를 함께 쓸 때의 떨림', how: '11일차 2교시의 예시 코드를 올리고 스마트폰을 연결한다.', ok: '서보모터가 눈에 띄게 떨리지 않는다.', bad: '심하면 값을 보내는 간격을 늘려요.' },
+    ],
+  },
+  {
+    id: 'whole',
+    title: '6. 완성된 예시',
+    need: '조도 센서, PIR, 버튼, 부저, 온습도 센서',
+    items: [
+      { id: 'breath', day: 7, what: '"평소"와 "숨" 데이터가 갈리는가', how: '7일차 3교시 활동 3대로 실험실에서 두 라벨을 열 번씩 기록한다.', ok: '그래프에서 두 무리가 눈에 띄게 떨어져 있다.', bad: '겹치면 입김을 부는 거리와 시간을 수업에서 정해 줘요.' },
+      { id: 'umbrella', day: 14, what: '우산 알리미 완성 코드', how: '14일차 2교시의 코드를 올리고 조도 A0, PIR D3, 버튼 D7, 부저 D8을 연결한다.', ok: '설명한 대로 울리고, 버튼으로 꺼지고, 켠 뒤 30초 동안은 PIR에 반응하지 않는다.', bad: '설명과 다르게 움직이는 곳을 알려 주세요.' },
+    ],
+  },
+];
+const total = groups.reduce((n, g) => n + g.items.length, 0);
+---
+<Base title="교사용 · 실물 확인 점검표" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '실물 확인 점검표' }]} wide={true}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>실물 확인 점검표</h1>
+  <p class="lead">이 사이트의 코드는 모두 컴파일까지만 확인했어요. 보드와 부품이 있어야 알 수 있는 것을 회차별 메모에서 모아, 키트 한 벌을 앞에 두고 한 번에 볼 수 있게 묶었어요.</p>
+  <Callout type="teacher" title="쓰는 법">
+    <ul>
+      <li>묶음은 <strong>준비물이 같은 것끼리</strong> 모았어요. 수업 차례가 아니에요. 급한 회차만 보려면 "회차" 칸을 봐요.</li>
+      <li>확인한 항목에 표시하면 <strong>이 기기의 브라우저에만</strong> 저장돼요.</li>
+      <li>"다르면" 칸에 "알려 주세요"라고 적힌 것은 학생용 쪽을 고쳐야 하는 것이에요.</li>
+    </ul>
+  </Callout>
+  <p class="mon-state" data-ck-count role="status">전체 {total}개</p>
+
+  {groups.map((g) => (
+    <>
+      <h2 id={g.id}>{g.title}</h2>
+      <p><strong>준비물</strong>: {g.need}</p>
+      <div class="table-wrap">
+        <table class="ck-table">
+          <thead><tr><th>확인</th><th>회차</th><th>확인할 것과 방법</th><th>이러면 됨</th><th>다르면</th></tr></thead>
+          <tbody>
+            {g.items.map((it) => (
+              <tr>
+                <td><input type="checkbox" data-ck={it.id} aria-label={`${it.what} 확인함`} /></td>
+                <td><a href={t(it.day, it.hash)}>{it.day}일차</a></td>
+                <td><strong>{it.what}</strong><br />{it.how}</td>
+                <td>{it.ok}</td>
+                <td>{it.bad}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  ))}
+  <p><button type="button" class="btn btn--ghost" data-ck-reset>표시 모두 지우기</button></p>
+
+  <h2 id="done">이미 확인된 것</h2>
+  <ul>
+    <li>오렌지보드의 핀 배치는 아두이노 우노와 같다.</li>
+    <li>3색 LED는 모듈형이라 저항을 따로 달지 않는다.</li>
+    <li>키트에 토양 수분 센서, 온습도 센서, 버튼 2개가 있다.</li>
+    <li>Servo 라이브러리는 아두이노 IDE에 들어 있다.</li>
+    <li>웹 리모컨은 실제 보드와 연결되어 글자를 보내고 받는다(2026-12-10). 블루투스 번호 6E400001, 6E400002, 6E400003이 보드와 맞다는 뜻이므로 앱 인벤터에 적는 번호도 맞다.</li>
+  </ul>
+</Base>
+
+<style>
+  .ck-table td:first-child, .ck-table th:first-child { text-align: center; width: 3.2em; }
+  .ck-table td:nth-child(2) { white-space: nowrap; }
+  .ck-table input[type="checkbox"] { width: 22px; height: 22px; }
+  .ck-table tr.is-done td:nth-child(n+3) { opacity: 0.55; }
+</style>
+
+<script>
+  const KEY = 'iot:teacher-check';
+  const boxes = [...document.querySelectorAll('[data-ck]')];
+  const count = document.querySelector('[data-ck-count]');
+  let done = {};
+  try { done = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { done = {}; }
+
+  function paint() {
+    let n = 0;
+    boxes.forEach((b) => {
+      b.checked = Boolean(done[b.dataset.ck]);
+      b.closest('tr').classList.toggle('is-done', b.checked);
+      if (b.checked) n += 1;
+    });
+    if (count) count.textContent = `전체 ${boxes.length}개 가운데 ${n}개 확인함`;
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch { /* 저장하지 못해도 화면은 그대로 둔다 */ } };
+
+  boxes.forEach((b) => b.addEventListener('change', () => {
+    if (b.checked) done[b.dataset.ck] = 1; else delete done[b.dataset.ck];
+    save(); paint();
+  }));
+  document.querySelector('[data-ck-reset]')?.addEventListener('click', () => { done = {}; save(); paint(); });
+  paint();
+</script>

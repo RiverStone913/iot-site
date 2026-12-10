@@ -21,6 +21,9 @@ const ready = days.filter((d) => d.ready);
     {ready.map((d) => <li><a href={u(`teacher/${pad(d.n)}/`)}>{d.n}일차 · {d.title}</a></li>)}
   </ul>
 
+  <h2 id="check">실물 확인 점검표</h2>
+  <p><a href={u('teacher/check/')}>보드와 부품으로 확인할 것 모아 보기</a> — 회차별 메모에 흩어진 "실물로 확인할 것"을 준비물별로 묶었어요.</p>
+
   <h2 id="tools">도구</h2>
   <ul>
     <li><a href={u('lab/')}>센서 데이터 실험실</a> — 5일차부터 사용. 보드 없이 "가상 센서로 연습하기"로 미리 해 볼 수 있어요.</li>
