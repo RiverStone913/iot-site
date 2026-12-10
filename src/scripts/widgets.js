@@ -152,9 +152,60 @@ function renderMine() {
 const login = document.querySelector('[data-login]');
 const whoBtn = document.querySelector('[data-who]');
 if (whoBtn) {
-  if (isTeacher) { whoBtn.textContent = '교사용 기기'; whoBtn.disabled = true; whoBtn.hidden = false; }
+  if (isTeacher) { whoBtn.textContent = '교사용 기기'; whoBtn.dataset.role = 'teacher'; whoBtn.title = '이 쪽에 맞는 교사용 쪽으로 가기'; whoBtn.hidden = false; }
   else if (who) { whoBtn.textContent = `${who.school} ${who.sid}`; whoBtn.title = '학번 바꾸기'; whoBtn.hidden = false; }
 }
+/* 교사용 기기 단추: 열쇠를 확인하고, 지금 보는 쪽에 맞는 교사용 쪽으로 간다.
+   열쇠는 이 탭에만(sessionStorage) 남고, 교사용 쪽의 열쇠 칸에 미리 채워진다. */
+const tgate = document.querySelector('[data-tgate]');
+if (whoBtn && isTeacher && tgate) {
+  const KEY = 'iot:monkey';
+  const href = whoBtn.dataset.teacherHref;
+  const form = tgate.querySelector('form');
+  const err = tgate.querySelector('[data-tgate-err]');
+  const input = form.elements.key;
+  const submit = form.querySelector('[type="submit"]');
+  const go = () => {
+    // 같은 쪽 안의 다른 자리(#…)로만 바뀌는 주소는 다시 불러와야 열쇠 칸이 채워진다.
+    const same = href.split('#')[0] === location.pathname;
+    location.href = href;
+    if (same) location.reload();
+  };
+  const fail = (text) => { err.textContent = text; err.hidden = false; submit.disabled = false; submit.textContent = '열기'; };
+  whoBtn.addEventListener('click', () => {
+    let known = '';
+    try { known = sessionStorage.getItem(KEY) || ''; } catch { /* 무시 */ }
+    if (known) { go(); return; }
+    err.hidden = true;
+    input.value = '';
+    tgate.showModal();
+    input.focus();
+  });
+  tgate.querySelector('[data-tgate-cancel]').addEventListener('click', () => tgate.close());
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = input.value;
+    if (!key) { fail('교사용 열쇠를 넣어 주세요.'); return; }
+    if (!TRACK_URL) { fail('기록 서버 주소가 없어 열쇠를 확인할 수 없어요.'); return; }
+    err.hidden = true;
+    submit.disabled = true;
+    submit.textContent = '확인하는 중…';
+    try {
+      const res = await fetch(TRACK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'forms-read', key }) });
+      const data = await res.json();
+      if (!data.ok) {
+        fail(data.error === 'bad-key' ? '열쇠가 맞지 않아요.'
+          : data.error === 'key-not-set' ? '기록 서버의 스크립트에 교사용 열쇠(TEACHER_KEY)가 아직 정해지지 않았어요.'
+          : `열쇠를 확인하지 못했어요. (${data.error})`);
+        input.select();
+        return;
+      }
+      try { sessionStorage.setItem(KEY, key); } catch { /* 무시 */ }
+      go();
+    } catch { fail('기록 서버에 연결하지 못했어요. 잠시 뒤에 다시 해 보세요.'); }
+  });
+}
+
 if (login) {
   const form = login.querySelector('form');
   const err = login.querySelector('[data-login-err]');

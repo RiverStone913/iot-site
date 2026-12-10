@@ -7,7 +7,17 @@ import { SCHOOLS } from '../data/config.js';
 
 // page: 채점 기록에 쓰는 쪽 이름(예: d01p3). 수업 쪽에서만 준다.
 // teacher: 교사용 쪽. 이 쪽을 연 기기는 교사용 기기로 표시되어 학번을 묻지 않고 풀이도 기록하지 않는다.
-const { title, description = '', crumbs = [], day = null, period = null, noindex = false, wide = false, page = '', teacher = false, section = '' } = Astro.props;
+const { title, description = '', crumbs = [], day = null, period = null, noindex = false, wide = false, page = '', teacher = false, section = '', teacherLink = '' } = Astro.props;
+// 오른쪽 위 "교사용 기기" 단추가 데려갈 곳: 지금 보는 쪽에 맞는 교사용 쪽.
+// 쪽에서 teacherLink 를 주면 그곳으로, 아니면 수업 일정 → 일정 고치기, 수업 안내 → 설문지 연결, N일차 → N일차 운영 메모.
+const teacherHref = u(
+  teacherLink ? teacherLink
+    : teacher ? 'teacher/'
+    : section === 'schedule' ? 'teacher/schedule/'
+    : section === 'guide' ? 'teacher/forms/'
+    : day ? `teacher/${String(day).padStart(2, '0')}/${period ? `#p${period}` : ''}`
+    : 'teacher/',
+);
 const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${course.sub}`;
 ---
 <!doctype html>
@@ -42,7 +52,7 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
             </ol>
           </nav>
         )}
-        <button class="who" type="button" data-who hidden></button>
+        <button class="who" type="button" data-who data-teacher-href={teacherHref} hidden></button>
       </div>
     </header>
 
@@ -68,6 +78,21 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
         </form>
       </dialog>
     )}
+
+    <dialog class="login" data-tgate aria-labelledby="tgate-title">
+      <form novalidate>
+        <p class="login__title" id="tgate-title">교사용 쪽으로 가기</p>
+        <p class="login__desc">교사용 열쇠를 넣으면 지금 보는 쪽에 맞는 교사용 쪽이 열려요. 열쇠는 이 탭을 닫을 때까지 기억해요.</p>
+        <label class="login__sid">교사용 열쇠
+          <input name="key" type="password" autocomplete="off" />
+        </label>
+        <p class="login__err" data-tgate-err role="alert" hidden></p>
+        <div class="btn-row">
+          <button type="submit" class="btn">열기</button>
+          <button type="button" class="btn btn--ghost" data-tgate-cancel>취소</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="shell">
       <nav class="side" id="side" aria-label="수업 목록">

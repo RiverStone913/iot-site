@@ -311,6 +311,8 @@ figcaption { font-size: 0.86rem; color: var(--text-soft); margin-top: 8px; line-
 .who { margin-left: auto; flex: none; background: transparent; border: 1px solid rgba(255, 255, 255, 0.4); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 0.84rem; font-weight: 600; min-height: 32px; white-space: nowrap; }
 .who:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
 .who:disabled { cursor: default; border-color: var(--orange); color: var(--orange); }
+.who[data-role='teacher'] { border-color: var(--orange); color: var(--orange); }
+.who[data-role='teacher']:hover { background: rgba(242, 140, 40, 0.18); }
 .login { border: 0; border-radius: 16px; padding: 26px 26px 22px; width: min(92vw, 420px); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
 .login::backdrop { background: rgba(11, 60, 73, 0.72); }
 .login__title { font-size: 1.3rem; font-weight: 800; color: var(--teal); margin: 0 0 6px; }
