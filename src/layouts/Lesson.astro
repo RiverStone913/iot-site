@@ -2,6 +2,8 @@
 import Base from './Base.astro';
 import { getDay, lessons } from '../data/course.js';
 import { pad, dayUrl, periodUrl } from '../lib/url.js';
+import FormButton from '../components/FormButton.astro';
+import { records, formId } from '../data/forms.js';
 
 const { day, period, goals = [], standards = [], textbook = '', minutes = 50, description = '' } = Astro.props;
 const d = getDay(day);
@@ -10,6 +12,9 @@ const idx = lessons.findIndex((l) => l.day === day && l.period === period);
 const prev = lessons[idx - 1];
 const next = lessons[idx + 1];
 const label = (l) => `${l.day}일차 ${l.period}교시 · ${l.title}`;
+// 하루의 마지막 교시 끝에 그날의 활동 기록(구글 설문지) 단추를 둔다.
+const lastPeriod = Math.max(...d.periods.map((x) => x.n));
+const rec = period === lastPeriod ? records.find((r) => r.day === day) : null;
 ---
 <Base
   title={`${day}일차 ${period}교시 ${p.title}`}
@@ -41,6 +46,15 @@ const label = (l) => `${l.day}일차 ${l.period}교시 · ${l.title}`;
   </details>
 
   <slot />
+
+  {rec && (
+    <section class="actlog" aria-labelledby="actlog">
+      <h2 id="actlog">오늘의 활동 기록</h2>
+      <p>수업을 마치기 전에 오늘 한 일을 구글 설문지에 적어요. 잘 쓴 글보다 <strong>실제로 한 것, 잰 숫자, 막힌 곳</strong>이 적힌 기록이 좋은 기록이에요.</p>
+      <p><strong>오늘 적을 것</strong>: {rec.hint}</p>
+      <FormButton id={formId(day)} label={`${day}일차 활동 기록 쓰기`} />
+    </section>
+  )}
 
   <section class="mywork" data-mywork aria-labelledby="mywork-h" hidden>
     <h2 id="mywork-h">내 풀이 기록</h2>

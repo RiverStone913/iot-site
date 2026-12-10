@@ -1,0 +1,159 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { days } from '../../data/course.js';
+import { u, periodUrl } from '../../lib/url.js';
+import { survey, records, COMMON_TAIL, recordTitle, formId } from '../../data/forms.js';
+
+const KIND = { p: '긴 글', t: '짧은 글', c: '하나 고르기', k: '여러 개 고르기', s: '1~5 눈금' };
+const list = [
+  { id: survey.id, name: '첫 시간 설문', title: survey.title, where: periodUrl(1, 1) + '#survey', whereLabel: '1일차 1교시', items: survey.items, note: '' },
+  ...records.map((r) => {
+    const d = days.find((x) => x.n === r.day);
+    const last = Math.max(...d.periods.map((p) => p.n));
+    return { id: formId(r.day), name: `${r.day}일차 활동 기록`, title: recordTitle(r.day), where: periodUrl(r.day, last) + '#actlog', whereLabel: `${r.day}일차 ${last}교시 끝`, items: [...r.items, ...COMMON_TAIL], note: r.note || '' };
+  }),
+];
+---
+<Base title="교사용 · 설문지 연결" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '설문지 연결' }]} wide={true}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>설문지 연결</h1>
+  <p class="lead">첫 시간 설문 1개와 회차별 활동 기록 16개를 구글 설문지로 받아요. 설문지는 선생님의 구글 계정에 만들어지고, 이 쪽에서는 사이트의 단추가 어느 설문지로 가는지만 정해요.</p>
+
+  <Callout type="teacher" title="처음 한 번: 설문지 만들기">
+    <ol>
+      <li>풀이 기록 시트의 Apps Script에 <code>backend/Code.gs</code>(새 판)와 <code>backend/Forms.gs</code>를 넣어요. 자세한 순서는 <code>backend/설치 안내.md</code>의 "수업 일정과 활동 기록 설문지"에 있어요.</li>
+      <li><code>makeForms</code>를 한 번 실행하면 설문지 {list.length}개가 드라이브에 생기고, 아래 표에 저절로 연결돼요.</li>
+      <li>웹 앱을 새 버전으로 배포해요.</li>
+    </ol>
+    <p>구글 클래스룸에는 수업 게시물을 만들 때 <strong>드라이브에서 추가</strong>로 그날의 설문지를 붙이면 돼요. 사이트의 단추와 같은 설문지라 응답이 한곳에 모여요.</p>
+  </Callout>
+
+  <div data-forms-admin>
+    <div class="mon-form">
+      <label>교사용 열쇠 <input type="password" data-fa-key autocomplete="off" /></label>
+      <button type="button" class="btn" data-fa-load>불러오기</button>
+    </div>
+    <p class="mon-state" data-fa-msg role="status">열쇠를 넣고 불러오면 편집 주소가 함께 보여요.</p>
+
+    <div class="table-wrap">
+      <table class="fa-table">
+        <thead><tr><th>설문지</th><th>학생이 누르는 곳</th><th>상태</th><th>주소를 직접 넣기</th></tr></thead>
+        <tbody>
+          {list.map((f) => (
+            <tr data-fa-row={f.id}>
+              <th scope="row">{f.name}</th>
+              <td><a href={f.where}>{f.whereLabel}</a></td>
+              <td data-fa-state>확인하는 중…</td>
+              <td>
+                <div class="fa-set">
+                  <input type="text" data-fa-url placeholder="https://docs.google.com/forms/…" aria-label={`${f.name} 주소`} />
+                  <button type="button" class="btn btn--ghost" data-fa-save>넣기</button>
+                  <button type="button" class="btn btn--ghost" data-fa-clear>연결 지우기</button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <Callout type="warn" title="알아 둘 점">
+    <ul>
+      <li><strong>주소를 직접 넣은 설문지</strong>는 학교와 학번이 미리 채워지지 않아요. 직접 만든 설문지에도 "학교"와 "학번" 문항을 꼭 넣어 주세요.</li>
+      <li><strong>연결을 지워도 설문지와 응답은 드라이브에 그대로</strong> 남아요. 지운 뒤 <code>makeForms</code>를 다시 실행하면 그 설문지만 새로 만들어요.</li>
+      <li>연결되지 않은 설문지의 단추 자리에는 "구글 클래스룸에서 열어요"라는 안내가 보여요.</li>
+      <li>문항은 구글 설문지에서 자유롭게 고쳐도 돼요. 다만 <strong>"학교"와 "학번" 문항을 지우거나 새로 만들면</strong> 미리 채우기가 끊겨요(제목만 고치는 것은 괜찮아요).</li>
+      <li>학번은 본인 확인 없이 받아요. 학교 계정으로 로그인해야만 답하게 하려면 구글 설문지의 설정에서 바꿔요. 그러면 다른 학교 계정이 막히지 않는지 먼저 확인해요.</li>
+    </ul>
+  </Callout>
+
+  <h2 id="items">설문지에 들어가는 문항</h2>
+  <p>모든 설문지의 맨 앞에는 "학교"와 "학번"이 있어요. 수행평가가 있는 날의 기록에는 답안 내용을 적지 말라는 안내가 들어가요.</p>
+  {list.map((f) => (
+    <details class="reveal">
+      <summary>{f.name} · 문항 {f.items.length}개</summary>
+      {f.note && <p><em>{f.note}</em></p>}
+      <ol>
+        {f.items.map((it) => (
+          <li>
+            {it.q} <small>({KIND[it.t]}{it.req === false ? ', 선택' : ''})</small>
+            {it.opts && <ul>{it.opts.map((o) => <li>{o}</li>)}</ul>}
+            {it.help && <div><small>도움말: {it.help}</small></div>}
+            {it.t === 's' && <div><small>1 = {it.low}, 5 = {it.high}</small></div>}
+          </li>
+        ))}
+      </ol>
+    </details>
+  ))}
+</Base>
+
+<style is:global>
+  .fa-table td, .fa-table th { vertical-align: middle; }
+  .fa-table th[scope='row'] { white-space: nowrap; }
+  .fa-set { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .fa-set input { font: inherit; font-size: 0.9rem; flex: 1 1 14em; min-width: 12em; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; min-height: 38px; background: #fff; }
+  .fa-table td[data-state='ok'] { color: var(--green); font-weight: 700; }
+  .fa-table td[data-state='none'] { color: var(--text-soft); }
+  .fa-table td[data-fa-state] a { font-weight: 500; margin-left: 6px; white-space: nowrap; }
+</style>
+
+<script>
+  import { post, siteData, forgetSiteData, teacherKey, ERR } from '../../scripts/sitedata.js';
+
+  const box = document.querySelector('[data-forms-admin]');
+  if (box) {
+    const keyInput = box.querySelector('[data-fa-key]');
+    const msg = box.querySelector('[data-fa-msg]');
+    const say = (t, bad) => { msg.textContent = t; msg.dataset.state = bad ? 'no' : 'ok'; };
+    const rows = [...box.querySelectorAll('[data-fa-row]')];
+
+    const link = (href, text) => { const a = document.createElement('a'); a.href = href; a.textContent = text; a.target = '_blank'; a.rel = 'noopener'; return a; };
+
+    function paint(forms) {
+      rows.forEach((tr) => {
+        const f = forms[tr.dataset.faRow];
+        const st = tr.querySelector('[data-fa-state]');
+        st.replaceChildren();
+        if (!f) { st.dataset.state = 'none'; st.textContent = '연결 안 됨'; return; }
+        st.dataset.state = 'ok';
+        st.append(f.school && f.sid ? '연결됨 (학번 미리 채움)' : '연결됨 (직접 넣은 주소)', link(f.url, '열기'));
+        if (f.edit) st.append(link(f.edit, '편집'));
+      });
+    }
+
+    async function call(body, okText) {
+      const key = keyInput.value;
+      if (!key) { say('교사용 열쇠를 입력해 주세요.', true); return false; }
+      say('기록 서버에 묻는 중…');
+      try {
+        const d = await post({ ...body, key });
+        if (!d.ok) { say(ERR[d.error] || `하지 못했어요. (${d.error})`, true); return false; }
+        teacherKey(key);
+        forgetSiteData();
+        paint(d.forms || {});
+        say(okText);
+        return true;
+      } catch { say('기록 서버에 연결하지 못했어요.', true); }
+      return false;
+    }
+
+    keyInput.value = teacherKey();
+    siteData(true).then((d) => { if (d) paint(d.forms || {}); else rows.forEach((tr) => { tr.querySelector('[data-fa-state]').textContent = '확인하지 못함'; }); });
+    box.querySelector('[data-fa-load]').addEventListener('click', () => call({ action: 'forms-read' }, '불러왔어요.'));
+    rows.forEach((tr) => {
+      const id = tr.dataset.faRow;
+      const name = tr.querySelector('th').textContent;
+      const url = tr.querySelector('[data-fa-url]');
+      tr.querySelector('[data-fa-save]').addEventListener('click', () => {
+        if (!url.value.trim()) { say('넣을 주소를 적어 주세요.', true); return; }
+        call({ action: 'forms-set', id, url: url.value.trim() }, `${name}의 주소를 바꿨어요.`).then((ok) => { if (ok) url.value = ''; });
+      });
+      tr.querySelector('[data-fa-clear]').addEventListener('click', () => {
+        if (!confirm(`${name}의 연결을 지울까요? 설문지와 응답은 드라이브에 그대로 남아요.`)) return;
+        call({ action: 'forms-set', id, url: '' }, `${name}의 연결을 지웠어요.`);
+      });
+    });
+  }
+</script>

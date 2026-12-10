@@ -14,7 +14,7 @@ const next = getDay(d.n + 1);
 const a = d.assess ? assessments[d.assess] : null;
 ---
 <Base title={`${d.n}일차 ${d.title}`} description={d.topics.join(', ')} day={d.n} crumbs={[{ label: `${d.n}일차` }]}>
-  <span class="eyebrow">{d.n}일차 · {d.date} (예정)</span>
+  <span class="eyebrow">{d.n}일차 · <span data-day-date={d.n}>{d.date}</span> (예정)</span>
   <h1>{d.title}</h1>
   <ul class="chips">
     <li class="chip">3시간 (50분 × 3)</li>
@@ -63,3 +63,7 @@ const a = d.assess ? assessments[d.assess] : null;
     {next && <a class="next" href={dayUrl(next.n)}><small>다음 →</small>{next.n}일차 · {next.title}</a>}
   </nav>
 </Base>
+
+<script>
+  import '../../../scripts/schedule.js';
+</script>

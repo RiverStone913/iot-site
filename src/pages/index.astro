@@ -19,6 +19,7 @@ const first = days.find((d) => d.ready);
     <li class="card"><h3>읽고, 풀고, 만들고</h3><p>설명을 읽다가 나오는 문제는 누르면 바로 채점돼요. 실습 코드는 복사해서 쓸 수 있어요.</p></li>
     <li class="card"><h3>결석했다면</h3><p>빠진 날의 쪽을 처음부터 따라 하면 돼요. 막히는 곳은 다음 시간에 물어보세요.</p></li>
   </ul>
+  <p>수업이 어떻게 진행되는지, 무엇을 어디에 내는지는 <a href={u('guide/')}>수업 안내</a>에, 수업이 있는 날은 <a href={u('guide/schedule/')}>수업 일정</a>에 있어요.</p>
 
   <h2 id="tools">도구</h2>
   <ul class="cards">
@@ -33,7 +34,7 @@ const first = days.find((d) => d.ready);
         {days.filter((d) => d.month === m.key).map((d) => (
           <li class:list={['day-item', { 'is-planned': !d.ready }]}>
             <a href={dayUrl(d.n)}>
-              <span class="n">{d.n}일차<small>{d.date}</small></span>
+              <span class="n">{d.n}일차<small data-day-date={d.n}>{d.date}</small></span>
               <span class="t">{d.title}<small>{d.topics.join(' · ')}</small></span>
               <span class="chips">
                 {d.assess && <span class="chip chip--assess">수행평가 {assessments[d.assess].no}</span>}
@@ -45,7 +46,7 @@ const first = days.find((d) => d.ready);
       </ol>
     </>
   ))}
-  <p class="lead" style="font-size:0.9rem;margin-top:16px">날짜는 예정이에요. 세 학교의 시험과 행사 일정에 따라 바뀔 수 있어요.</p>
+  <p class="lead" style="font-size:0.9rem;margin-top:16px">날짜는 세 학교의 시험과 행사 일정에 따라 바뀔 수 있어요. 수업이 없는 수요일은 <a href={u('guide/schedule/')}>수업 일정</a>에서 볼 수 있어요.</p>
 
   <h2 id="assess">평가 한눈에 보기</h2>
   <p>지필평가 없이 수행평가 100%예요. 네 영역이 25%씩이에요.</p>
@@ -61,3 +62,7 @@ const first = days.find((d) => d.ready);
   </div>
   <p>교과서는 {course.textbook}를 쓰지만, 수업은 키트 실습을 중심으로 진행해요.</p>
 </Base>
+
+<script>
+  import '../scripts/schedule.js';
+</script>

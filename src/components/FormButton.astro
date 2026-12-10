@@ -1,0 +1,61 @@
+---
+// 구글 설문지로 가는 단추. 주소는 기록 서버에 저장되어 있어(교사용 쪽 "설문지 연결") 쪽을 다시 만들지 않아도 바뀐다.
+// id: 'survey'(첫 시간 설문) 또는 'd01' ~ 'd16'(회차별 활동 기록)
+const { id, label = '설문지 열기' } = Astro.props;
+---
+<div class="formlink" data-form-link={id}>
+  <a class="btn formlink__go" data-fl-go href="#" target="_blank" rel="noopener" hidden>{label} (새 창)</a>
+  <p class="formlink__wait" data-fl-wait role="status">설문지 주소를 확인하는 중…</p>
+  <p class="formlink__note" data-fl-note hidden></p>
+</div>
+
+<script>
+  import { siteData, lastSiteData, formUrl, whoAmI } from '../scripts/sitedata.js';
+
+  const boxes = [...document.querySelectorAll('[data-form-link]')];
+  let forms = null;
+
+  function paint(data, done) {
+    forms = data ? data.forms || {} : null;
+    boxes.forEach((box) => {
+      const go = box.querySelector('[data-fl-go]');
+      const wait = box.querySelector('[data-fl-wait]');
+      const note = box.querySelector('[data-fl-note]');
+      const info = forms ? forms[box.dataset.formLink] : null;
+      if (info) {
+        const who = whoAmI();
+        go.href = formUrl(info, who);
+        go.hidden = false;
+        wait.hidden = true;
+        note.hidden = false;
+        note.textContent = who && info.school && info.sid
+          ? `학교와 학번(${who.school} ${who.sid})은 미리 적혀 있어요. 맞는지 확인하고 써요.`
+          : '설문지의 첫 두 칸에 학교와 학번을 적어요.';
+      } else if (done) {
+        go.hidden = true;
+        note.hidden = true;
+        wait.hidden = false;
+        wait.textContent = '이 설문지는 구글 클래스룸에서 열어요. 클래스룸의 수업 게시물에 올라온 설문지를 눌러요.';
+      }
+    });
+  }
+
+  if (boxes.length) {
+    // 누르는 순간의 학번으로 주소를 다시 만든다(쪽을 연 뒤에 학번을 바꿨을 수 있다).
+    boxes.forEach((box) => box.querySelector('[data-fl-go]').addEventListener('click', (e) => {
+      const info = forms ? forms[box.dataset.formLink] : null;
+      if (info) e.currentTarget.href = formUrl(info, whoAmI());
+    }));
+    const last = lastSiteData();
+    if (last) paint(last, false);
+    siteData().then((d) => paint(d, true));
+  }
+</script>
+
+<style>
+  .formlink { margin: 12px 0 4px; }
+  .formlink__go { display: inline-block; text-decoration: none; padding: 10px 20px; background: var(--orange); color: #111; }
+  .formlink__go:hover { background: var(--orange); filter: brightness(0.95); }
+  .formlink__wait, .formlink__note { font-size: 0.9rem; color: var(--text-soft); margin: 8px 0 0; }
+  .formlink [hidden] { display: none !important; }
+</style>

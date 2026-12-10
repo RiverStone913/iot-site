@@ -1,0 +1,84 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import FormButton from '../../components/FormButton.astro';
+import { course, assessments } from '../../data/course.js';
+import { u, periodUrl } from '../../lib/url.js';
+---
+<Base title="수업 안내" description={`${course.term} 「${course.title}」 수업이 어떻게 진행되는지, 무엇을 어디에 내는지 안내해요.`} section="guide" crumbs={[{ label: '수업 안내' }]}>
+  <span class="eyebrow">{course.term} · 공동교육과정</span>
+  <h1>수업 안내</h1>
+  <p class="lead">수업이 어떻게 진행되는지, 무엇을 어디에 내는지 한곳에 모았어요. 처음 온 날과 오랜만에 온 날에 읽어 보세요.</p>
+
+  <h2 id="glance">한눈에 보기</h2>
+  <div class="table-wrap">
+    <table>
+      <tbody>
+        <tr><th>언제</th><td>매주 수요일, 3시간 연속 (50분씩 세 교시) · <a href={u('guide/schedule/')}>수업 일정 보기</a></td></tr>
+        <tr><th>얼마나</th><td>16일차, 모두 48시간</td></tr>
+        <tr><th>누구와</th><td>와우고, 봉담고, 화담고 학생이 함께 듣는 공동교육과정</td></tr>
+        <tr><th>무엇으로</th><td>오렌지보드 키트로 매시간 직접 만들며 배워요. 교과서는 {course.textbook}</td></tr>
+        <tr><th>평가</th><td>지필평가 없이 수행평가 100%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="flow">하루 수업의 흐름</h2>
+  <ol class="flow flow--plain">
+    <li><b>1교시</b>개념을 배우고 문제를 풀어요.</li>
+    <li><b>2교시</b>회로를 만들고 코드를 올려요.</li>
+    <li><b>3교시</b>배운 것을 이어 붙여 하나를 완성해요.</li>
+    <li><b>마치기 전</b>오늘의 활동 기록을 써요.</li>
+  </ol>
+  <p>회차마다 조금씩 달라요. 그날의 순서는 왼쪽 목록에서 그 일차를 누르면 볼 수 있어요.</p>
+
+  <h2 id="where">무엇을 어디에서 하나요</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>할 일</th><th>어디에서</th><th>알아 둘 것</th></tr></thead>
+      <tbody>
+        <tr><th>수업 내용 읽기, 문제 풀기</th><td>이 사이트</td><td>학교와 학번만 넣고 들어와요. 문제를 푼 결과는 선생님 화면에 학번으로 보여요.</td></tr>
+        <tr><th>오늘의 활동 기록</th><td>구글 설문지</td><td>3교시 쪽의 맨 아래에 그날의 설문지 단추가 있어요. 구글 클래스룸에도 올라와요.</td></tr>
+        <tr><th>모둠 활동 결과</th><td>구글 클래스룸</td><td>모둠 학습지나 결과물을 사진으로 찍어 클래스룸의 그날 게시물에 올려요. 모둠에서 한 사람이 올리고, 함께 한 사람의 학번을 적어요.</td></tr>
+        <tr><th>공지, 바뀐 일정</th><td>구글 클래스룸</td><td>수업 전날에 한 번 확인해요.</td></tr>
+        <tr><th>수행평가</th><td>수업 시간, 종이 과제지</td><td>안내는 선생님이 공개하면 그 회차의 쪽에 나타나요.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="record">오늘의 활동 기록 쓰는 법</h2>
+  <p>활동 기록은 그날 내가 한 일을 남기는 글이에요. 학기 말에 내가 무엇을 했는지 돌아볼 때, 그리고 선생님이 다음 수업을 준비할 때 써요.</p>
+  <ul class="cards">
+    <li class="card"><h3>한 것을 적어요</h3><p>"열심히 했다" 대신 "버튼을 누를 때마다 LED가 바뀌게 만들었다"처럼 적어요.</p></li>
+    <li class="card"><h3>숫자를 적어요</h3><p>잰 값, 정한 기준값, 시험한 횟수와 결과를 적어요.</p></li>
+    <li class="card"><h3>막힌 곳을 적어요</h3><p>증상, 확인한 것, 원인, 고친 것을 차례로 적어요. 못 고쳤어도 괜찮아요.</p></li>
+  </ul>
+  <Callout title="학교와 학번은 미리 적혀 있어요">
+    <p>이 사이트에 학번을 넣고 들어온 기기에서 단추를 누르면 설문지의 학교와 학번 칸이 채워진 채로 열려요. 다른 사람의 기기를 빌렸다면 꼭 확인하고 고쳐요.</p>
+  </Callout>
+
+  <h2 id="first">첫 시간 설문</h2>
+  <p>첫 수업에서 쓰는 자기소개 설문이에요. 무엇을 묻는지는 <a href={periodUrl(1, 1) + '#survey'}>1일차 1교시</a>에 있어요.</p>
+  <FormButton id="survey" label="첫 시간 설문 쓰기" />
+
+  <h2 id="assess">평가</h2>
+  <p>네 영역이 25%씩이에요. 자세한 안내는 <a href={periodUrl(1, 1) + '#eval'}>1일차 1교시</a>에서 볼 수 있어요.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>영역</th><th>평가 이름</th><th>유형</th><th>시기</th></tr></thead>
+      <tbody>
+        {Object.values(assessments).map((a) => (
+          <tr><th>{a.no}</th><td>{a.name}</td><td>{a.type}</td><td>{a.when}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="absent">결석했다면</h2>
+  <ul>
+    <li>빠진 날의 쪽을 1교시부터 차례로 읽고 문제를 풀어요.</li>
+    <li>회로를 만드는 실습은 다음 수업에서 키트를 받아 따라 해요. 막히는 곳은 그때 물어요.</li>
+    <li>그날의 활동 기록은 따라 해 본 뒤에 써요.</li>
+    <li>수행평가가 있는 날에 빠졌다면 선생님께 따로 말해요.</li>
+  </ul>
+</Base>

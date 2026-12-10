@@ -16,6 +16,12 @@ const ready = days.filter((d) => d.ready);
   <h2 id="monitor">풀이 모니터링</h2>
   <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('teacher/monitor/')}>모니터링 화면 열기</a></p>
 
+  <h2 id="manage">수업 운영</h2>
+  <ul>
+    <li><a href={u('teacher/schedule/')}>수업 일정 고치기</a> — 수요일마다 수업이 있는 날과 없는 날을 정해요. 학생용 <a href={u('guide/schedule/')}>수업 일정</a>에 반영돼요.</li>
+    <li><a href={u('teacher/forms/')}>설문지 연결</a> — 첫 시간 설문과 회차별 활동 기록(구글 설문지)의 주소와 문항을 봐요.</li>
+  </ul>
+
   <h2 id="notes">일차별 운영 메모</h2>
   <ul>
     {ready.map((d) => <li><a href={u(`teacher/${pad(d.n)}/`)}>{d.n}일차 · {d.title}</a></li>)}

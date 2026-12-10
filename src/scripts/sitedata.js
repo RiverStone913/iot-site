@@ -1,0 +1,73 @@
+// 기록 서버에 저장된 사이트 설정(수업 일정, 설문지 주소)을 읽는다.
+// 30초 동안은 이 탭에 적어 둔 것을 다시 쓴다. 서버에 닿지 못하면 null.
+import { TRACK_URL } from '../data/config.js';
+
+const KEY = 'iot:site';
+const TTL = 30000;
+
+export const ERR = {
+  'bad-key': '열쇠가 맞지 않아요.',
+  'key-not-set': '기록 서버의 스크립트에 교사용 열쇠(TEACHER_KEY)가 아직 정해지지 않았어요.',
+  'unknown-action': '기록 서버의 스크립트가 예전 판이에요. backend/설치 안내.md 의 "수업 일정과 활동 기록 설문지"대로 새 판으로 바꿔 주세요.',
+  'bad-url': '구글 설문지 주소가 아니에요. https://docs.google.com/forms/ 또는 https://forms.gle/ 로 시작해야 해요.',
+};
+
+export async function post(body) {
+  if (!TRACK_URL) throw new Error('no-url');
+  const res = await fetch(TRACK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return res.json();
+}
+
+function cached() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (c && c.data) return c;
+  } catch { /* 무시 */ }
+  return null;
+}
+
+/** 앞서 읽어 둔 값(오래됐어도). 화면을 먼저 그릴 때 쓴다. */
+export const lastSiteData = () => cached()?.data || null;
+
+/** { schedule: {...}|null, forms: {...} } 또는 null */
+export async function siteData(force = false) {
+  const c = cached();
+  if (!force && c && Date.now() - c.at < TTL) return c.data;
+  try {
+    const d = await post({ action: 'site-get' });
+    if (d.ok) {
+      const data = { schedule: d.schedule || null, forms: d.forms || {} };
+      try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* 무시 */ }
+      return data;
+    }
+  } catch { /* 서버에 닿지 못함 */ }
+  return c ? c.data : null;
+}
+
+export function forgetSiteData() {
+  try { sessionStorage.removeItem(KEY); } catch { /* 무시 */ }
+}
+
+export function teacherKey(value) {
+  try {
+    if (value === undefined) return sessionStorage.getItem('iot:monkey') || '';
+    sessionStorage.setItem('iot:monkey', value);
+  } catch { /* 무시 */ }
+  return value || '';
+}
+
+/** 학교와 학번을 미리 채운 설문지 주소. who가 없으면 빈 설문지 주소. */
+export function formUrl(info, who) {
+  if (!info || !info.url) return '';
+  if (!who || !info.school || !info.sid) return info.url;
+  const q = `usp=pp_url&${info.school}=${encodeURIComponent(who.school)}&${info.sid}=${encodeURIComponent(who.sid)}`;
+  return info.url + (info.url.includes('?') ? '&' : '?') + q;
+}
+
+export function whoAmI() {
+  try {
+    const w = JSON.parse(localStorage.getItem('iot:who') || 'null');
+    if (w && typeof w.school === 'string' && /^\d{4,5}$/.test(String(w.sid))) return { school: w.school, sid: String(w.sid) };
+  } catch { /* 무시 */ }
+  return null;
+}

@@ -9,6 +9,7 @@ import Fill from '../../../components/Fill.astro';
 import Blank from '../../../components/Blank.astro';
 import Memo from '../../../components/Memo.astro';
 import Reveal from '../../../components/Reveal.astro';
+import { u } from '../../../lib/url.js';
 
 const iotItems = [
   { text: '벽 스위치로 켜는 형광등', answer: 1 },
@@ -137,7 +138,11 @@ const iotItems = [
       </table>
     </div>
     <p>표를 다 채우면 아래에 한 줄을 더 써요. <strong>이 서비스에서 보안은 어디에 필요할까요?</strong></p>
+    <p><a href={u('print/service/')} target="_blank" rel="noopener">모둠 학습지 보기 (인쇄용, 새 창)</a></p>
   </Activity>
+  <Callout title="다 쓰면 구글 클래스룸에 올려요">
+    <p>학습지 전체가 보이게 사진을 찍어 구글 클래스룸의 1일차 게시물에 올려요. 모둠에서 한 사람만 올리면 되고, 함께 한 사람의 학교와 학번이 사진에 보여야 해요. 내가 이해한 내용은 3교시 끝의 활동 기록에 내 말로 한 번 더 적어요.</p>
+  </Callout>
 
   <h2 id="risk">어디에서 문제가 생길까?</h2>
   <p>모둠에서 찾은 문제를 네 가지로 묶어 볼 수 있어요.</p>

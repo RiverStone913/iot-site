@@ -1,0 +1,133 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { days } from '../../data/course.js';
+import { u } from '../../lib/url.js';
+import { TOTAL_DAYS } from '../../lib/schedule.js';
+
+const titles = Object.fromEntries(days.map((d) => [d.n, d.title]));
+---
+<Base title="교사용 · 수업 일정 고치기" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '수업 일정 고치기' }]} wide={true}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>수업 일정 고치기</h1>
+  <p class="lead">3월 첫 수요일부터 7월 마지막 수요일까지의 수요일이에요. 수업이 있는 날에 표시하면 위에서부터 차례로 1일차, 2일차…가 붙어요.</p>
+  <Callout type="teacher" title="쓰는 법">
+    <ul>
+      <li>수업이 없는 날은 표시를 지우고, 까닭을 "메모"에 적어요(학생에게 보여요). 수업이 있는 날에도 메모를 적을 수 있어요(예: 단축 수업).</li>
+      <li>수업이 있는 날이 <strong>{TOTAL_DAYS}번</strong>이 되게 맞춰요. 모자라거나 남으면 아래에 알려 줘요.</li>
+      <li>교사용 열쇠를 넣고 <strong>저장</strong>을 눌러야 학생용 <a href={u('guide/schedule/')}>수업 일정</a>과 첫 화면의 날짜에 반영돼요. 학생이 이미 열어 둔 화면은 새로 고쳐야 바뀌어요.</li>
+      <li>날짜만 바뀌어요. 회차의 내용과 수행평가 과제지에 적힌 시기는 그대로예요.</li>
+    </ul>
+  </Callout>
+
+  <div data-sched-edit data-titles={JSON.stringify(titles)} data-total={TOTAL_DAYS}>
+    <p class="mon-state" data-se-now role="status">저장된 일정을 확인하는 중…</p>
+    <div class="table-wrap">
+      <table class="se-table">
+        <thead><tr><th>수업</th><th>날짜</th><th>회차</th><th>메모 (학생에게 보여요)</th></tr></thead>
+        <tbody data-se-rows></tbody>
+      </table>
+    </div>
+    <p class="mon-state" data-se-count role="status"></p>
+    <div class="mon-form">
+      <label>교사용 열쇠 <input type="password" data-se-key autocomplete="off" /></label>
+      <button type="button" class="btn" data-se-save>저장</button>
+      <button type="button" class="btn btn--ghost" data-se-default>처음 일정으로 되돌리기</button>
+    </div>
+    <p class="mon-state" data-se-msg role="status"></p>
+  </div>
+</Base>
+
+<style is:global>
+  .se-table td:first-child, .se-table th:first-child { text-align: center; width: 4em; }
+  .se-table input[type='checkbox'] { width: 22px; height: 22px; }
+  .se-table input[type='text'] { font: inherit; font-size: 0.95rem; width: 100%; min-width: 14em; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 8px; min-height: 38px; background: #fff; }
+  .se-table td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .se-table tr.is-off td { background: #f6f8f9; color: var(--text-soft); }
+  .se-table tr.is-extra td:nth-child(3) { color: var(--red); font-weight: 700; }
+</style>
+
+<script>
+  import { buildSchedule, DEFAULT_OFF, dateLabel, weekday } from '../../lib/schedule.js';
+  import { post, siteData, forgetSiteData, teacherKey, ERR } from '../../scripts/sitedata.js';
+
+  const box = document.querySelector('[data-sched-edit]');
+  if (box) {
+    const $ = (n) => box.querySelector(`[data-se-${n}]`);
+    const titles = JSON.parse(box.dataset.titles);
+    const total = Number(box.dataset.total);
+    const rowsEl = $('rows');
+    const say = (t, bad) => { $('msg').textContent = t; $('msg').dataset.state = bad ? 'no' : 'ok'; };
+    let rows = buildSchedule(null);
+
+    const el = (tag, text) => { const n = document.createElement(tag); if (text != null) n.textContent = text; return n; };
+
+    function renumber() {
+      let n = 0;
+      rows.forEach((r) => { r.day = r.on ? (n += 1) : 0; });
+      [...rowsEl.children].forEach((tr, i) => {
+        const r = rows[i];
+        tr.className = r.on ? (r.day > total ? 'is-extra' : '') : 'is-off';
+        tr.children[2].textContent = !r.on ? '수업 없음' : r.day > total ? `${r.day}번째 (회차 밖)` : `${r.day}일차 · ${titles[r.day] || ''}`;
+      });
+      const on = rows.filter((r) => r.on).length;
+      const c = $('count');
+      c.dataset.state = on === total ? 'ok' : 'no';
+      c.textContent = on === total ? `수업이 있는 날: ${on}번. 회차 수와 같아요.`
+        : on < total ? `수업이 있는 날: ${on}번. ${total - on}번이 모자라요. ${on + 1}일차부터는 날짜가 "미정"으로 보여요.`
+        : `수업이 있는 날: ${on}번. ${on - total}번이 남아요. 남는 날은 "수업 (회차 밖)"으로 보여요.`;
+    }
+
+    function render() {
+      rowsEl.replaceChildren();
+      rows.forEach((r, i) => {
+        const tr = el('tr');
+        const cb = el('input');
+        cb.type = 'checkbox'; cb.checked = r.on;
+        cb.setAttribute('aria-label', `${dateLabel(r.date)} 수업 있음`);
+        cb.addEventListener('change', () => { rows[i].on = cb.checked; renumber(); say('아직 저장하지 않았어요.'); });
+        const note = el('input');
+        note.type = 'text'; note.maxLength = 60; note.value = r.note;
+        note.placeholder = '예: 1차 지필평가 기간';
+        note.setAttribute('aria-label', `${dateLabel(r.date)} 메모`);
+        note.addEventListener('input', () => { rows[i].note = note.value; say('아직 저장하지 않았어요.'); });
+        const c1 = el('td'); c1.append(cb);
+        const c4 = el('td'); c4.append(note);
+        tr.append(c1, el('td', `${dateLabel(r.date)} (${weekday(r.date)})`), el('td'), c4);
+        rowsEl.append(tr);
+      });
+      renumber();
+    }
+
+    const toSaved = () => Object.fromEntries(rows.map((r) => [r.date, { on: r.on, note: r.note.trim() }]));
+
+    $('key').value = teacherKey();
+    render();
+    siteData(true).then((d) => {
+      if (!d) { $('now').textContent = '기록 서버에 연결하지 못했어요. 아래는 처음 일정이에요. 저장은 연결된 뒤에 할 수 있어요.'; $('now').dataset.state = 'no'; return; }
+      $('now').textContent = d.schedule ? '저장된 일정을 불러왔어요.' : '아직 저장한 적이 없어요. 아래는 처음 일정이에요.';
+      rows = buildSchedule(d.schedule);
+      render();
+    });
+
+    $('default').addEventListener('click', () => {
+      rows = buildSchedule(null);
+      render();
+      say(`처음 일정으로 바꿨어요(수업이 없는 날 ${Object.keys(DEFAULT_OFF).length}번). 저장을 눌러야 반영돼요.`);
+    });
+
+    $('save').addEventListener('click', async () => {
+      const key = $('key').value;
+      if (!key) { say('교사용 열쇠를 입력해 주세요.', true); return; }
+      say('저장하는 중…');
+      try {
+        const d = await post({ action: 'schedule-set', key, schedule: toSaved() });
+        if (!d.ok) { say(ERR[d.error] || `저장하지 못했어요. (${d.error})`, true); return; }
+        teacherKey(key);
+        forgetSiteData();
+        $('now').textContent = '저장된 일정을 불러왔어요.';
+        say(`${new Date().toLocaleTimeString('ko-KR')}에 저장했어요.`);
+      } catch { say('기록 서버에 연결하지 못했어요.', true); }
+    });
+  }
+</script>

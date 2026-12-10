@@ -5,6 +5,8 @@
  *  - 학생 쪽: 문제를 확인할 때마다 { action: 'log', events: [...] } 를 보낸다 → "기록" 시트에 한 줄씩 쌓인다.
  *  - 교사 쪽: { action: 'read', key, day } 를 보낸다 → 열쇠가 맞으면 그 일차의 기록과 "명단" 시트를 돌려준다.
  *  - 수행평가 안내 공개: { action: 'assess-get' } 은 누구나(공개 여부만), { action: 'assess-set', key, no, open } 은 열쇠가 맞아야 한다.
+ *  - 수업 일정과 설문지 주소: { action: 'site-get' } 은 누구나, 'schedule-set' · 'forms-set' · 'forms-read' 는 열쇠가 맞아야 한다.
+ *  - 구글 설문지 만들기: 같은 프로젝트에 Forms.gs 파일을 더하고 makeForms 를 한 번 실행한다(설치 안내.md).
  */
 
 // ★ 반드시 바꾸세요. 교사용 모니터링 화면에서 입력하는 열쇠다. 학생에게 알려 주지 않는다.
@@ -48,6 +50,10 @@ function doPost(e) {
     if (body.action === 'read') return out_(readLog_(body));
     if (body.action === 'assess-get') return out_({ ok: true, assess: assessState_() });
     if (body.action === 'assess-set') return out_(assessSet_(body));
+    if (body.action === 'site-get') return out_({ ok: true, schedule: scheduleState_(), forms: formsState_(false) });
+    if (body.action === 'schedule-set') return out_(scheduleSet_(body));
+    if (body.action === 'forms-read') return out_(formsRead_(body));
+    if (body.action === 'forms-set') return out_(formsSet_(body));
     return out_({ ok: false, error: 'unknown-action' });
   } catch (err) {
     return out_({ ok: false, error: 'server', detail: String(err) });
@@ -144,6 +150,79 @@ function assessSet_(body) {
   if (ASSESS_NOS.indexOf(no) < 0) return { ok: false, error: 'bad-no' };
   PropertiesService.getScriptProperties().setProperty('assess_' + no, body.open === true ? 'open' : 'closed');
   return { ok: true, assess: assessState_() };
+}
+
+// ---------- 수업 일정 ----------
+// 스크립트 속성 'schedule'에 { '2027-04-28': { on: false, note: '…' }, … } 를 저장한다.
+// 저장한 적이 없으면 null 을 돌려주고, 사이트는 자기 기본값(src/lib/schedule.js)을 쓴다.
+function scheduleState_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('schedule');
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch (err) { return null; }
+}
+
+function scheduleSet_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const props = PropertiesService.getScriptProperties();
+  if (body.schedule === null) { // 기본값으로 되돌리기
+    props.deleteProperty('schedule');
+    return { ok: true, schedule: null };
+  }
+  const src = body.schedule && typeof body.schedule === 'object' ? body.schedule : {};
+  const clean = {};
+  Object.keys(src).slice(0, 60).forEach(function (date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const v = src[date] || {};
+    clean[date] = { on: v.on !== false, note: String(v.note == null ? '' : v.note).replace(/[\u0000-\u001f]/g, ' ').slice(0, 60) };
+  });
+  props.setProperty('schedule', JSON.stringify(clean));
+  return { ok: true, schedule: clean };
+}
+
+// ---------- 구글 설문지 연결 ----------
+// 스크립트 속성 'form_survey', 'form_d01' ~ 'form_d16' 에 설문지 하나씩의 정보를 저장한다.
+//   { url: 응답 주소, school: 학교 문항의 entry 이름, sid: 학번 문항의 entry 이름, edit: 편집 주소, title }
+// Forms.gs 의 makeForms 가 만들어 넣고, 교사용 쪽 "설문지 연결"에서 주소를 직접 넣거나 지울 수도 있다.
+const FORM_IDS = ['survey'].concat(Array.from({ length: 16 }, function (_, i) { return 'd' + ('0' + (i + 1)).slice(-2); }));
+
+function formsState_(withEdit) {
+  const props = PropertiesService.getScriptProperties();
+  const state = {};
+  FORM_IDS.forEach(function (id) {
+    const raw = props.getProperty('form_' + id);
+    if (!raw) return;
+    try {
+      const f = JSON.parse(raw);
+      if (!f.url) return;
+      state[id] = { url: f.url, school: f.school || '', sid: f.sid || '' };
+      if (withEdit) { state[id].edit = f.edit || ''; state[id].title = f.title || ''; }
+    } catch (err) { /* 깨진 값은 없는 것으로 본다 */ }
+  });
+  return state;
+}
+
+function formsRead_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  return { ok: true, forms: formsState_(true) };
+}
+
+function formsSet_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const id = String(body.id || '');
+  if (FORM_IDS.indexOf(id) < 0) return { ok: false, error: 'bad-id' };
+  const props = PropertiesService.getScriptProperties();
+  const url = String(body.url || '').trim();
+  if (!url) {
+    props.deleteProperty('form_' + id);
+  } else {
+    if (!/^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)[\w\-./?=&%:@]+$/.test(url) || url.length > 400) return { ok: false, error: 'bad-url' };
+    // 직접 넣은 주소는 학교·학번을 미리 채울 수 없다(문항 이름을 모르므로).
+    props.setProperty('form_' + id, JSON.stringify({ url: url, school: '', sid: '', edit: '', title: '(직접 넣은 주소)' }));
+  }
+  return { ok: true, forms: formsState_(true) };
 }
 
 function readLog_(body) {

@@ -5,6 +5,7 @@ import Activity from '../../../components/Activity.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Classify from '../../../components/Classify.astro';
 import Memo from '../../../components/Memo.astro';
+import FormButton from '../../../components/FormButton.astro';
 import { assessments } from '../../../data/course.js';
 import { u } from '../../../lib/url.js';
 
@@ -134,7 +135,8 @@ const evalDesc = {
 
   <h2 id="survey">첫 시간 설문: 나를 소개해요</h2>
   <Activity title="첫 시간 설문" time="약 15분">
-    <p>설문 주소는 수업 시간에 화면으로 안내해요. 아래 내용을 미리 생각해 두면 빨리 쓸 수 있어요.</p>
+    <p>구글 설문지에 써요. 아래 단추를 누르거나 구글 클래스룸에 올라온 설문지를 열어요. 아래 내용을 미리 생각해 두면 빨리 쓸 수 있어요.</p>
+    <FormButton id="survey" label="첫 시간 설문 쓰기" />
     <div class="split">
       <div>
         <h3 style="margin-top:8px">Part 1. 자기소개</h3>
@@ -152,6 +154,7 @@ const evalDesc = {
           <li>사물 인터넷에 대한 흥미 (1~5)</li>
           <li>모둠 활동에서 내가 주로 맡는 역할</li>
           <li>한 학기 뒤 만들어 보고 싶은 것</li>
+          <li>내가 쓰는 스마트폰 (5월의 블루투스 수업 준비에 써요)</li>
         </ul>
       </div>
     </div>

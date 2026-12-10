@@ -7,7 +7,7 @@ import { SCHOOLS } from '../data/config.js';
 
 // page: 채점 기록에 쓰는 쪽 이름(예: d01p3). 수업 쪽에서만 준다.
 // teacher: 교사용 쪽. 이 쪽을 연 기기는 교사용 기기로 표시되어 학번을 묻지 않고 풀이도 기록하지 않는다.
-const { title, description = '', crumbs = [], day = null, period = null, noindex = false, wide = false, page = '', teacher = false } = Astro.props;
+const { title, description = '', crumbs = [], day = null, period = null, noindex = false, wide = false, page = '', teacher = false, section = '' } = Astro.props;
 const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${course.sub}`;
 ---
 <!doctype html>
@@ -72,6 +72,17 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
     <div class="shell">
       <nav class="side" id="side" aria-label="수업 목록">
         <div class="side__head">{course.term} · 16일차 48시간</div>
+        <ul>
+          <li class:list={['side__day', { 'is-open': section === 'guide' || section === 'schedule' }]}>
+            <a href={u('guide/')} aria-current={section === 'guide' ? 'page' : undefined}>
+              <span class="num">안내</span>
+              <span>수업 안내</span>
+            </a>
+            <ul class="side__periods">
+              <li><a href={u('guide/schedule/')} aria-current={section === 'schedule' ? 'page' : undefined}>수업 일정</a></li>
+            </ul>
+          </li>
+        </ul>
         {months.map((m) => (
           <>
             <div class="side__month">{m.label}</div>

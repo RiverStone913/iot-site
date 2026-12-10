@@ -1,0 +1,93 @@
+---
+import Base from '../../layouts/Base.astro';
+import { periodUrl } from '../../lib/url.js';
+---
+<Base title="모둠 학습지 · 서비스 해부하기" description="1일차 2교시 모둠 활동 '서비스를 해부하라!'에 쓰는 A4 학습지." crumbs={[{ label: '1일차', href: periodUrl(1, 2) }, { label: '모둠 학습지' }]} wide={true}>
+  <div class="ws-screen">
+    <span class="eyebrow">1일차 2교시 · 인쇄용</span>
+    <h1>모둠 학습지: 서비스 해부하기</h1>
+    <p>아래 학습지는 A4 한 장으로 인쇄돼요. 모둠에 한 장씩 써요. <a href={periodUrl(1, 2) + '#activity'}>활동 안내로 돌아가기</a></p>
+    <p><button type="button" class="btn" onclick="window.print()">인쇄하기</button></p>
+  </div>
+
+  <article class="ws">
+    <header class="ws__head">
+      <div>
+        <p class="ws__sub">사물 인터넷과 자동화 · 1일차 2교시 모둠 활동</p>
+        <h2 class="ws__title">서비스를 해부하라!</h2>
+      </div>
+      <table class="ws__who">
+        <tbody>
+          <tr><th>모둠 이름</th><td></td></tr>
+          <tr><th>함께 한 사람<br /><small>(학교와 학번)</small></th><td class="ws__who-tall"></td></tr>
+        </tbody>
+      </table>
+    </header>
+
+    <p class="ws__step"><b>1</b> 해부할 서비스 하나에 ○표 해요.</p>
+    <ul class="ws__pick">
+      <li><span class="ws__box"></span>A 스마트 워치 건강 관리</li>
+      <li><span class="ws__box"></span>B 스마트 주차 안내</li>
+      <li><span class="ws__box"></span>C 스마트 화분</li>
+    </ul>
+
+    <p class="ws__step"><b>2</b> 서비스가 제공되는 네 단계를 채워요. 한 칸에 한두 문장이면 돼요.</p>
+    <table class="ws__grid">
+      <thead>
+        <tr><th></th><th>① 수집</th><th>② 공유</th><th>③ 처리</th><th>④ 조치</th></tr>
+      </thead>
+      <tbody>
+        <tr class="ws__row-tall"><th>무엇을?<br />어떻게?</th><td></td><td></td><td></td><td></td></tr>
+        <tr class="ws__row-fixed"><th>구성 요소</th><td>디바이스</td><td>네트워크</td><td>플랫폼</td><td>응용 서비스</td></tr>
+        <tr class="ws__row-tall"><th>생길 수<br />있는 문제</th><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <p class="ws__step"><b>3</b> 이 서비스에서 보안은 어디에 필요할까요? 한 줄로 적어요.</p>
+    <div class="ws__line"></div>
+    <div class="ws__line"></div>
+
+    <p class="ws__step"><b>4</b> 발표 준비: 우리 모둠이 찾은 문제 가운데 가장 중요한 것 하나와 그 까닭</p>
+    <div class="ws__line"></div>
+    <div class="ws__line"></div>
+
+    <footer class="ws__foot">
+      <b>다 쓰면</b> 학습지 전체가 보이게 사진을 찍어 <b>구글 클래스룸</b>의 1일차 게시물에 올려요. 모둠에서 한 사람만 올리면 돼요. 올릴 때 함께 한 사람의 학교와 학번이 사진에 보이는지 확인해요.
+    </footer>
+  </article>
+</Base>
+
+<style is:global>
+  .ws { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12mm 12mm 10mm; margin: 18px auto; max-width: 210mm; color: #111; font-size: 11pt; line-height: 1.5; }
+  .ws__head { display: flex; gap: 8mm; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 4mm; margin-bottom: 5mm; }
+  .ws__sub { margin: 0; font-size: 9.5pt; color: #444; }
+  .ws__title { margin: 1mm 0 0; font-size: 20pt; color: #111; border: 0; padding: 0; }
+  .ws__title::before { display: none; }
+  .ws table { border-collapse: collapse; width: 100%; margin: 0; background: #fff; }
+  .ws th, .ws td { border: 1px solid #111; padding: 2mm 2.5mm; text-align: left; vertical-align: top; background: #fff; color: #111; font-size: 10.5pt; }
+  .ws th { background: #eee; font-weight: 700; }
+  .ws__who { width: 82mm !important; flex: none; }
+  .ws__who th { width: 27mm; }
+  .ws__who small { font-weight: 400; font-size: 8.5pt; }
+  .ws__who-tall { height: 20mm; }
+  .ws__step { margin: 5mm 0 2mm; font-weight: 700; }
+  .ws__step b { display: inline-block; width: 6mm; height: 6mm; line-height: 6mm; text-align: center; border-radius: 50%; background: #111; color: #fff; font-size: 9.5pt; margin-right: 1.5mm; }
+  .ws__pick { list-style: none; display: flex; flex-wrap: wrap; gap: 3mm 10mm; margin: 0; padding: 0; }
+  .ws__pick li { margin: 0; }
+  .ws__box { display: inline-block; width: 4.5mm; height: 4.5mm; border: 1px solid #111; border-radius: 50%; margin-right: 2mm; vertical-align: -0.8mm; }
+  .ws__grid thead th { text-align: center; }
+  .ws__grid th:first-child { width: 21mm; }
+  .ws__row-tall td { height: 43mm; }
+  .ws__row-fixed td { text-align: center; color: #333; }
+  .ws__line { border-bottom: 1px solid #111; height: 9mm; }
+  .ws__foot { margin-top: 6mm; border: 1px dashed #111; padding: 2.5mm 3mm; font-size: 10pt; }
+
+  @page { size: A4; margin: 10mm; }
+  @media print {
+    .ws-screen, .footer, .crumb { display: none !important; }
+    .main { padding: 0 !important; }
+    .page { max-width: none !important; }
+    .ws { border: 0; border-radius: 0; margin: 0; padding: 0; max-width: none; }
+    .ws th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
