@@ -1,16 +1,25 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { periodUrl } from '../../lib/url.js';
+
+const steps = ['① 수집', '② 공유', '③ 처리', '④ 조치'];
+const parts = ['디바이스', '네트워크', '플랫폼', '응용 서비스'];
+const services = ['A 스마트 워치 건강 관리', 'B 스마트 주차 안내', 'C 스마트 화분'];
 ---
-<Base title="모둠 학습지 · 서비스 해부하기" description="1일차 2교시 모둠 활동 '서비스를 해부하라!'에 쓰는 A4 학습지." crumbs={[{ label: '1일차', href: periodUrl(1, 2) }, { label: '모둠 학습지' }]} wide={true}>
+<Base title="모둠 활동지 · 서비스 해부하기" description="1일차 2교시 모둠 활동 '서비스를 해부하라!'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요." crumbs={[{ label: '1일차', href: periodUrl(1, 2) }, { label: '모둠 활동지' }]} wide={true}>
   <div class="ws-screen">
-    <span class="eyebrow">1일차 2교시 · 인쇄용</span>
-    <h1>모둠 학습지: 서비스 해부하기</h1>
-    <p>아래 학습지는 A4 한 장으로 인쇄돼요. 모둠에 한 장씩 써요. <a href={periodUrl(1, 2) + '#activity'}>활동 안내로 돌아가기</a></p>
-    <p><button type="button" class="btn" onclick="window.print()">인쇄하기</button></p>
+    <span class="eyebrow">1일차 2교시 · 모둠 활동지</span>
+    <h1>모둠 활동지: 서비스 해부하기</h1>
+    <p>모둠에서 한 기기로 열어 아래 칸에 바로 써요. 쓴 내용은 이 기기에 저절로 저장돼요. <a href={periodUrl(1, 2) + '#activity'}>활동 안내로 돌아가기</a></p>
+    <div class="ws-tools">
+      <button type="button" class="btn" data-ws-print>인쇄 / PDF로 저장</button>
+      <button type="button" class="btn btn--ghost" data-ws-clear>쓴 내용 모두 지우기</button>
+      <span class="ws-saved" data-ws-saved role="status"></span>
+    </div>
+    <p class="ws-hint"><strong>PDF로 저장하려면</strong> 위 단추를 누른 뒤 인쇄 창의 "대상"(프린터)에서 <strong>PDF로 저장</strong>을 골라요. 저장한 파일을 구글 클래스룸의 1일차 게시물에 올려요. 모둠에서 한 사람만 올리면 돼요.</p>
   </div>
 
-  <article class="ws">
+  <form class="ws" data-ws="service" autocomplete="off" onsubmit="return false">
     <header class="ws__head">
       <div>
         <p class="ws__sub">사물 인터넷과 자동화 · 1일차 2교시 모둠 활동</p>
@@ -18,69 +27,138 @@ import { periodUrl } from '../../lib/url.js';
       </div>
       <table class="ws__who">
         <tbody>
-          <tr><th>모둠 이름</th><td></td></tr>
-          <tr><th>함께 한 사람<br /><small>(학교와 학번)</small></th><td class="ws__who-tall"></td></tr>
+          <tr><th><label for="ws-team">모둠 이름</label></th><td><input id="ws-team" name="team" type="text" maxlength="30" /></td></tr>
+          <tr><th><label for="ws-members">함께 한 사람</label><br /><small>(학교와 학번)</small></th><td><textarea id="ws-members" name="members" rows="2" maxlength="200" placeholder="예: 와우고 20101, 봉담고 20315"></textarea></td></tr>
         </tbody>
       </table>
     </header>
 
-    <p class="ws__step"><b>1</b> 해부할 서비스 하나에 ○표 해요.</p>
-    <ul class="ws__pick">
-      <li><span class="ws__box"></span>A 스마트 워치 건강 관리</li>
-      <li><span class="ws__box"></span>B 스마트 주차 안내</li>
-      <li><span class="ws__box"></span>C 스마트 화분</li>
-    </ul>
+    <fieldset class="ws__pick">
+      <legend class="ws__step"><b>1</b> 해부할 서비스 하나를 골라요.</legend>
+      {services.map((s) => (
+        <label><input type="radio" name="service" value={s} /> <span>{s}</span></label>
+      ))}
+    </fieldset>
 
     <p class="ws__step"><b>2</b> 서비스가 제공되는 네 단계를 채워요. 한 칸에 한두 문장이면 돼요.</p>
     <table class="ws__grid">
       <thead>
-        <tr><th></th><th>① 수집</th><th>② 공유</th><th>③ 처리</th><th>④ 조치</th></tr>
+        <tr><th></th>{steps.map((s) => <th>{s}</th>)}</tr>
       </thead>
       <tbody>
-        <tr class="ws__row-tall"><th>무엇을?<br />어떻게?</th><td></td><td></td><td></td><td></td></tr>
-        <tr class="ws__row-fixed"><th>구성 요소</th><td>디바이스</td><td>네트워크</td><td>플랫폼</td><td>응용 서비스</td></tr>
-        <tr class="ws__row-tall"><th>생길 수<br />있는 문제</th><td></td><td></td><td></td><td></td></tr>
+        <tr class="ws__row-tall">
+          <th>무엇을?<br />어떻게?</th>
+          {steps.map((s, i) => <td><textarea name={`what${i + 1}`} aria-label={`${s}: 무엇을 어떻게`} maxlength="300"></textarea></td>)}
+        </tr>
+        <tr class="ws__row-fixed"><th>구성 요소</th>{parts.map((p) => <td>{p}</td>)}</tr>
+        <tr class="ws__row-tall">
+          <th>생길 수<br />있는 문제</th>
+          {steps.map((s, i) => <td><textarea name={`risk${i + 1}`} aria-label={`${s}: 생길 수 있는 문제`} maxlength="300"></textarea></td>)}
+        </tr>
       </tbody>
     </table>
 
-    <p class="ws__step"><b>3</b> 이 서비스에서 보안은 어디에 필요할까요? 한 줄로 적어요.</p>
-    <div class="ws__line"></div>
-    <div class="ws__line"></div>
+    <p class="ws__step"><label for="ws-sec"><b>3</b> 이 서비스에서 보안은 어디에 필요할까요?</label></p>
+    <textarea id="ws-sec" name="security" class="ws__box" rows="2" maxlength="400"></textarea>
 
-    <p class="ws__step"><b>4</b> 발표 준비: 우리 모둠이 찾은 문제 가운데 가장 중요한 것 하나와 그 까닭</p>
-    <div class="ws__line"></div>
-    <div class="ws__line"></div>
+    <p class="ws__step"><label for="ws-top"><b>4</b> 발표 준비: 우리 모둠이 찾은 문제 가운데 가장 중요한 것 하나와 그 까닭</label></p>
+    <textarea id="ws-top" name="top" class="ws__box" rows="2" maxlength="400"></textarea>
 
-    <footer class="ws__foot">
-      <b>다 쓰면</b> 학습지 전체가 보이게 사진을 찍어 <b>구글 클래스룸</b>의 1일차 게시물에 올려요. 모둠에서 한 사람만 올리면 돼요. 올릴 때 함께 한 사람의 학교와 학번이 사진에 보이는지 확인해요.
-    </footer>
-  </article>
+    <footer class="ws__foot" data-ws-stamp></footer>
+  </form>
 </Base>
 
+<script>
+  const form = document.querySelector('[data-ws]');
+  if (form) {
+    const KEY = `iot:ws:${form.dataset.ws}`;
+    const saved = document.querySelector('[data-ws-saved]');
+    const stamp = form.querySelector('[data-ws-stamp]');
+    const fields = [...form.querySelectorAll('input[type="text"], textarea')];
+    const radios = [...form.querySelectorAll('input[type="radio"]')];
+
+    // 글이 길어지면 칸이 따라 늘어난다. 인쇄할 때 잘리지 않게 하려는 것이다.
+    const grow = (t) => { if (t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
+    const growAll = () => fields.forEach(grow);
+
+    const read = () => {
+      const data = {};
+      fields.forEach((f) => { data[f.name] = f.value; });
+      data.service = radios.find((r) => r.checked)?.value || '';
+      return data;
+    };
+    const write = (data) => {
+      fields.forEach((f) => { f.value = data[f.name] || ''; });
+      radios.forEach((r) => { r.checked = r.value === data.service; });
+      growAll();
+    };
+    let timer = 0;
+    const save = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        try {
+          localStorage.setItem(KEY, JSON.stringify(read()));
+          saved.textContent = `${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}에 이 기기에 저장했어요.`;
+        } catch { saved.textContent = '이 기기에 저장하지 못했어요. 창을 닫기 전에 인쇄하거나 PDF로 저장해요.'; }
+      }, 400);
+    };
+
+    try { write(JSON.parse(localStorage.getItem(KEY) || '{}') || {}); } catch { /* 저장된 것이 없거나 깨졌으면 빈 활동지 */ }
+    form.addEventListener('input', (e) => { grow(e.target); save(); });
+    form.addEventListener('change', save);
+    window.addEventListener('resize', growAll);
+
+    const setStamp = () => { stamp.textContent = `${new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}에 씀`; };
+    window.addEventListener('beforeprint', () => { setStamp(); growAll(); });
+    document.querySelector('[data-ws-print]').addEventListener('click', () => { setStamp(); growAll(); window.print(); });
+    document.querySelector('[data-ws-clear]').addEventListener('click', () => {
+      if (!confirm('이 활동지에 쓴 내용을 모두 지울까요? 되돌릴 수 없어요.')) return;
+      write({});
+      try { localStorage.removeItem(KEY); } catch { /* 무시 */ }
+      saved.textContent = '모두 지웠어요.';
+    });
+  }
+</script>
+
 <style is:global>
+  .ws-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0 8px; }
+  .ws-saved { font-size: 0.88rem; color: var(--text-soft); }
+  .ws-hint { font-size: 0.92rem; color: var(--text-soft); }
+
   .ws { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12mm 12mm 10mm; margin: 18px auto; max-width: 210mm; color: #111; font-size: 11pt; line-height: 1.5; }
-  .ws__head { display: flex; gap: 8mm; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 4mm; margin-bottom: 5mm; }
+  .ws__head { display: flex; flex-wrap: wrap; gap: 4mm 8mm; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 4mm; margin-bottom: 5mm; }
   .ws__sub { margin: 0; font-size: 9.5pt; color: #444; }
   .ws__title { margin: 1mm 0 0; font-size: 20pt; color: #111; border: 0; padding: 0; }
   .ws__title::before { display: none; }
-  .ws table { border-collapse: collapse; width: 100%; margin: 0; background: #fff; }
-  .ws th, .ws td { border: 1px solid #111; padding: 2mm 2.5mm; text-align: left; vertical-align: top; background: #fff; color: #111; font-size: 10.5pt; }
-  .ws th { background: #eee; font-weight: 700; }
-  .ws__who { width: 82mm !important; flex: none; }
+  .ws table { border-collapse: collapse; width: 100%; margin: 0; background: #fff; table-layout: fixed; }
+  .ws th, .ws td { border: 1px solid #111; padding: 0; text-align: left; vertical-align: top; background: #fff; color: #111; font-size: 10.5pt; }
+  .ws th { background: #eee; font-weight: 700; padding: 2mm 2.5mm; }
+  .ws__who { width: 92mm !important; flex: 1 1 70mm; }
   .ws__who th { width: 27mm; }
   .ws__who small { font-weight: 400; font-size: 8.5pt; }
-  .ws__who-tall { height: 20mm; }
-  .ws__step { margin: 5mm 0 2mm; font-weight: 700; }
+  .ws input[type='text'], .ws textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: #fbfdff; font: inherit; font-size: 10.5pt; line-height: 1.5; color: #111; padding: 2mm 2.5mm; resize: none; overflow: hidden; border-radius: 0; }
+  .ws input[type='text']:focus, .ws textarea:focus { outline: 2px solid var(--orange); outline-offset: -2px; background: #fff; }
+  .ws__step { margin: 5mm 0 2mm; font-weight: 700; padding: 0; }
   .ws__step b { display: inline-block; width: 6mm; height: 6mm; line-height: 6mm; text-align: center; border-radius: 50%; background: #111; color: #fff; font-size: 9.5pt; margin-right: 1.5mm; }
-  .ws__pick { list-style: none; display: flex; flex-wrap: wrap; gap: 3mm 10mm; margin: 0; padding: 0; }
-  .ws__pick li { margin: 0; }
-  .ws__box { display: inline-block; width: 4.5mm; height: 4.5mm; border: 1px solid #111; border-radius: 50%; margin-right: 2mm; vertical-align: -0.8mm; }
+  .ws__pick { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2mm 10mm; }
+  .ws__pick legend { width: 100%; }
+  .ws__pick label { display: inline-flex; align-items: center; gap: 2mm; cursor: pointer; }
+  .ws__pick input { width: 4.5mm; height: 4.5mm; accent-color: #111; }
+  .ws__pick input:checked + span { font-weight: 700; text-decoration: underline; }
   .ws__grid thead th { text-align: center; }
   .ws__grid th:first-child { width: 21mm; }
-  .ws__row-tall td { height: 43mm; }
-  .ws__row-fixed td { text-align: center; color: #333; }
-  .ws__line { border-bottom: 1px solid #111; height: 9mm; }
-  .ws__foot { margin-top: 6mm; border: 1px dashed #111; padding: 2.5mm 3mm; font-size: 10pt; }
+  .ws__row-tall textarea { min-height: 40mm; }
+  .ws__row-fixed td { text-align: center; color: #333; padding: 2mm 2.5mm; }
+  .ws__box { border: 1px solid #111 !important; min-height: 16mm; }
+  .ws__foot { margin-top: 4mm; font-size: 9pt; color: #444; text-align: right; min-height: 1em; }
+
+  @media (max-width: 640px) {
+    .ws { padding: 5mm 4mm; font-size: 10pt; }
+    .ws__grid th:first-child { width: 15mm; }
+    .ws th { padding: 1.5mm; }
+    .ws th, .ws td, .ws input[type='text'], .ws textarea { font-size: 9.5pt; }
+    .ws input[type='text'], .ws textarea { padding: 1.5mm; }
+  }
 
   @page { size: A4; margin: 10mm; }
   @media print {
@@ -88,6 +166,9 @@ import { periodUrl } from '../../lib/url.js';
     .main { padding: 0 !important; }
     .page { max-width: none !important; }
     .ws { border: 0; border-radius: 0; margin: 0; padding: 0; max-width: none; }
-    .ws th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ws th, .ws__step b { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ws input[type='text'], .ws textarea { background: #fff; }
+    .ws textarea::placeholder { color: transparent; }
+    .ws__pick label:has(input:not(:checked)) { color: #777; }
   }
 </style>

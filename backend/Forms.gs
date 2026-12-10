@@ -118,7 +118,7 @@ const FORM_DEFS = [
       {
         "t": "p",
         "q": "그 서비스를 네 단계로 한 줄씩 적어요.",
-        "help": "① 수집: … ② 공유: … ③ 처리: … ④ 조치: … 모둠 학습지에 쓴 것을 내 말로 옮겨요."
+        "help": "① 수집: … ② 공유: … ③ 처리: … ④ 조치: … 모둠 활동지에 쓴 것을 내 말로 옮겨요."
       },
       {
         "t": "k",
@@ -1156,7 +1156,7 @@ const FORM_DEFS = [
 ];
 
 // 문항이 바뀌면 이 값이 달라진다. syncForms 가 "이번 판으로 이미 바꾼 설문지"를 가려내는 데 쓴다.
-const FORMS_VERSION = 'd00b026018';
+const FORMS_VERSION = 'aa3f2ada1f';
 
 const FORMS_SHEET_NAME = '사물 인터넷과 자동화 설문 응답';
 
