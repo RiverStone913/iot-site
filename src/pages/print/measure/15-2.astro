@@ -1,0 +1,38 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const fixes = [1, 2];
+---
+<Worksheet
+  key="measure-15-2"
+  title="실험 기록지 · 15일차 고치기 전과 뒤"
+  description="15일차 2교시 사용자 테스트 뒤 고치기 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '15일차', href: periodUrl(15, 2) }, { label: '실험 기록지' }]}
+  teacherLink="teacher/15/"
+  eyebrow="15일차 2교시 · 실험 기록지"
+  heading="실험 기록지: 고치기 전과 뒤"
+  intro="고칠 것 하나에 대해, 고치기 전과 뒤를 같은 시험으로 견줘요. 이 기록을 보고 사용자 테스트 기록을 써요."
+  back={{ href: periodUrl(15, 2) + '#fix', label: '15일차 2교시로 돌아가기' }}
+  upload="15일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 15일차 2교시"
+  sheetTitle="고치기 전과 뒤를 같은 시험으로"
+>
+  <p class="ws__note" style="margin-top:0">예: 우산 감지 기준 / 걸쳐 놓으면 6번 가운데 2번 놓침(값 770~790) / 기준을 820·760에서 760·700으로 → 6번 가운데 0번 놓침 / 빈 우산꽂이 6번에서 헛동작 0번(값 610~650)</p>
+  {fixes.map((n) => (
+    <div class="ws__keep">
+      <p class="ws__step"><b>{n}</b> 고친 것 {n}{n === 2 && <small> (하나만 고쳤다면 비워 둬요)</small>}</p>
+      <table class="ws__rows">
+        <tbody>
+          <tr><th>고친 것<br /><small>사용자 의견에서</small></th><td><textarea name={`f${n}-what`} rows="1" maxlength="200" aria-label={`고친 것 ${n}`}></textarea></td></tr>
+          <tr><th>시험 방법<br /><small>상황과 횟수</small></th><td><textarea name={`f${n}-test`} rows="1" maxlength="200" aria-label={`고친 것 ${n}: 시험 방법`} placeholder="예: 우산을 걸쳐 놓기 6번"></textarea></td></tr>
+          <tr><th>고치기 전<br /><small>숫자나 사진</small></th><td><textarea name={`f${n}-before`} rows="1" maxlength="200" aria-label={`고친 것 ${n}: 고치기 전`}></textarea></td></tr>
+          <tr><th>어떻게 고쳤나</th><td><textarea name={`f${n}-how`} rows="1" maxlength="200" aria-label={`고친 것 ${n}: 어떻게`}></textarea></td></tr>
+          <tr><th>고친 뒤<br /><small>같은 시험</small></th><td><textarea name={`f${n}-after`} rows="1" maxlength="200" aria-label={`고친 것 ${n}: 고친 뒤`}></textarea></td></tr>
+          <tr><th>다른 것이 망가지지 않았다는 근거</th><td><textarea name={`f${n}-safe`} rows="1" maxlength="200" aria-label={`고친 것 ${n}: 근거`} placeholder="예: 빈 우산꽂이 6번에서 헛동작 0번"></textarea></td></tr>
+        </tbody>
+      </table>
+    </div>
+  ))}
+</Worksheet>

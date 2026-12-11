@@ -8,7 +8,7 @@ import Order from '../../../components/Order.astro';
 import Memo from '../../../components/Memo.astro';
 import AssessGate from '../../../components/AssessGate.astro';
 import AssessInfo4 from '../../../components/AssessInfo4.astro';
-import { periodUrl } from '../../../lib/url.js';
+import { periodUrl, u } from '../../../lib/url.js';
 
 const fixItems = [
   { text: '우산을 걸쳐 놓으면 감지하지 못한다 (값 780, 기준 820)', answer: 0 },
@@ -77,16 +77,8 @@ const fixItems = [
       <li><strong>다른 것이 망가지지 않았는지</strong>도 봐요. 놓침을 줄이려고 기준을 낮췄다면 헛동작이 늘지 않았는지 세어 봐요.</li>
       <li>고친 모습의 사진을 찍어요.</li>
     </ol>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>고친 것</th><th>고치기 전</th><th>고친 뒤</th><th>근거</th></tr></thead>
-        <tbody>
-          <tr><th>예: 우산 감지 기준</th><td>걸쳐 놓으면 6번 가운데 2번 놓침 (값 770~790)</td><td>기준을 820/760에서 760/700으로. 6번 가운데 0번 놓침</td><td>빈 우산꽂이 6번에서 헛동작 0번 (값 610~650)</td></tr>
-          <tr><th>1)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>2)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/15-2/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
+    <p>고친 것마다 고치기 전, 어떻게 고쳤나, 고친 뒤, 다른 것이 망가지지 않았다는 근거를 적어요. 다 쓰면 PDF로 저장해 구글 클래스룸에 올리고, 이 기록을 보며 사용자 테스트 기록을 써요.</p>
   </Activity>
   <Callout type="warn" title="나아지지 않았다면">
     <p>그것도 결과예요. 숨기지 말고 "이렇게 고쳤으나 여섯 번 가운데 두 번에서 그대로였다. 까닭은 ○○로 보인다"라고 적어요. 고쳐서 더 나빠졌다면 저장해 둔 앞의 파일로 돌아가요. 숫자를 좋게 보이려고 시험을 쉽게 바꾸면 안 돼요.</p>
@@ -94,7 +86,6 @@ const fixItems = [
   <Callout type="think" title="같은 시험으로 견준다는 것">
     <p>인공지능의 성능을 견줄 때에도 똑같아요. 새 모델이 더 낫다고 말하려면 앞의 모델과 <strong>같은 문제</strong>로 시험해야 해요. 시험을 바꾸면 무엇이 나아졌는지 알 수 없어요. 그리고 한쪽이 좋아질 때 다른 쪽이 나빠지지 않았는지 함께 봐요.</p>
   </Callout>
-  <Memo id="d15p2-fix" label="고친 것 / 고치기 전(숫자) / 고친 뒤(숫자) / 다른 것이 망가지지 않았다는 확인" rows={5} />
 
   <h2 id="record">사용자 테스트 기록 쓰기</h2>
   <p>프로젝트 기록장의 사용자 테스트 기록을 써요. 1교시와 이번 시간의 메모를 보고 옮겨요. <strong>이 시간에는 생성형 AI와 인터넷 검색을 쓰지 않아요.</strong> 선생님의 안내에 따라 진행해요.</p>

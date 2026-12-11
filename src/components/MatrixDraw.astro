@@ -1,0 +1,140 @@
+---
+// 8일차 2교시: 8 × 8 칸을 눌러 그림을 그리면 도트 매트릭스용 코드(byte mine[8] = { B…, … })가 바로 나온다.
+// 그린 그림은 이 기기에 저장된다(학교 PC는 다시 켜면 지워진다). 0번 줄이 맨 위, 각 줄의 맨 왼쪽 칸이 B 다음의 첫 자리다.
+const cells = Array.from({ length: 64 }, (_, i) => i);
+---
+<div class="widget mx" data-mx>
+  <div class="mx__wrap">
+    <div class="mx__grid" role="grid" aria-label="8 × 8 그림판. 칸을 누르면 켜지고 다시 누르면 꺼져요.">
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((r) => (
+        <div class="mx__row" role="row">
+          <span class="mx__rn" aria-hidden="true">{r}</span>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((c) => (
+            <button type="button" class="mx__cell" role="gridcell" data-mx-cell={r * 8 + c} aria-pressed="false" aria-label={`${r}번 줄 ${c}번 칸`}></button>
+          ))}
+          <code class="mx__bin" data-mx-bin={r}>B00000000</code>
+        </div>
+      ))}
+    </div>
+    <div class="mx__side">
+      <label class="mx__name">그림 이름 <input type="text" data-mx-name value="mine" maxlength="20" spellcheck="false" /></label>
+      <div class="btn-row">
+        <button type="button" class="btn btn--ghost" data-mx-clear>모두 끄기</button>
+        <button type="button" class="btn btn--ghost" data-mx-invert>켜고 끄기 뒤집기</button>
+        <button type="button" class="btn btn--ghost" data-mx-shift="left">← 한 칸</button>
+        <button type="button" class="btn btn--ghost" data-mx-shift="right">한 칸 →</button>
+        <button type="button" class="btn btn--ghost" data-mx-shift="up">↑ 한 칸</button>
+        <button type="button" class="btn btn--ghost" data-mx-shift="down">↓ 한 칸</button>
+      </div>
+      <p class="mx__hint">칸을 누르거나 누른 채로 끌면 켜고 꺼요. 0번 줄이 맨 위예요. 그림이 보드에서 옆으로 누워 나오면 실습 1에서 적은 방향대로 모듈을 돌려 놓아요.</p>
+    </div>
+  </div>
+
+  <div class="mx__out">
+    <div class="mx__outhead">
+      <strong>그림 배열</strong> <small>내 코드에 더하고 <code data-mx-showname>show(mine);</code>으로 띄워요.</small>
+      <button type="button" class="btn" data-mx-copy="arr">복사</button>
+    </div>
+    <pre data-mx-arr></pre>
+    <details class="mx__full">
+      <summary>이 그림만 띄우는 코드 전체 보기</summary>
+      <div class="mx__outhead"><small>하트 코드와 같은 핀(DIN 12, CLK 11, CS 10)이에요.</small><button type="button" class="btn" data-mx-copy="full">복사</button></div>
+      <pre data-mx-full></pre>
+    </details>
+    <p class="mx__copied" data-mx-copied role="status"></p>
+  </div>
+  <small class="mx__note">그린 그림은 이 기기에만 저장되고, 학교 PC는 다시 켜면 지워져요. 다 그렸으면 배열을 복사해 코드에 넣어요.</small>
+</div>
+
+<script>
+  document.querySelectorAll('[data-mx]').forEach((box) => {
+    const KEY = 'iot:matrix';
+    const cells = [...box.querySelectorAll('[data-mx-cell]')];
+    const nameIn = box.querySelector('[data-mx-name]');
+    let on = new Array(64).fill(false);
+
+    const safeName = () => (nameIn.value.trim().replace(/[^A-Za-z0-9_]/g, '').replace(/^[0-9]+/, '') || 'mine');
+    const rows = () => [0, 1, 2, 3, 4, 5, 6, 7].map((r) => 'B' + on.slice(r * 8, r * 8 + 8).map((x) => (x ? '1' : '0')).join(''));
+    const arr = () => `byte ${safeName()}[8] = {\n${rows().map((b, i) => `  ${b}${i < 7 ? ',' : ''}`).join('\n')}\n};`;
+    const full = () => `#include "LedControl.h"\n\nLedControl lc = LedControl(12, 11, 10, 1);\n\n${arr()}\n\nvoid show(byte picture[]) {\n  for (int row = 0; row < 8; row++) {\n    lc.setRow(0, row, picture[row]);\n  }\n}\n\nvoid setup() {\n  lc.shutdown(0, false);\n  lc.setIntensity(0, 2);\n  lc.clearDisplay(0);\n}\n\nvoid loop() {\n  show(${safeName()});\n}`;
+
+    const render = () => {
+      cells.forEach((c, i) => { c.classList.toggle('is-on', on[i]); c.setAttribute('aria-pressed', String(on[i])); });
+      rows().forEach((b, r) => { box.querySelector(`[data-mx-bin="${r}"]`).textContent = b; });
+      box.querySelector('[data-mx-arr]').textContent = arr();
+      box.querySelector('[data-mx-full]').textContent = full();
+      box.querySelector('[data-mx-showname]').textContent = `show(${safeName()});`;
+      try { localStorage.setItem(KEY, JSON.stringify({ on, name: nameIn.value })); } catch { /* 무시 */ }
+    };
+
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && Array.isArray(s.on) && s.on.length === 64) on = s.on.map(Boolean);
+      if (s && typeof s.name === 'string') nameIn.value = s.name;
+    } catch { /* 저장된 그림이 없으면 빈 판 */ }
+
+    // 누른 채로 끌면 처음 누른 칸과 같은 상태로 칠한다.
+    let paint = null;
+    cells.forEach((c, i) => {
+      c.addEventListener('pointerdown', (e) => { e.preventDefault(); paint = !on[i]; on[i] = paint; render(); });
+      c.addEventListener('pointerenter', () => { if (paint !== null && on[i] !== paint) { on[i] = paint; render(); } });
+      c.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on[i] = !on[i]; render(); } });
+    });
+    window.addEventListener('pointerup', () => { paint = null; });
+    box.querySelector('.mx__grid').addEventListener('pointermove', (e) => {
+      if (paint === null || e.pointerType === 'mouse') return;
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const i = t && t.dataset ? Number(t.dataset.mxCell) : NaN;
+      if (!Number.isNaN(i) && on[i] !== paint) { on[i] = paint; render(); }
+    });
+
+    nameIn.addEventListener('input', render);
+    box.querySelector('[data-mx-clear]').addEventListener('click', () => { on = on.map(() => false); render(); });
+    box.querySelector('[data-mx-invert]').addEventListener('click', () => { on = on.map((x) => !x); render(); });
+    box.querySelectorAll('[data-mx-shift]').forEach((b) => b.addEventListener('click', () => {
+      const d = b.dataset.mxShift;
+      const n = new Array(64).fill(false);
+      for (let r = 0; r < 8; r += 1) for (let c = 0; c < 8; c += 1) {
+        const nr = r + (d === 'down' ? 1 : d === 'up' ? -1 : 0);
+        const nc = c + (d === 'right' ? 1 : d === 'left' ? -1 : 0);
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8) n[nr * 8 + nc] = on[r * 8 + c];
+      }
+      on = n; render();
+    }));
+    box.querySelectorAll('[data-mx-copy]').forEach((b) => b.addEventListener('click', async () => {
+      const text = b.dataset.mxCopy === 'full' ? full() : arr();
+      const msg = box.querySelector('[data-mx-copied]');
+      try { await navigator.clipboard.writeText(text); msg.textContent = '복사했어요. 아두이노 IDE에 붙여 넣어요.'; }
+      catch { msg.textContent = '복사하지 못했어요. 글을 직접 골라 복사해요.'; }
+    }));
+    render();
+  });
+</script>
+
+<style>
+  .mx__wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .mx__grid { display: grid; gap: 3px; touch-action: none; user-select: none; }
+  .mx__row { display: flex; align-items: center; gap: 3px; }
+  .mx__rn { width: 1.2em; text-align: right; font-size: 0.75rem; color: var(--text-soft); margin-right: 3px; font-variant-numeric: tabular-nums; }
+  .mx__cell { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #c9d3d6; background: #f3f5f6; padding: 0; cursor: pointer; }
+  .mx__cell.is-on { background: #e5372b; border-color: #a8221a; box-shadow: 0 0 6px rgba(229, 55, 43, 0.55); }
+  .mx__cell:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+  .mx__bin { margin-left: 8px; font-size: 0.82rem; background: none; padding: 0; color: var(--teal); }
+  .mx__side { flex: 1 1 220px; min-width: 0; }
+  .mx__name { display: flex; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 10px; }
+  .mx__name input { width: 9em; font: inherit; font-family: ui-monospace, Consolas, monospace; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 8px; }
+  .mx__side .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mx__side .btn { padding: 6px 10px; font-size: 0.85rem; }
+  .mx__hint { font-size: 0.86rem; color: var(--text-soft); margin: 10px 0 0; }
+  .mx__out { margin-top: 14px; }
+  .mx__outhead { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 6px; }
+  .mx__outhead .btn { margin-left: auto; padding: 5px 14px; font-size: 0.85rem; }
+  .mx__out pre { margin: 0 0 8px; background: #0f2a33; color: #e8f1f3; padding: 12px 14px; border-radius: 10px; font-size: 0.86rem; line-height: 1.5; overflow-x: auto; }
+  .mx__full summary { cursor: pointer; font-weight: 700; margin: 6px 0; }
+  .mx__copied { min-height: 1.2em; font-size: 0.86rem; color: var(--teal); margin: 4px 0 0; }
+  .mx__note { display: block; color: var(--text-soft); font-size: 0.8rem; margin-top: 4px; }
+  @media (max-width: 420px) {
+    .mx__cell { width: 26px; height: 26px; }
+    .mx__bin { font-size: 0.72rem; margin-left: 4px; }
+  }
+</style>

@@ -8,6 +8,7 @@ import Blank from '../../../components/Blank.astro';
 import Memo from '../../../components/Memo.astro';
 import CodeBlock from '../../../components/CodeBlock.astro';
 import MatrixFig from '../../../components/figures/MatrixFig.astro';
+import MatrixDraw from '../../../components/MatrixDraw.astro';
 
 const scan = `#include "LedControl.h"            // 도트 매트릭스 라이브러리
 
@@ -221,9 +222,11 @@ void loop() {
     <p>한 줄의 가운데 네 칸만 켜려면 <code>B<Blank answer="00111100" label="첫째 빈칸" /></code>이라고 적어요. <code>B11111111</code>은 한 줄에서 LED <Blank answer="8" label="둘째 빈칸" />개를 켜요. 그림 하나를 그리려면 <code>setRow</code>를 <Blank answer="8" label="셋째 빈칸" />번 불러요.</p>
   </Fill>
   <Activity title="내 그림 만들기" time="약 8분" kind="실습">
-    <p>공책에 8 × 8 칸을 그리고 원하는 그림(화살표, 글자, 날씨 기호 등)을 칠한 뒤, 줄마다 0과 1로 옮겨 적어요. 코드에 <code>byte mine[8] = &#123; … &#125;;</code>를 더하고 <code>show(mine);</code>으로 띄워요.</p>
+    <p>아래 그림판에서 칸을 눌러 원하는 그림(화살표, 글자, 날씨 기호 등)을 그려요. 줄마다 0과 1이 저절로 바뀌고, 그 아래에 <code>byte mine[8] = &#123; … &#125;;</code> 꼴의 코드가 나와요. "복사"를 눌러 하트 코드의 그림 배열 옆에 붙여 넣고, <code>loop</code>에서 <code>show(mine);</code>으로 띄워요.</p>
+    <p>그림을 그리기 전에, 맨 위 줄(0번 줄)의 가운데 네 칸만 켜면 어떤 2진수가 될지 먼저 짐작해 보고 그림판으로 확인해요.</p>
     <p>그림이 옆으로 누워 나오면 실습 1에서 적은 방향을 보고 모듈을 돌려 놓아요.</p>
   </Activity>
+  <MatrixDraw />
   <Callout title="배열을 함수에 넘기기">
     <p><code>show(heart)</code>처럼 그림의 이름을 넘기면, 함수 안에서는 <code>picture[0]</code>~<code>picture[7]</code>로 그 여덟 줄을 꺼내 써요. 그림이 몇 개든 그리는 코드는 <code>show</code> 하나면 돼요. 6일차의 <code>readCm()</code>이 값을 돌려주는 함수였다면, 이것은 값을 받아 일을 하는 함수예요.</p>
   </Callout>

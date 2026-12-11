@@ -70,21 +70,13 @@ void loop() {
   <Activity title="다섯 번씩 재고, 정하고, 시험하기" time="약 15분" kind="실험">
     <ol class="steps">
       <li>내 요구사항의 두 상황을 정해요(예: 우산 없음 / 우산 있음). 디지털 센서(PIR, 버튼)는 값이 0과 1뿐이라 기준값이 없어요. 대신 "몇 번 가운데 몇 번 맞게 반응하는가"를 세요.</li>
-      <li>상황 1에서 다섯 번, 상황 2에서 다섯 번 재서 표에 적어요. 잴 때마다 상황을 <strong>새로 만들어요</strong>(우산을 뺐다가 다시 꽂기). 가만히 두고 다섯 번 읽는 것은 한 번 잰 것과 같아요.</li>
+      <li>상황 1에서 다섯 번, 상황 2에서 다섯 번 재서 실험 기록지에 적어요. 잴 때마다 상황을 <strong>새로 만들어요</strong>(우산을 뺐다가 다시 꽂기). 가만히 두고 다섯 번 읽는 것은 한 번 잰 것과 같아요.</li>
       <li>두 무리 사이에서, 양쪽에서 멀리 떨어진 숫자를 기준값으로 골라요.</li>
       <li><strong>시험</strong>: 기준을 정할 때 쓰지 않은 새 상황 여섯 번(예: 다른 우산, 접이식 우산, 다른 사람이 꽂기, 교실 불을 반만 켜기)으로 판단이 맞는지 봐요. 틀린 횟수를 적어요.</li>
     </ol>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>범위</th></tr></thead>
-        <tbody>
-          <tr><th>상황 1</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>상황 2</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/13-2/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
+    <p>센서와 자리, 두 상황의 값 다섯 개씩, 정한 기준값과 까닭, 새 상황 여섯 번의 결과를 적어요. 다 쓰면 PDF로 저장해 구글 클래스룸에 올리고, 3교시에 기록장의 제작 기록으로 옮겨요.</p>
   </Activity>
-  <Memo id="d13p2-limit" label="센서와 자리 / 상황 1의 값 다섯 개 / 상황 2의 값 다섯 개 / 정한 기준값과 까닭 / 새 상황 여섯 번 가운데 틀린 횟수" rows={5} placeholder="예: 조도, 꽂이 바닥 / 없음 688, 701, 695, 690, 707 / 있음 905, 921, 899, 930, 912 / 800. 두 무리의 가운데이고 양쪽에서 90 넘게 떨어짐 / 6번 가운데 1번 틀림(투명 우산)" />
   <Callout type="think" title="틀린 한 번이 가장 값진 기록이에요">
     <p>시험에서 여섯 번을 다 맞혔다면 좋은 일이고, 한 번 틀렸다면 더 좋은 일이에요. 내 장치가 <strong>어떤 상황에서 틀리는지</strong>를 알게 됐으니까요. 투명 우산에서 틀렸다면 "투명 우산은 감지하지 못한다"가 이 장치의 한계예요. 한계를 아는 것과 모르는 것은 크게 달라요. 고칠 수 있으면 고치고, 못 고치면 한계로 적어 발표 때 말해요. 15일차의 사용자 테스트는 이 일을 다른 사람과 함께 하는 것이에요.</p>
   </Callout>

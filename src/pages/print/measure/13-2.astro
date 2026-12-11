@@ -1,0 +1,71 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const n5 = [1, 2, 3, 4, 5];
+const n6 = [1, 2, 3, 4, 5, 6];
+---
+<Worksheet
+  key="measure-13-2"
+  title="실험 기록지 · 13일차 기준 정하고 시험하기"
+  description="13일차 2교시 프로젝트 기준값 정하기 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '13일차', href: periodUrl(13, 2) }, { label: '실험 기록지' }]}
+  teacherLink="teacher/13/"
+  eyebrow="13일차 2교시 · 실험 기록지"
+  heading="실험 기록지: 다섯 번씩 재고, 정하고, 시험하기"
+  intro="내 프로젝트의 센서 하나로 기준을 정하고 시험해요. 이 기록은 3교시에 프로젝트 기록장의 제작 기록으로 옮겨요."
+  back={{ href: periodUrl(13, 2), label: '13일차 2교시로 돌아가기' }}
+  upload="13일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 13일차 2교시"
+  sheetTitle="다섯 번씩 재고, 정하고, 시험하기"
+>
+  <p class="ws__step"><b>1</b> 무엇을 재나요?</p>
+  <table class="ws__rows">
+    <tbody>
+      <tr><th>센서와 자리</th><td><input type="text" name="sensor" maxlength="80" placeholder="예: 조도 센서, 우산꽂이 바닥" /></td></tr>
+      <tr><th>상황 1</th><td><input type="text" name="case1" maxlength="80" placeholder="예: 우산 없음" /></td></tr>
+      <tr><th>상황 2</th><td><input type="text" name="case2" maxlength="80" placeholder="예: 우산 있음" /></td></tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 상황마다 다섯 번, 잴 때마다 상황을 새로 만들어 재요. <small>디지털 센서(PIR, 버튼)는 맞게 반응했으면 O, 아니면 X</small></p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th></th>{n5.map((n) => <th>{n}</th>)}<th>범위</th></tr></thead>
+    <tbody>
+      {[1, 2].map((c) => (
+        <tr>
+          <th>상황 {c}</th>
+          {n5.map((n) => <td><input type="text" name={`c${c}-${n}`} maxlength="10" aria-label={`상황 ${c}: ${n}번째`} /></td>)}
+          <td><input type="text" name={`c${c}-range`} maxlength="20" aria-label={`상황 ${c}: 범위`} /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>3</b> 기준값</p>
+  <table class="ws__rows">
+    <tbody>
+      <tr><th>정한 기준값</th><td><input type="text" name="limit" maxlength="30" placeholder="예: 550 (또는 내릴 때 760, 올릴 때 700)" /></td></tr>
+      <tr><th>그렇게 정한 까닭</th><td><textarea name="why" rows="2" maxlength="300" placeholder="두 무리의 범위와 견주어 적어요."></textarea></td></tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>4</b> 시험: 기준을 정할 때 쓰지 않은 새 상황 여섯 번</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>번</th><th>새 상황</th><th>찍힌 값</th><th>판단이 맞았나</th></tr></thead>
+    <tbody>
+      {n6.map((n) => (
+        <tr>
+          <th>{n}</th>
+          <td><input type="text" name={`t${n}-case`} maxlength="60" aria-label={`시험 ${n}: 새 상황`} placeholder={n === 1 ? '예: 접이식 우산' : ''} /></td>
+          <td><input type="text" name={`t${n}-val`} maxlength="15" aria-label={`시험 ${n}: 찍힌 값`} /></td>
+          <td><input type="text" name={`t${n}-ok`} maxlength="5" aria-label={`시험 ${n}: 맞았나`} placeholder="O / X" /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-next"><b>5</b> 틀린 경우가 있었다면 왜 틀렸고, 다음에 무엇을 해 볼까요?</label></p>
+  <textarea id="ws-next" name="next" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>
