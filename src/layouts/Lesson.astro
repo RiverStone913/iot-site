@@ -2,7 +2,7 @@
 import Base from './Base.astro';
 import { getDay, lessons } from '../data/course.js';
 import { pad, dayUrl, periodUrl, u } from '../lib/url.js';
-import { memosOf } from '../lib/memos.js';
+import { memosOf, sheetsOf } from '../lib/memos.js';
 import FormButton from '../components/FormButton.astro';
 import { records, formId } from '../data/forms.js';
 
@@ -17,8 +17,9 @@ const label = (l) => `${l.day}일차 ${l.period}교시 · ${l.title}`;
 const lastPeriod = Math.max(...d.periods.map((x) => x.n));
 const rec = period === lastPeriod ? records.find((r) => r.day === day) : null;
 // 메모는 기기에만 남고 학교 PC는 다시 켜면 지워진다. 교시마다, 그리고 하루의 끝에 모아서 PDF로 내게 한다.
-const memoHere = memosOf(day, period).length;
-const memoDay = period === lastPeriod ? memosOf(day).length : 0;
+const memoHere = memosOf(day, period).length + sheetsOf(day, period).length;
+const dayRec = period === lastPeriod ? memosOf(day).length + sheetsOf(day).length : 0;
+const daySheets = period === lastPeriod ? sheetsOf(day).length : 0;
 ---
 <Base
   title={`${day}일차 ${period}교시 ${p.title}`}
@@ -52,22 +53,26 @@ const memoDay = period === lastPeriod ? memosOf(day).length : 0;
   <slot />
 
   {memoHere > 0 && period !== lastPeriod && (
-    <p class="memo-save">이 교시에 쓴 메모는 이 기기에만 남아요. 학교 PC는 다시 켜면 지워져요. 3교시 끝에 하루치를 모아 PDF로 저장해요. 교시마다 다른 PC를 쓴다면 지금 <a href={u(`print/memo/?day=${day}&period=${period}`)} target="_blank" rel="noopener">이 교시의 메모만 PDF로 저장</a>해요.</p>
+    <p class="memo-save">이 교시에 쓴 메모와 활동지는 이 기기에만 남아요. 학교 PC는 다시 켜면 지워져요. 3교시 끝에 하루치를 한 PDF로 모아 저장해요. 교시마다 다른 PC를 쓴다면 지금 <a href={u(`print/memo/?day=${day}&period=${period}`)} target="_blank" rel="noopener">이 교시의 기록만 PDF로 저장</a>해요.</p>
   )}
 
   {rec && (
     <section class="actlog" aria-labelledby="actlog">
       <h2 id="actlog">오늘의 활동 기록</h2>
-      {memoDay > 0 && (
+      {dayRec > 0 && (
         <>
-          <p><strong>① 오늘 쓴 메모 저장하기</strong>: 1~{lastPeriod}교시에 쓴 메모를 한 장으로 모아 PDF로 저장하고, 구글 클래스룸의 {day}일차 게시물에 올려요. 학교 PC는 다시 켜면 메모가 지워져요.</p>
-          <p><a class="btn btn--ghost" style="display:inline-block;text-decoration:none" href={u(`print/memo/?day=${day}`)} target="_blank" rel="noopener">{day}일차 메모 모아 PDF로 저장 (새 창)</a></p>
-          <p><strong>② 활동 기록 쓰기</strong>: 저장한 메모를 보면서 쓰면 편해요.</p>
+          <p><strong>① 오늘의 기록 한꺼번에 저장하기</strong>: 1~{lastPeriod}교시에 쓴 {daySheets > 0 ? '활동지와 메모' : '메모'}를 PDF 하나로 모아 저장하고, 구글 클래스룸의 {day}일차 게시물에 올려요. 학교 PC는 다시 켜면 지워져요.{daySheets > 0 && ' 활동지 쪽에서 이미 PDF로 올렸다면 활동지는 빼고 저장해도 돼요.'}</p>
+          <p><a class="btn btn--ghost" style="display:inline-block;text-decoration:none" href={u(`print/memo/?day=${day}`)} target="_blank" rel="noopener">{day}일차 기록 한꺼번에 PDF로 저장 (새 창)</a></p>
+          <p><strong>② 활동 기록 쓰기</strong>: 저장한 기록을 보면서 쓰면 편해요.</p>
         </>
       )}
       <p>수업을 마치기 전에 오늘 한 일을 구글 설문지에 적어요. 잘 쓴 글보다 <strong>실제로 한 것, 잰 숫자, 막힌 곳</strong>이 적힌 기록이 좋은 기록이에요.</p>
       <p><strong>오늘 적을 것</strong>: {rec.hint}</p>
       <FormButton id={formId(day)} label={`${day}일차 활동 기록 쓰기`} />
+      <div class="wipe-box" data-wipe-box>
+        <p><strong>{dayRec > 0 ? '③' : '끝으로'} 이 PC에서 내 기록 지우기</strong>: PDF를 올리고 활동 기록까지 냈으면, 다음 사람을 위해 이 PC에 남은 내 학번, 메모, 활동지를 지워요.</p>
+        <p><button type="button" class="btn btn--ghost" data-wipe>이 PC에서 내 기록 지우기</button></p>
+      </div>
     </section>
   )}
 

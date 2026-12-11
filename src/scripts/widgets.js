@@ -211,8 +211,10 @@ if (login) {
   const err = login.querySelector('[data-login-err]');
   const cancel = login.querySelector('[data-login-cancel]');
   const sidInput = form.elements.sid;
+  const wipeBox = login.querySelector('[data-login-wipe]');
   const open = (canCancel) => {
     cancel.hidden = !canCancel;
+    if (wipeBox) wipeBox.hidden = !who;
     if (who) {
       sidInput.value = who.sid;
       const r = $$('input[name="school"]', form).find((x) => x.value === who.school);
@@ -236,6 +238,34 @@ if (login) {
   whoBtn?.addEventListener('click', () => open(true));
   if (page && !who && !isTeacher) open(false);
 }
+
+/* ------------------------------------------------------------------
+   이 PC에서 내 기록 지우기 (공용 PC)
+   - 학번, 풀이 기록, 메모, 활동지, 실험실·리모컨·그림판 설정을 지운다.
+   - 남기는 것: 수업 일정(iot:site), 교사용 기기 표시와 점검표.
+   - 아직 선생님에게 보내지 못한 풀이 기록이 있으면 먼저 보내 보고, 그래도 남으면 묻는다.
+------------------------------------------------------------------- */
+const KEEP = new Set(['iot:site', 'iot:teacher', 'iot:teacher-check']);
+async function wipeMine() {
+  if (!window.confirm('이 PC에 남은 내 기록(학번, 풀이 기록, 메모, 활동지)을 모두 지울까요?\n\nPDF로 저장해 클래스룸에 올렸는지 먼저 확인해요. 지운 기록은 되살릴 수 없어요.')) return;
+  queue = store.json('queue', []);
+  if (queue.length && TRACK_URL) { await flush(); queue = store.json('queue', []); }
+  if (queue.length && !window.confirm(`선생님에게 아직 보내지 못한 풀이 기록이 ${queue.length}건 있어요. 인터넷 연결을 확인하고 다시 해 보는 것이 좋아요.\n\n그래도 지울까요?`)) return;
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i += 1) keys.push(localStorage.key(i));
+    keys.filter((k) => k && k.startsWith('iot:') && !KEEP.has(k)).forEach((k) => localStorage.removeItem(k));
+    const skeys = [];
+    for (let i = 0; i < sessionStorage.length; i += 1) skeys.push(sessionStorage.key(i));
+    skeys.filter((k) => k && k.startsWith('visit:')).forEach((k) => sessionStorage.removeItem(k));
+  } catch { /* 저장이 막힌 환경 */ }
+  window.alert('지웠어요. 다음 사람이 써도 돼요.');
+  location.reload();
+}
+$$('[data-wipe]').forEach((b) => {
+  if (isTeacher) { b.closest('[data-wipe-box]')?.setAttribute('hidden', ''); return; }
+  b.addEventListener('click', wipeMine);
+});
 
 if (page && who && !isTeacher) {
   scored.forEach((w, i) => { w.id ||= `q-${i + 1}`; renderStatus(w); });

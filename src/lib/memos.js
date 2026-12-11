@@ -14,3 +14,34 @@ for (const [path, src] of Object.entries(raw)) {
 memos.sort((a, b) => a.day - b.day || a.period - b.period);
 
 export const memosOf = (day, period = null) => memos.filter((x) => x.day === day && (period === null || x.period === period));
+
+// 교시 쪽에서 링크하는 활동지(print/…)도 모은다. 하루치 기록을 한 PDF로 묶을 때 쓴다.
+// 활동지 쪽의 key(저장 이름), sheetTitle(제목), who(누가 쓰나)는 활동지 파일에서 읽는다.
+const sheetSrc = import.meta.glob('../pages/print/**/*.astro', { query: '?raw', import: 'default', eager: true });
+const sheetInfo = {};
+for (const [path, src] of Object.entries(sheetSrc)) {
+  const key = src.match(/\bkey="([^"]+)"/);
+  if (!key || !src.includes('<Worksheet')) continue;
+  const rel = path.replace(/^.*\/pages\//, '').replace(/(\/index)?\.astro$/, '/');
+  sheetInfo[rel] = {
+    path: rel,
+    key: key[1],
+    title: (src.match(/\bsheetTitle="([^"]+)"/) || [])[1] || '',
+    who: (src.match(/\bwho="([^"]+)"/) || [])[1] || 'team',
+  };
+}
+
+export const sheets = [];
+for (const [path, src] of Object.entries(raw)) {
+  const m = path.match(/days\/(\d\d)\/(\d)\.astro$/);
+  if (!m) continue;
+  const seen = new Set();
+  for (const x of src.matchAll(/u\('(print\/[^']+\/)'\)/g)) {
+    if (seen.has(x[1]) || !sheetInfo[x[1]]) continue;
+    seen.add(x[1]);
+    sheets.push({ ...sheetInfo[x[1]], day: Number(m[1]), period: Number(m[2]) });
+  }
+}
+sheets.sort((a, b) => a.day - b.day || a.period - b.period);
+
+export const sheetsOf = (day, period = null) => sheets.filter((x) => x.day === day && (period === null || x.period === period));

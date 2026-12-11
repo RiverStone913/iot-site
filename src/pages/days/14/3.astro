@@ -95,23 +95,14 @@ import SketchSave from '../../../components/SketchSave.astro';
   <Activity title="요구사항마다 열 번" time="약 15분" kind="실험">
     <ol class="steps">
       <li>요구사항 하나를 골라 <strong>움직여야 할 상황</strong>과 <strong>움직이지 말아야 할 상황</strong>을 정해요. 움직이지 말아야 할 상황은 "헷갈릴 만한" 것으로 골라요(예: 우산 대신 빗자루, 문 앞을 그냥 지나가는 사람).</li>
-      <li>각각 다섯 번씩 해 보고 위 표의 네 칸에 횟수를 적어요. 할 때마다 상황을 새로 만들어요.</li>
+      <li>각각 다섯 번씩 해 보고 맞음, 놓침, 헛동작의 횟수를 실험 기록지에 적어요. 할 때마다 상황을 새로 만들어요.</li>
       <li>놓침이나 헛동작이 나오면 <strong>그때 찍힌 값</strong>을 적어요. 기준값, 조건의 묶음, 센서의 자리 가운데 무엇을 고칠지가 거기서 나와요.</li>
       <li>고친 뒤 다시 열 번 해요. 고치기 전과 뒤의 횟수가 "개선의 근거"가 돼요.</li>
       <li>다른 요구사항도 같은 방법으로 해요.</li>
     </ol>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>요구사항</th><th>맞음</th><th>놓침</th><th>헛동작</th><th>틀렸을 때 찍힌 값과 고친 것</th></tr></thead>
-        <tbody>
-          <tr><th>1)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>2)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>3)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/14-3/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
+    <p>요구사항마다 상황, 처음 열 번과 고친 뒤 열 번의 횟수, 틀렸을 때 찍힌 값, 고친 것을 적어요. 다 쓰면 3교시 끝의 "기록 한꺼번에 저장"에 함께 들어가요.</p>
   </Activity>
-  <Memo id="d14p3-test" label="요구사항마다: 맞음 / 놓침 / 헛동작의 횟수, 틀렸을 때 찍힌 값, 고친 것" rows={5} placeholder="예: 1) 맞음 8, 놓침 1, 헛동작 1. 놓침: 천천히 걸어 나갈 때 moving=0. 헛동작: 빗자루를 꽂았을 때 light 850 → 고칠 수 없음, 한계로 적음" />
   <Callout type="think" title="어느 쪽 틀림이 더 나쁜가">
     <p>놓침과 헛동작을 둘 다 0으로 만들기는 어려워요. 기준을 느슨하게 하면 놓침이 줄고 헛동작이 늘어요. 12일차에 정한 "틀렸을 때 어느 쪽으로 틀리게 할까"를 다시 봐요. 인공지능의 성능을 "정확도 90%"라고만 말하면 이 차이가 가려져요. 열 번 가운데 한 번 틀려도, 그 한 번이 놓침인지 헛동작인지에 따라 사용자가 겪는 일은 전혀 달라요. 그래서 둘을 따로 세요.</p>
   </Callout>

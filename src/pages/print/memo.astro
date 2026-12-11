@@ -1,22 +1,29 @@
 ---
-// 학생 기기에만 저장된 메모를 하루(?day=10) 또는 한 교시(?day=10&period=2)씩 모아 PDF로 내는 쪽.
+// 학생 기기에만 저장된 하루(?day=10) 또는 한 교시(?day=10&period=2)의 기록을 PDF 하나로 모으는 쪽.
+// 모으는 것: 교시 쪽의 메모 칸, 교시 쪽에서 링크한 활동지(print/…)에 쓴 내용.
+// 활동지는 그 쪽을 불러와 표 모양을 그대로 쓰고, 칸에는 이 기기에 저장된 글을 채운다.
 import Base from '../../layouts/Base.astro';
-import { memos } from '../../lib/memos.js';
+import { memos, sheets } from '../../lib/memos.js';
 import { lessons } from '../../data/course.js';
 import { u } from '../../lib/url.js';
 
 const titles = Object.fromEntries(lessons.map((l) => [`${l.day}-${l.period}`, l.title]));
-const data = JSON.stringify({ memos, titles, days: u('days/') });
+const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('') });
 ---
-<Base title="메모 모아 PDF로 저장" description="이 기기에 적은 메모를 하루나 한 교시씩 모아 인쇄하거나 PDF로 저장해요." noindex={true} wide={true} crumbs={[{ label: '메모 모아 저장' }]}>
+<Base title="오늘의 기록 모아 PDF로 저장" description="이 기기에 적은 메모와 활동지를 하루나 한 교시씩 모아 인쇄하거나 PDF로 저장해요." noindex={true} wide={true} crumbs={[{ label: '기록 모아 저장' }]}>
   <div class="ws-screen">
-    <span class="eyebrow" data-mm-eyebrow>메모 모아 저장</span>
-    <h1 data-mm-h1>메모 모아 PDF로 저장</h1>
-    <p>이 기기에 적은 메모를 모았어요. <strong>학교 PC는 다시 켜면 메모가 지워지니, 수업이 끝나기 전에 PDF로 저장해 구글 클래스룸의 그날 게시물에 올려요.</strong> <a data-mm-back href="#">수업 쪽으로 돌아가기</a></p>
+    <span class="eyebrow" data-mm-eyebrow>기록 모아 저장</span>
+    <h1 data-mm-h1>기록 모아 PDF로 저장</h1>
+    <p>이 기기에 쓴 메모와 활동지를 한곳에 모았어요. <strong>학교 PC는 다시 켜면 지워지니, 수업이 끝나기 전에 PDF로 저장해 구글 클래스룸의 그날 게시물에 올려요.</strong> <a data-mm-back href="#">수업 쪽으로 돌아가기</a></p>
+    <fieldset class="mm-pick" data-mm-pick hidden>
+      <legend>PDF에 넣을 활동지</legend>
+      <div data-mm-pick-list></div>
+      <small>활동지 쪽에서 이미 PDF로 올린 활동지는 빼도 돼요.</small>
+    </fieldset>
     <div class="ws-tools">
       <button type="button" class="btn" data-mm-print>인쇄 / PDF로 저장</button>
     </div>
-    <p class="ws-hint"><strong>PDF로 저장하려면</strong> 위 단추를 누른 뒤 인쇄 창의 "대상"(프린터)에서 <strong>PDF로 저장</strong>을 골라요. 다른 PC에서 쓴 메모는 여기에 나오지 않아요. 그 PC에서 따로 저장해요.</p>
+    <p class="ws-hint"><strong>PDF로 저장하려면</strong> 위 단추를 누른 뒤 인쇄 창의 "대상"(프린터)에서 <strong>PDF로 저장</strong>을 골라요. 다른 PC에서 쓴 기록은 여기에 나오지 않아요. 그 PC에서 따로 저장해요.</p>
     <p class="ws-hint" data-mm-count role="status"></p>
   </div>
 
@@ -24,7 +31,7 @@ const data = JSON.stringify({ memos, titles, days: u('days/') });
     <header class="ws__head">
       <div>
         <p class="ws__sub" data-mm-sub>사물 인터넷과 자동화</p>
-        <h2 class="ws__title" data-mm-title>메모 모음</h2>
+        <h2 class="ws__title" data-mm-title>기록 모음</h2>
       </div>
       <table class="ws__who">
         <tbody>
@@ -32,63 +39,142 @@ const data = JSON.stringify({ memos, titles, days: u('days/') });
         </tbody>
       </table>
     </header>
-    <div data-mm-body><p>어느 날의 메모를 모을지 알 수 없어요. 수업 쪽의 단추로 다시 열어 주세요.</p></div>
+    <div data-mm-body><p>어느 날의 기록을 모을지 알 수 없어요. 수업 쪽의 단추로 다시 열어 주세요.</p></div>
     <footer class="ws__foot" data-mm-stamp></footer>
   </article>
 </Base>
 
 <script is:inline define:vars={{ data }}>
-  (() => {
-    const { memos, titles, days } = JSON.parse(data);
+  (async () => {
+    const { memos, sheets, titles, days, base } = JSON.parse(data);
     const q = new URLSearchParams(location.search);
     const day = Number(q.get('day'));
     const period = q.get('period') ? Number(q.get('period')) : null;
     const get = (k) => { try { return localStorage.getItem('iot:' + k); } catch { return null; } };
     const pad = (n) => String(n).padStart(2, '0');
-    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const $ = (s, r = document) => r.querySelector(s);
 
     try {
       const who = JSON.parse(get('who') || 'null');
       if (who && who.school && who.sid) document.getElementById('mm-who').value = `${who.school} ${who.sid}`;
     } catch { /* 학번을 모르면 빈칸 */ }
 
-    const list = memos.filter((m) => m.day === day && (period === null || m.period === period));
-    if (!day || list.length === 0) return;
+    const inRange = (x) => x.day === day && (period === null || x.period === period);
+    const mList = memos.filter(inRange);
+    const sList = sheets.filter(inRange);
+    if (!day || (mList.length === 0 && sList.length === 0)) return;
 
     const name = period ? `${day}일차 ${period}교시` : `${day}일차`;
-    document.title = `${name} 메모 모음`;
-    document.querySelector('[data-mm-eyebrow]').textContent = `${name} · 메모 모아 저장`;
-    document.querySelector('[data-mm-h1]').textContent = `${name} 메모 모아 PDF로 저장`;
-    document.querySelector('[data-mm-sub]').textContent = `사물 인터넷과 자동화 · ${name}`;
-    document.querySelector('[data-mm-title]').textContent = `${name} 메모 모음`;
-    document.querySelector('[data-mm-back]').href = `${days}${pad(day)}/${period ? period + '/' : ''}`;
+    document.title = `${name} 기록 모음`;
+    $('[data-mm-eyebrow]').textContent = `${name} · 기록 모아 저장`;
+    $('[data-mm-h1]').textContent = `${name} 기록 모아 PDF로 저장`;
+    $('[data-mm-sub]').textContent = `사물 인터넷과 자동화 · ${name}`;
+    $('[data-mm-title]').textContent = `${name} 기록 모음`;
+    $('[data-mm-back]').href = `${days}${pad(day)}/${period ? period + '/' : ''}`;
 
-    let html = '';
-    let written = 0;
-    let last = 0;
-    list.forEach((m) => {
-      if (m.period !== last) {
-        if (last) html += '</div>';
-        html += `<div class="mm__period"><h3>${m.period}교시 · ${esc(titles[`${m.day}-${m.period}`] || '')}</h3>`;
-        last = m.period;
+    // 활동지에 저장된 글: 칸 이름 → 값. 빈 칸만 있으면 쓰지 않은 것으로 본다.
+    const sheetData = (s) => { try { return JSON.parse(get('ws:' + s.key) || 'null'); } catch { return null; } };
+    const hasText = (d) => d && Object.values(d).some((v) => (typeof v === 'string' ? v.trim() !== '' : v === true));
+
+    const periods = [...new Set([...mList, ...sList].map((x) => x.period))].sort((a, b) => a - b);
+    const body = $('[data-mm-body]');
+    body.innerHTML = periods.map((p) => `<div class="mm__period" data-mm-p="${p}"><h3>${p}교시 · ${esc(titles[`${day}-${p}`] || '')}</h3></div>`).join('');
+
+    // 활동지 쪽을 불러와 표 모양을 가져온다. 그 쪽의 글꼴과 꾸밈도 이 쪽에 더한다.
+    const addStyles = (doc) => {
+      doc.querySelectorAll('head link[rel="stylesheet"]').forEach((l) => {
+        const href = l.getAttribute('href');
+        if (![...document.querySelectorAll('link[rel="stylesheet"]')].some((x) => x.getAttribute('href') === href)) document.head.appendChild(l.cloneNode(true));
+      });
+      doc.querySelectorAll('head style').forEach((st) => {
+        if (![...document.querySelectorAll('head style')].some((x) => x.textContent === st.textContent)) document.head.appendChild(st.cloneNode(true));
+      });
+    };
+    const fill = (root, d) => {
+      root.querySelectorAll('input[type="text"], textarea').forEach((f) => {
+        const box = document.createElement('div');
+        box.className = `mm__v ${f.className || ''}`.trim();
+        box.textContent = (d[f.name] || '').trim();
+        f.replaceWith(box);
+      });
+      root.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach((c) => {
+        const on = c.type === 'radio' ? d[c.name] === c.value : d[c.name] === true;
+        if (on) c.setAttribute('checked', ''); else c.removeAttribute('checked');
+        c.checked = on;
+        c.disabled = true;
+      });
+      root.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+      root.querySelectorAll('label[for]').forEach((x) => x.removeAttribute('for'));
+    };
+
+    // 보이는 기록이 하나도 없는 교시는 제목도 숨긴다.
+    const syncPeriods = () => document.querySelectorAll('.mm__period').forEach((p) => { p.hidden = ![...p.querySelectorAll(':scope > section')].some((x) => !x.hidden); });
+    const pickList = $('[data-mm-pick-list]');
+    let sheetsWritten = 0;
+    for (const s of sList) {
+      const d = sheetData(s);
+      const wrote = hasText(d);
+      const sec = document.createElement('section');
+      sec.className = 'mm__sheet';
+      sec.dataset.mmSheet = s.key;
+      const shared = s.who === 'team' ? '모둠' : s.who === 'pair' ? '짝' : '';
+      if (!wrote) {
+        sec.innerHTML = `<p class="mm__q">활동지: ${esc(s.title)}</p><div class="mm__a is-empty">이 PC에서 쓰지 않았어요.${shared ? ` ${shared} 활동지는 쓴 사람이 낸 PDF로 내요.` : ''}</div>`;
+      } else {
+        sheetsWritten += 1;
+        sec.classList.add('is-full');
+        sec.innerHTML = `<p class="mm__sheet-h">활동지: ${esc(s.title)}${shared ? ` <small>(${shared} 활동지)</small>` : ''}</p>`;
+        try {
+          const res = await fetch(`${base}${s.path}`);
+          const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+          const form = doc.querySelector('form.ws');
+          if (!form) throw new Error('no form');
+          addStyles(doc);
+          const members = (d.members || '').trim();
+          const team = (d.team || '').trim();
+          if (team || members) sec.insertAdjacentHTML('beforeend', `<p class="mm__meta">${team ? `모둠: ${esc(team)} · ` : ''}${s.who === 'solo' ? '학교와 학번' : '함께 한 사람'}: ${esc(members || '(쓰지 않음)')}</p>`);
+          [...form.children].filter((c) => !c.matches('header, footer')).forEach((c) => sec.appendChild(document.importNode(c, true)));
+          fill(sec, d);
+        } catch {
+          sec.insertAdjacentHTML('beforeend', '<div class="mm__a">활동지 모양을 불러오지 못했어요. 인터넷 연결을 확인하거나, 활동지 쪽을 열어 거기서 PDF로 저장해요.</div>');
+        }
       }
+      $(`[data-mm-p="${s.period}"]`).appendChild(sec);
+      const lab = document.createElement('label');
+      lab.innerHTML = `<input type="checkbox" ${wrote ? 'checked' : ''}> ${s.period}교시 · ${esc(s.title)}${wrote ? '' : ' <small>(쓰지 않음)</small>'}`;
+      lab.querySelector('input').addEventListener('change', (e) => { sec.hidden = !e.target.checked; syncPeriods(); });
+      sec.hidden = !wrote;
+      pickList.appendChild(lab);
+    }
+    if (sList.length) $('[data-mm-pick]').hidden = false;
+
+    let written = 0;
+    mList.forEach((m) => {
       const v = (get('memo:' + m.id) || '').trim();
       if (v) written += 1;
-      html += `<section class="mm__item"><p class="mm__q">${esc(m.label)}</p><div class="mm__a${v ? '' : ' is-empty'}">${v ? esc(v) : '(쓰지 않음)'}</div></section>`;
+      $(`[data-mm-p="${m.period}"]`).insertAdjacentHTML('beforeend', `<section class="mm__item"><p class="mm__q">${esc(m.label)}</p><div class="mm__a${v ? '' : ' is-empty'}">${v ? esc(v) : '(쓰지 않음)'}</div></section>`);
     });
-    html += '</div>';
-    document.querySelector('[data-mm-body]').innerHTML = html;
-    document.querySelector('[data-mm-count]').textContent = `메모 ${list.length}칸 가운데 ${written}칸을 썼어요.`;
+    const parts = [];
+    if (sList.length) parts.push(`활동지 ${sList.length}장 가운데 ${sheetsWritten}장`);
+    if (mList.length) parts.push(`메모 ${mList.length}칸 가운데 ${written}칸`);
+    $('[data-mm-count]').textContent = `${parts.join(', ')}을 이 PC에서 썼어요.`;
+    syncPeriods();
+    document.body.dataset.mmReady = '1';
 
-    const stamp = () => { document.querySelector('[data-mm-stamp]').textContent = `${new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}에 저장`; };
+    const stamp = () => { $('[data-mm-stamp]').textContent = `${new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}에 저장`; };
     window.addEventListener('beforeprint', stamp);
-    document.querySelector('[data-mm-print]').addEventListener('click', () => { stamp(); window.print(); });
+    $('[data-mm-print]').addEventListener('click', () => { stamp(); window.print(); });
   })();
 </script>
 
 <style is:global>
   .ws-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0 8px; }
   .ws-hint { font-size: 0.92rem; color: var(--text-soft); }
+  .mm-pick { border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px 10px; margin: 12px 0; }
+  .mm-pick legend { font-weight: 700; padding: 0 4px; }
+  .mm-pick label { display: block; margin: 4px 0; cursor: pointer; }
+  .mm-pick small { color: var(--text-soft); }
   .ws { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12mm 12mm 10mm; margin: 18px auto; max-width: 210mm; color: #111; font-size: 11pt; line-height: 1.5; }
   .ws__head { display: flex; flex-wrap: wrap; gap: 4mm 8mm; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 4mm; margin-bottom: 5mm; }
   .ws__sub { margin: 0; font-size: 9.5pt; color: #444; }
@@ -106,6 +192,11 @@ const data = JSON.stringify({ memos, titles, days: u('days/') });
   .mm__q { margin: 0 0 1mm; font-weight: 700; font-size: 10pt; }
   .mm__a { border: 1px solid #111; padding: 2mm 2.5mm; min-height: 10mm; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10.5pt; }
   .mm__a.is-empty { color: #888; }
+  .mm__sheet { margin: 0 0 4mm; }
+  .mm__sheet-h { margin: 3mm 0 1mm; font-weight: 700; font-size: 11pt; }
+  .mm__meta { margin: 0 0 2mm; font-size: 10pt; }
+  .ws .mm__v { min-height: 7mm; padding: 2mm 2.5mm; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10.5pt; color: #111; }
+  .ws .mm__v.ws__box { border: 1px solid #111; min-height: 10mm; }
   @media (max-width: 640px) { .ws { padding: 5mm 4mm; font-size: 10pt; } }
   @page { size: A4; margin: 10mm; }
   @media print {
@@ -113,8 +204,9 @@ const data = JSON.stringify({ memos, titles, days: u('days/') });
     .main { padding: 0 !important; }
     .page { max-width: none !important; }
     .ws { border: 0; border-radius: 0; margin: 0; padding: 0; max-width: none; }
-    .ws th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ws th, .ws__step b { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .ws input[type='text'] { background: #fff; }
     .ws input::placeholder { color: transparent; }
+    .mm__sheet[hidden], .mm__period[hidden] { display: none !important; }
   }
 </style>

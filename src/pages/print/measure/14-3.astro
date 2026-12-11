@@ -1,0 +1,54 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+const reqs = [1, 2, 3];
+---
+<Worksheet
+  key="measure-14-3"
+  title="실험 기록지 · 14일차 요구사항마다 열 번"
+  description="14일차 3교시 프로젝트 스스로 시험하기 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '14일차', href: periodUrl(14, 3) }, { label: '실험 기록지' }]}
+  teacherLink="teacher/14/"
+  eyebrow="14일차 3교시 · 실험 기록지"
+  heading="실험 기록지: 요구사항마다 열 번"
+  intro="요구사항마다 움직여야 할 상황 다섯 번, 움직이지 말아야 할 상황 다섯 번을 해 보고 적어요. 이 기록은 오늘의 제작 기록과 15일차 고치기의 근거가 돼요."
+  back={{ href: periodUrl(14, 3) + '#selftest', label: '14일차 3교시로 돌아가기' }}
+  upload="14일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 14일차 3교시"
+  sheetTitle="요구사항마다 열 번"
+>
+  <p class="ws__note" style="margin-top:0"><strong>맞음</strong>: 움직여야 할 때 움직이고, 움직이지 말아야 할 때 가만히 있음 · <strong>놓침</strong>: 움직여야 하는데 가만히 있음 · <strong>헛동작</strong>: 움직이지 말아야 하는데 움직임</p>
+  {reqs.map((n) => (
+    <div class="ws__keep">
+      <p class="ws__step"><b>{n}</b> 요구사항 {n}{n === 3 && <small> (요구사항이 둘이면 비워 둬요)</small>}</p>
+      <table class="ws__rows">
+        <tbody>
+          <tr><th>요구사항</th><td><input type="text" name={`r${n}-req`} maxlength="100" aria-label={`요구사항 ${n}`} placeholder={n === 1 ? '예: 우산을 두고 나가면 알려 준다' : ''} /></td></tr>
+          <tr><th>움직여야 할 상황</th><td><input type="text" name={`r${n}-go`} maxlength="100" aria-label={`요구사항 ${n}: 움직여야 할 상황`} /></td></tr>
+          <tr><th>움직이지 말아야 할 상황<br /><small>헷갈릴 만한 것</small></th><td><input type="text" name={`r${n}-stay`} maxlength="100" aria-label={`요구사항 ${n}: 움직이지 말아야 할 상황`} placeholder={n === 1 ? '예: 우산 대신 빗자루를 꽂기' : ''} /></td></tr>
+        </tbody>
+      </table>
+      <table class="ws__grid ws__m">
+        <thead><tr><th></th><th>맞음</th><th>놓침</th><th>헛동작</th><th>틀렸을 때 찍힌 값</th></tr></thead>
+        <tbody>
+          {['before', 'after'].map((t) => (
+            <tr>
+              <th>{t === 'before' ? '처음 열 번' : '고친 뒤 열 번'}</th>
+              <td><input type="text" name={`r${n}-${t}-ok`} maxlength="5" aria-label={`요구사항 ${n} ${t === 'before' ? '처음' : '고친 뒤'}: 맞음`} /></td>
+              <td><input type="text" name={`r${n}-${t}-miss`} maxlength="5" aria-label={`요구사항 ${n} ${t === 'before' ? '처음' : '고친 뒤'}: 놓침`} /></td>
+              <td><input type="text" name={`r${n}-${t}-false`} maxlength="5" aria-label={`요구사항 ${n} ${t === 'before' ? '처음' : '고친 뒤'}: 헛동작`} /></td>
+              <td><input type="text" name={`r${n}-${t}-val`} maxlength="60" aria-label={`요구사항 ${n} ${t === 'before' ? '처음' : '고친 뒤'}: 틀렸을 때 찍힌 값`} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <table class="ws__rows">
+        <tbody>
+          <tr><th>고친 것<br /><small>기준값, 조건, 센서 자리</small></th><td><textarea name={`r${n}-fix`} rows="1" maxlength="200" aria-label={`요구사항 ${n}: 고친 것`}></textarea></td></tr>
+        </tbody>
+      </table>
+    </div>
+  ))}
+</Worksheet>
