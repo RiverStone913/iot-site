@@ -1,0 +1,60 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const rows = [
+  { name: 'target', head: '무엇을 감지하나', sub: '검출 대상', ex: '빛의 밝기, 물리량' },
+  { name: 'change', head: '어떻게 바꾸나', sub: '변환 현상', ex: '광 센서. 빛을 받으면 저항이 줄어든다' },
+  { name: 'signal', head: '어떤 신호를 내나', sub: '출력 신호 형식', ex: '아날로그. analogRead로 읽는다' },
+  { name: 'weak', head: '무엇에 속나', sub: '약점', ex: '그림자, 조명의 깜빡임' },
+  { name: 'fit', head: '어디에 알맞나', sub: '', ex: '어두워지면 켜지는 조명' },
+];
+---
+<Worksheet
+  key="sensor-card"
+  title="짝 활동지 · 센서 카드"
+  description="9일차 1교시 짝 활동 '센서 카드 완성하기'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '9일차', href: periodUrl(9, 1) }, { label: '짝 활동지' }]}
+  teacherLink="teacher/09/"
+  eyebrow="9일차 1교시 · 짝 활동지"
+  heading="짝 활동지: 센서 카드"
+  intro="짝과 한 기기로 열어 아래 칸에 바로 써요."
+  back={{ href: periodUrl(9, 1) + '#three', label: '활동 안내로 돌아가기' }}
+  upload="9일차 게시물"
+  who="pair"
+  sub="사물 인터넷과 자동화 · 9일차 1교시 짝 활동"
+  sheetTitle="세 가지 기준으로 센서 설명하기"
+>
+  <p class="ws__step"><label for="ws-sensor"><b>1</b> 설명할 센서 하나를 골라요.</label></p>
+  <table class="ws__rows">
+    <tbody>
+      <tr><th><label for="ws-sensor">고른 센서</label></th><td><input id="ws-sensor" name="sensor" type="text" maxlength="60" placeholder="예: 초음파 센서" /></td></tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 다섯 가지 물음에 한 문장씩 답해요. 왼쪽의 조도 센서 예를 참고해요.</p>
+  <table class="ws__grid ws__card">
+    <thead><tr><th>물음</th><th>예: 조도 센서</th><th>내가 고른 센서</th></tr></thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th>{r.head}{r.sub && <><br /><small>({r.sub})</small></>}</th>
+          <td class="ws__ex">{r.ex}</td>
+          <td><textarea name={r.name} aria-label={`${r.head}: 내가 고른 센서`} maxlength="300"></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</Worksheet>
+
+<style is:global>
+  .ws .ws__card th:first-child { width: 34mm; }
+  .ws .ws__card thead th:nth-child(2) { width: 50mm; }
+  .ws .ws__card .ws__ex { padding: 2mm 2.5mm; color: #444; font-size: 9.5pt; }
+  .ws .ws__card textarea { min-height: 22mm; }
+  @media (max-width: 640px) {
+    .ws .ws__card th:first-child { width: 22mm; }
+    .ws .ws__card thead th:nth-child(2) { width: 26mm; }
+  }
+</style>

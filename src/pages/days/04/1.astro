@@ -27,6 +27,7 @@ const pickItems = [
   { text: '건전지로 2년 버텨야 하는 주차장 바닥 센서가 "차 있음/없음"만 보낸다', answer: 1 },
   { text: '무선 이어폰 케이스의 남은 배터리를 스마트폰에 보여 준다', answer: 0 },
 ];
+import { u } from '../../../lib/url.js';
 ---
 <Lesson
   day={4}
@@ -164,20 +165,16 @@ const pickItems = [
     <p>현관문에 달린 도어록이 스마트폰과 무선으로 이어져 있어요. 집주인이 가까이 오면 스스로 열리고, 밖에서도 앱으로 문을 열어 줄 수 있어요. 카메라가 얼굴을 알아보고 가족이면 문을 여는 기능도 있어요.</p>
   </div>
   <Activity title="위험 요소와 대책 찾기" time="약 8분" kind="모둠 활동">
-    <p>아래 네 가지 관점에서 "어떤 일이 생길 수 있는지"와 "어떻게 대비할지"를 한 가지씩 찾아보세요.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>관점</th><th>생길 수 있는 일</th><th>대책</th></tr></thead>
-        <tbody>
-          <tr><th>정보가 새어 나간다</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>남이 조종한다</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>통신이나 전원이 끊긴다</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>판단이 틀린다</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>아래 네 가지 관점에서 "어떤 일이 생길 수 있는지"와 "어떻게 대비할지"를 한 가지씩 찾아 모둠 활동지에 적어요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/risk/')} target="_blank" rel="noopener">모둠 활동지 열기 (새 창)</a></p>
+    <ul>
+      <li>정보가 새어 나간다</li>
+      <li>남이 조종한다</li>
+      <li>통신이나 전원이 끊긴다</li>
+      <li>판단이 틀린다</li>
+    </ul>
+    <p>마지막 칸에는 모둠이 찾은 가장 중요한 위험 요소와 대책을 적어요. 모둠에서 한 기기로 열어 쓰고, 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d04p1-risk" label="우리 모둠이 찾은 가장 중요한 위험 요소와 대책" rows={3} />
   <Reveal label="예시 답 보기">
     <ul>
       <li><strong>정보가 새어 나간다</strong>: 출입 기록으로 집이 비는 시간이 드러나요. → 통신을 암호화하고, 기록을 볼 수 있는 사람을 제한해요.</li>

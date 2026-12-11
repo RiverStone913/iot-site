@@ -176,12 +176,8 @@ void loop() {
   <h2 id="measure">실습 2: 센서를 믿어도 될까?</h2>
   <Activity title="자로 재서 비교하기" time="약 8분" kind="측정">
     <p>자를 센서 앞에 놓고 공책을 세워 아래 거리에 맞춘 뒤, 센서가 읽은 값을 적어요.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>자로 잰 거리</th><td>5cm</td><td>10cm</td><td>20cm</td><td>40cm</td></tr></thead>
-        <tbody><tr><th>센서가 읽은 값</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr></tbody>
-      </table>
-    </div>
+    <p>거리는 5cm, 10cm, 20cm, 40cm예요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/06/')} target="_blank" rel="noopener">측정 기록지 열기 (새 창)</a></p>
     <p>이어서 아래 상황에서는 값이 어떻게 나오는지 살펴봐요.</p>
     <ol class="steps">
       <li>앞에 아무것도 없이 먼 곳을 향하게 할 때</li>
@@ -189,8 +185,8 @@ void loop() {
       <li>공책 대신 옷소매나 머리카락처럼 부드러운 것을 댈 때</li>
       <li>센서에 손을 바짝(2cm보다 가까이) 댈 때</li>
     </ol>
+    <p>찍힌 값과 함께 측정 기록지에 적고, 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d06p2-measure" label="측정 결과와 이상한 값이 나온 상황" rows={3} placeholder="예: 20cm → 19.6 / 비스듬히 기울이니 0이 나옴 / …" />
   <Reveal label="왜 그럴까? 보기">
     <ul>
       <li><strong>0이 나온다</strong>: 돌아온 소리가 없다는 뜻이에요. 너무 멀거나, 소리가 다른 곳으로 튕겨 나갔거나(비스듬한 면), 흡수됐어요(부드러운 것).</li>

@@ -145,12 +145,22 @@ const uploader = who === 'team' ? ' 모둠에서 한 사람만 올리면 돼요.
   .ws__rows textarea { min-height: 22mm; }
   .ws__box { border: 1px solid #111 !important; min-height: 16mm; }
   .ws__note { margin: 1.5mm 0 0; font-size: 9pt; color: #444; }
+  /* 측정 기록 표: 숫자 칸은 가운데 */
+  .ws .ws__m th:first-child, .ws .ws__lim th:first-child { width: 34mm; }
+  .ws .ws__m2 th:first-child { width: 44mm; }
+  .ws .ws__m input, .ws .ws__m2 input, .ws .ws__lim input { text-align: center; min-height: 10mm; }
+  .ws .ws__lim thead th:nth-child(2) { width: 24mm; }
+  .ws .ws__lim thead th:nth-child(4) { width: 24mm; }
+  .ws .ws__fixed { padding: 2mm 2.5mm; text-align: center; }
   .ws__foot { margin-top: 4mm; font-size: 9pt; color: #444; text-align: right; min-height: 1em; }
 
   @media (max-width: 640px) {
     .ws { padding: 5mm 4mm; font-size: 10pt; }
     .ws__grid th:first-child { width: 15mm; }
     .ws__rows th { width: 26mm; }
+    .ws .ws__m th:first-child, .ws .ws__lim th:first-child { width: 20mm; }
+    .ws .ws__m2 th:first-child { width: 24mm; }
+    .ws .ws__lim thead th:nth-child(2), .ws .ws__lim thead th:nth-child(4) { width: 15mm; }
     .ws th { padding: 1.5mm; }
     .ws th, .ws td, .ws input[type='text'], .ws textarea { font-size: 9.5pt; }
     .ws input[type='text'], .ws textarea { padding: 1.5mm; }

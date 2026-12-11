@@ -1,0 +1,47 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const dists = [5, 10, 20, 40];
+const odd = [
+  { name: 'o1', head: '앞에 아무것도 없이 먼 곳을 향할 때' },
+  { name: 'o2', head: '공책을 비스듬히 기울일 때' },
+  { name: 'o3', head: '옷소매나 머리카락처럼 부드러운 것을 댈 때' },
+  { name: 'o4', head: '손을 바짝(2cm보다 가까이) 댈 때' },
+];
+---
+<Worksheet
+  key="measure-06"
+  title="측정 기록지 · 6일차 초음파 센서"
+  description="6일차 2교시 초음파 센서 측정 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '6일차', href: periodUrl(6, 2) }, { label: '측정 기록지' }]}
+  teacherLink="teacher/06/#p2"
+  eyebrow="6일차 2교시 · 측정 기록지"
+  heading="측정 기록지: 초음파 센서"
+  intro="실습 2 '센서를 믿어도 될까?'를 하면서 칸을 채워요."
+  back={{ href: periodUrl(6, 2) + '#measure', label: '실습 2로 돌아가기' }}
+  upload="6일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 6일차 2교시"
+  sheetTitle="초음파 센서 측정 기록"
+>
+  <p class="ws__step"><b>1</b> 자를 센서 앞에 놓고 공책을 세워 거리를 맞춘 뒤, 센서가 읽은 값을 적어요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>자로 잰 거리</th>{dists.map((d) => <th>{d}cm</th>)}</tr></thead>
+    <tbody>
+      <tr><th>센서가 읽은 값</th>{dists.map((d) => <td><input type="text" name={`d${d}`} inputmode="decimal" maxlength="10" aria-label={`${d}cm에서 센서가 읽은 값`} /></td>)}</tr>
+      <tr><th>차이<br /><small>읽은 값 − 거리</small></th>{dists.map((d) => <td><input type="text" name={`d${d}-diff`} inputmode="decimal" maxlength="10" aria-label={`${d}cm에서의 차이`} /></td>)}</tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 아래 상황에서는 값이 어떻게 나오나요? 찍힌 값과 함께 적어요.</p>
+  <table class="ws__rows">
+    <tbody>
+      {odd.map((o) => <tr><th><small>{o.head}</small></th><td><textarea name={o.name} rows="1" maxlength="200" aria-label={o.head}></textarea></td></tr>)}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-trust"><b>3</b> 이 센서를 믿어도 되는 때와 믿기 어려운 때는 언제인가요?</label></p>
+  <textarea id="ws-trust" name="trust" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>

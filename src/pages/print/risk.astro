@@ -1,0 +1,50 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const rows = [
+  { name: 'leak', head: '정보가 새어 나간다' },
+  { name: 'hijack', head: '남이 조종한다' },
+  { name: 'down', head: '통신이나 전원이 끊긴다' },
+  { name: 'wrong', head: '판단이 틀린다' },
+];
+---
+<Worksheet
+  key="risk"
+  title="모둠 활동지 · 위험 요소와 대책"
+  description="4일차 1교시 모둠 활동 '위험 요소와 대책 찾기'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '4일차', href: periodUrl(4, 1) }, { label: '모둠 활동지' }]}
+  teacherLink="teacher/04/#p1"
+  eyebrow="4일차 1교시 · 모둠 활동지"
+  heading="모둠 활동지: 위험 요소와 대책"
+  intro="모둠에서 한 기기로 열어 아래 칸에 바로 써요."
+  back={{ href: periodUrl(4, 1) + '#risk', label: '활동 안내로 돌아가기' }}
+  upload="4일차 게시물"
+  who="team"
+  sub="사물 인터넷과 자동화 · 4일차 1교시 모둠 활동"
+  sheetTitle="약속이 깨지면 생기는 일: 스마트 도어록"
+>
+  <p class="ws__step"><b>1</b> 네 가지 관점에서 생길 수 있는 일과 대책을 한 가지씩 찾아요.</p>
+  <table class="ws__grid ws__risk">
+    <thead><tr><th>관점</th><th>생길 수 있는 일</th><th>대책</th></tr></thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th>{r.head}</th>
+          <td><textarea name={`${r.name}-what`} aria-label={`${r.head}: 생길 수 있는 일`} maxlength="300"></textarea></td>
+          <td><textarea name={`${r.name}-fix`} aria-label={`${r.head}: 대책`} maxlength="300"></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-top"><b>2</b> 우리 모둠이 찾은 가장 중요한 위험 요소와 대책, 그리고 그렇게 고른 까닭</label></p>
+  <textarea id="ws-top" name="top" class="ws__box" rows="3" maxlength="400"></textarea>
+</Worksheet>
+
+<style is:global>
+  .ws .ws__risk th:first-child { width: 36mm; }
+  .ws .ws__risk textarea { min-height: 28mm; }
+  @media (max-width: 640px) { .ws .ws__risk th:first-child { width: 22mm; } }
+</style>

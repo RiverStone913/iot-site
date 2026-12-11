@@ -148,18 +148,14 @@ void loop() {
   </Callout>
   <Activity title="세 가지 상태 재기" time="약 6분" kind="측정">
     <p>상태마다 값이 멈출 때까지 기다렸다가 세 번씩 읽어 적어요.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>상태</th><th>1회</th><th>2회</th><th>3회</th><th>평균</th></tr></thead>
-        <tbody>
-          <tr><th>① 공기 중 (마른 상태)</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>② 물에 적셨다 꼭 짠 휴지로 감쌈</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>③ 물컵에 담금</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <ol>
+      <li>공기 중 (마른 상태)</li>
+      <li>물에 적셨다 꼭 짠 휴지로 감쌈</li>
+      <li>물컵에 담금</li>
+    </ol>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/07/')} target="_blank" rel="noopener">측정 기록지 열기 (새 창)</a></p>
+    <p>측정 기록지는 실습 3까지 이어서 써요. 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d07p2-soil" label="토양 수분 센서 평균값 (① / ② / ③)" rows={2} placeholder="예: ① 1021 / ② 640 / ③ 310" />
   <Quiz q="이 센서에서 값이 작아진다는 것은?" options={['더 말랐다', '더 젖었다', '더 뜨겁다', '더 어둡다']} answer={1}>
     수분이 많을수록 전기가 잘 흘러 저항이 작아지고, 읽는 값도 작아져요.
   </Quiz>
@@ -226,18 +222,8 @@ void loop() {
       <li><strong>토양 수분 센서</strong>: 머리를 젖은 휴지로 감싸요. 값이 바뀌어 멈출 때까지 몇 초가 걸리나요? 휴지를 떼고 닦았을 때 원래 값으로 돌아오는 데는요?</li>
       <li><strong>온습도 센서</strong>: 입김을 한 번 불어요. 습도가 가장 높아질 때까지 몇 초가 걸리나요? 원래 값으로 돌아오는 데는요?</li>
     </ol>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th></th><th>토양 수분 센서</th><th>온습도 센서(습도)</th></tr></thead>
-        <tbody>
-          <tr><th>변화를 알아채는 데 걸린 시간</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>원래 값으로 돌아오는 데 걸린 시간</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>값이 가만히 있을 때 흔들리는 정도</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>걸린 시간과 흔들리는 정도를 측정 기록지의 2번에 적어요.</p>
   </Activity>
-  <Memo id="d07p2-compare" label="두 센서의 반응 속도와 흔들림 비교" rows={3} placeholder="예: 토양 수분은 1초 안에 바뀌고 값이 5쯤 흔들린다. 습도는 오르는 데 6초, 돌아오는 데 1분이 넘는다. …" />
   <Reveal label="생각해 볼 점 보기">
     <ul>
       <li>토양 수분 센서는 닿는 즉시 값이 바뀌어요. 전기가 흐르는 길이 바로 달라지기 때문이에요.</li>

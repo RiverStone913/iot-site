@@ -25,6 +25,7 @@ const kitItems = [
   { text: '조도 센서 (CdS)', answer: 1 },
   { text: '온습도 센서의 습도 부분', answer: 3 },
 ];
+import { u } from '../../../lib/url.js';
 ---
 <Lesson
   day={9}
@@ -101,21 +102,22 @@ const kitItems = [
 
   <h2 id="three">활동: 세 가지 기준으로 센서 설명하기</h2>
   <Activity title="센서 카드 완성하기" time="약 10분" kind="짝과 함께">
-    <p>8일차에 만든 분류표에 "변환 현상" 칸을 더해요. 센서 하나를 골라 아래 다섯 가지를 한 문장씩 써 봐요.</p>
+    <p>8일차에 만든 분류표에 "변환 현상" 칸을 더해요. 센서 하나를 골라 아래 다섯 가지를 짝 활동지에 한 문장씩 써 봐요. 아래 표는 조도 센서로 쓴 예예요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/sensor-card/')} target="_blank" rel="noopener">짝 활동지 열기 (새 창)</a></p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>물음</th><th>예: 조도 센서</th><th>내가 고른 센서</th></tr></thead>
+        <thead><tr><th>물음</th><th>예: 조도 센서</th></tr></thead>
         <tbody>
-          <tr><th>무엇을 감지하나 (검출 대상)</th><td>빛의 밝기, 물리량</td><td class="blank-cell"></td></tr>
-          <tr><th>어떻게 바꾸나 (변환 현상)</th><td>광 센서. 빛을 받으면 저항이 줄어든다</td><td class="blank-cell"></td></tr>
-          <tr><th>어떤 신호를 내나 (출력 신호 형식)</th><td>아날로그. analogRead로 읽는다</td><td class="blank-cell"></td></tr>
-          <tr><th>무엇에 속나 (약점)</th><td>그림자, 조명의 깜빡임</td><td class="blank-cell"></td></tr>
-          <tr><th>어디에 알맞나</th><td>어두워지면 켜지는 조명</td><td class="blank-cell"></td></tr>
+          <tr><th>무엇을 감지하나 (검출 대상)</th><td>빛의 밝기, 물리량</td></tr>
+          <tr><th>어떻게 바꾸나 (변환 현상)</th><td>광 센서. 빛을 받으면 저항이 줄어든다</td></tr>
+          <tr><th>어떤 신호를 내나 (출력 신호 형식)</th><td>아날로그. analogRead로 읽는다</td></tr>
+          <tr><th>무엇에 속나 (약점)</th><td>그림자, 조명의 깜빡임</td></tr>
+          <tr><th>어디에 알맞나</th><td>어두워지면 켜지는 조명</td></tr>
         </tbody>
       </table>
     </div>
+    <p>짝과 한 기기로 열어 쓰고, 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d09p1-card" label="내 센서 카드 (센서 이름과 다섯 가지 답)" rows={6} />
   <Reveal label="예시 답 보기: 초음파 센서">
     <ul>
       <li><strong>검출 대상</strong>: 물체까지의 거리, 물리량</li>

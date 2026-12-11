@@ -1,0 +1,40 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+---
+<Worksheet
+  key="measure-11"
+  title="측정 기록지 · 11일차 감으로 정한 기준, 재서 정한 기준"
+  description="11일차 1교시 햇빛 가리개 기준값 실험 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '11일차', href: periodUrl(11, 1) }, { label: '측정 기록지' }]}
+  teacherLink="teacher/11/"
+  eyebrow="11일차 1교시 · 측정 기록지"
+  heading="측정 기록지: 감으로 정한 기준, 재서 정한 기준"
+  intro="실습 2 '햇빛 가리개와 기준값'을 하면서 칸을 채워요."
+  back={{ href: periodUrl(11, 1) + '#p2', label: '실습 2로 돌아가기' }}
+  upload="11일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 11일차 1교시"
+  sheetTitle="햇빛 가리개 기준값 실험"
+>
+  <p class="ws__step"><b>1</b> 재기: 시리얼 모니터의 값을 세 번씩 적어요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>상황</th><th>1회</th><th>2회</th><th>3회</th></tr></thead>
+    <tbody>
+      <tr><th>그냥 둘 때</th>{[1, 2, 3].map((n) => <td><input type="text" name={`plain-${n}`} inputmode="numeric" maxlength="10" aria-label={`그냥 둘 때 ${n}회`} /></td>)}</tr>
+      <tr><th>손전등을 비출 때</th>{[1, 2, 3].map((n) => <td><input type="text" name={`torch-${n}`} inputmode="numeric" maxlength="10" aria-label={`손전등을 비출 때 ${n}회`} /></td>)}</tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 두 기준으로 각각 10번(그냥 두기 5번, 비추기 5번) 시험해 틀린 횟수를 세요.</p>
+  <table class="ws__grid ws__lim">
+    <thead><tr><th></th><th>기준값</th><th>그 값으로 정한 까닭</th><th>틀린 횟수<br /><small>10번 가운데</small></th></tr></thead>
+    <tbody>
+      <tr><th>감으로</th><td class="ws__fixed">500</td><td><textarea name="gut-why" rows="1" maxlength="200" aria-label="감으로 정한 기준: 까닭"></textarea></td><td><input type="text" name="gut-wrong" inputmode="numeric" maxlength="5" aria-label="감으로 정한 기준: 틀린 횟수" /></td></tr>
+      <tr><th>재서</th><td><input type="text" name="mea-limit" inputmode="numeric" maxlength="10" aria-label="재서 정한 기준값" /></td><td><textarea name="mea-why" rows="1" maxlength="200" aria-label="재서 정한 기준: 까닭"></textarea></td><td><input type="text" name="mea-wrong" inputmode="numeric" maxlength="5" aria-label="재서 정한 기준: 틀린 횟수" /></td></tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-move"><b>3</b> 가리개를 창가로 옮긴다면, 어느 기준을 어떻게 다시 정해야 할까요?</label></p>
+  <textarea id="ws-move" name="move" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>

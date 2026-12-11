@@ -136,18 +136,14 @@ void loop() {
   <h2 id="range">실습 2: 내 자리의 값 조사하기</h2>
   <Activity title="세 가지 상황의 값 적기" time="약 7분" kind="측정">
     <p>시리얼 모니터의 숫자를 보며 아래 세 상황의 값을 적어요. 값이 조금씩 흔들리므로 "대략 얼마에서 얼마 사이"로 적어요.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>상황</th><th>값의 범위</th></tr></thead>
-        <tbody>
-          <tr><th>① 그대로 둘 때 (교실 조명)</th><td class="blank-cell"></td></tr>
-          <tr><th>② 손바닥을 10cm 위에 올려 그늘을 만들 때</th><td class="blank-cell"></td></tr>
-          <tr><th>③ 손가락으로 완전히 덮을 때</th><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <ol>
+      <li>그대로 둘 때 (교실 조명)</li>
+      <li>손바닥을 10cm 위에 올려 그늘을 만들 때</li>
+      <li>손가락으로 완전히 덮을 때</li>
+    </ol>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/05/')} target="_blank" rel="noopener">측정 기록지 열기 (새 창)</a></p>
+    <p>측정 기록지는 실습 3까지 이어서 써요. 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d05p2-range" label="내 자리의 값 (① / ② / ③)" rows={2} placeholder="예: ① 180~210 / ② 330~400 / ③ 850~900" />
   <Activity title="그래프로 보기" time="약 5분" kind="실습">
     <ol class="steps">
       <li><strong>시리얼 모니터를 닫아요.</strong></li>
@@ -181,14 +177,13 @@ void loop() {
     <li><b>조치</b>조명 켜기/끄기</li>
   </ol>
   <Activity title="500은 내 자리에 맞을까?" time="약 5분" kind="확인">
-    <p>아래 세 가지를 확인하고 결과를 적어요.</p>
+    <p>아래 세 가지를 확인하고 결과를 측정 기록지의 2번에 적어요.</p>
     <ol class="steps">
       <li>실습 2의 ② "그늘" 상황에서 불이 켜지나요? 켜져야 한다고 생각하나요?</li>
       <li>불이 켜질락 말락 하는 높이에 손을 두면 어떤 일이 생기나요?</li>
       <li>옆 친구의 보드에 내 코드를 그대로 올려도 똑같이 동작할까요?</li>
     </ol>
   </Activity>
-  <Memo id="d05p2-problem" label="기준값 500의 문제점" rows={3} placeholder="예: 그늘에서는 안 켜진다. 경계에서 깜빡거린다. …" />
   <Callout title="500은 누가 정했을까?">
     <p>코드의 500은 "0~1023의 가운데쯤"이라서 넣은 숫자예요. 내 자리의 밝기와는 아무 상관이 없어요. 4일차 3단 선풍기에서 던진 질문이 여기서 다시 나와요. <strong>기준은 어떻게 정해야 할까요?</strong> 3교시에 데이터로 답을 찾아요.</p>
   </Callout>

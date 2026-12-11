@@ -1,0 +1,62 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const states = [
+  { name: 's1', head: '① 공기 중', sub: '마른 상태' },
+  { name: 's2', head: '② 젖은 휴지', sub: '적셨다 꼭 짜서 감쌈' },
+  { name: 's3', head: '③ 물컵', sub: '물에 담금' },
+];
+const speed = [
+  { name: 'react', head: '변화를 알아채는 데 걸린 시간' },
+  { name: 'back', head: '원래 값으로 돌아오는 데 걸린 시간' },
+  { name: 'shake', head: '값이 가만히 있을 때 흔들리는 정도' },
+];
+---
+<Worksheet
+  key="measure-07"
+  title="측정 기록지 · 7일차 토양 수분과 온습도 센서"
+  description="7일차 2교시 토양 수분 센서와 온습도 센서 측정 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '7일차', href: periodUrl(7, 2) }, { label: '측정 기록지' }]}
+  teacherLink="teacher/07/#p2"
+  eyebrow="7일차 2교시 · 측정 기록지"
+  heading="측정 기록지: 토양 수분과 온습도 센서"
+  intro="실습 1과 실습 3을 하면서 칸을 채워요."
+  back={{ href: periodUrl(7, 2) + '#soil', label: '실습 1로 돌아가기' }}
+  upload="7일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 7일차 2교시"
+  sheetTitle="토양 수분·온습도 센서 측정 기록"
+>
+  <p class="ws__step"><b>1</b> 실습 1: 토양 수분 센서. 상태마다 값이 멈출 때까지 기다렸다가 세 번씩 읽어 적고, 평균을 내요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>상태</th><th>1회</th><th>2회</th><th>3회</th><th>평균</th></tr></thead>
+    <tbody>
+      {states.map((s) => (
+        <tr>
+          <th>{s.head}<br /><small>{s.sub}</small></th>
+          {[1, 2, 3].map((n) => <td><input type="text" name={`${s.name}-${n}`} inputmode="numeric" maxlength="10" aria-label={`${s.head}: ${n}회`} /></td>)}
+          <td><input type="text" name={`${s.name}-avg`} inputmode="decimal" maxlength="10" aria-label={`${s.head}: 평균`} /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 실습 3: 두 센서 견주기. 실험실 그래프를 보며 재요.</p>
+  <table class="ws__grid ws__m2">
+    <thead><tr><th></th><th>토양 수분 센서<br /><small>젖은 휴지로 감쌈</small></th><th>온습도 센서(습도)<br /><small>입김 한 번</small></th></tr></thead>
+    <tbody>
+      {speed.map((r) => (
+        <tr>
+          <th><small>{r.head}</small></th>
+          <td><input type="text" name={`soil-${r.name}`} maxlength="30" aria-label={`토양 수분 센서: ${r.head}`} /></td>
+          <td><input type="text" name={`humi-${r.name}`} maxlength="30" aria-label={`온습도 센서: ${r.head}`} /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-cmp"><b>3</b> 두 센서의 반응 속도와 흔들림을 견주어 한두 문장으로 적어요.</label></p>
+  <textarea id="ws-cmp" name="compare" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>

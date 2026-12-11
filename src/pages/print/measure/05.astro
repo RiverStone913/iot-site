@@ -1,0 +1,59 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const cases = [
+  { name: 'c1', head: '① 그대로 둘 때', sub: '교실 조명' },
+  { name: 'c2', head: '② 손바닥 그늘', sub: '10cm 위에 올림' },
+  { name: 'c3', head: '③ 완전히 덮을 때', sub: '손가락으로' },
+];
+const asks = [
+  { name: 'q1', q: '② "그늘" 상황에서 불이 켜지나요? 켜져야 한다고 생각하나요?' },
+  { name: 'q2', q: '불이 켜질락 말락 하는 높이에 손을 두면 어떤 일이 생기나요?' },
+  { name: 'q3', q: '옆 친구의 보드에 내 코드를 그대로 올려도 똑같이 동작할까요? 왜 그럴까요?' },
+];
+---
+<Worksheet
+  key="measure-05"
+  title="측정 기록지 · 5일차 조도 센서"
+  description="5일차 2교시 조도 센서 측정 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '5일차', href: periodUrl(5, 2) }, { label: '측정 기록지' }]}
+  teacherLink="teacher/05/#p2"
+  eyebrow="5일차 2교시 · 측정 기록지"
+  heading="측정 기록지: 조도 센서"
+  intro="실습 2와 실습 3을 하면서 칸을 채워요."
+  back={{ href: periodUrl(5, 2) + '#range', label: '실습 2로 돌아가기' }}
+  upload="5일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 5일차 2교시"
+  sheetTitle="조도 센서 측정 기록"
+>
+  <p class="ws__step"><b>1</b> 실습 2: 세 상황의 값을 "대략 얼마에서 얼마 사이"로 적어요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>상황</th><th>가장 작은 값</th><th>가장 큰 값</th><th>눈에 띈 것</th></tr></thead>
+    <tbody>
+      {cases.map((c) => (
+        <tr>
+          <th>{c.head}<br /><small>{c.sub}</small></th>
+          <td><input type="text" name={`${c.name}-min`} inputmode="numeric" maxlength="10" aria-label={`${c.head}: 가장 작은 값`} /></td>
+          <td><input type="text" name={`${c.name}-max`} inputmode="numeric" maxlength="10" aria-label={`${c.head}: 가장 큰 값`} /></td>
+          <td><textarea name={`${c.name}-note`} rows="1" maxlength="200" aria-label={`${c.head}: 눈에 띈 것`}></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="ws__note">값이 흔들리면 그동안 본 가장 작은 값과 가장 큰 값을 적어요. 어두울수록 값이 커져요.</p>
+
+  <p class="ws__step"><b>2</b> 실습 3: 기준값 500은 내 자리에 맞을까요?</p>
+  <table class="ws__rows">
+    <tbody>
+      {asks.map((a) => (
+        <tr><th><small>{a.q}</small></th><td><textarea name={a.name} maxlength="300" aria-label={a.q}></textarea></td></tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-mine"><b>3</b> 1번 값으로 보면, 내 자리에 알맞은 기준값은 얼마쯤일까요? 그 까닭은?</label></p>
+  <textarea id="ws-mine" name="mine" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>
