@@ -23,13 +23,13 @@ const safe = `// 3교시 도전 1: 3초 동안 글자가 오지 않으면 LED �
   </Callout>
 
   <Callout type="warn" title="수업 전에 실물로 꼭 확인할 것">
-    <p>이 회차는 스마트폰, 앱, 블루투스 모듈이 얽혀 있어 <strong>실물 없이 쓴 부분이 가장 많다.</strong> 아래 다섯 가지는 보드 한 대와 스마트폰으로 미리 해 보고, 다르면 알려 주시면 학생용 쪽을 고친다.</p>
+    <p>이 회차는 스마트폰, 앱, 블루투스 모듈이 얽혀 있어 <strong>실물 없이 쓴 부분이 가장 많다.</strong> 아래 다섯 가지는 보드 한 대와 스마트폰으로 미리 해 보고, 다르면 알려 주시면 학생용 쪽을 고친다. <strong>2026-12-11 현재 2·4·5번은 확인됨, 1·3번이 남음.</strong></p>
     <ol>
       <li><strong>이름 바꾸기 명령</strong>: 학생용 쪽은 키트 교안 수정본의 <code>AT+NAME이름</code> → <code>AT+RESET</code> → <code>AT?NAME</code>으로 적었다. 예전 교안에는 다른 방법(<code>RES**D</code> 입력 뒤 이름 입력)이 나온다. 모듈 펌웨어에 따라 다를 수 있다.</li>
-      <li><strong>nRF Toolbox의 화면</strong>: 앱이 여러 번 바뀌어 UART 화면의 버튼 이름(Connect, EDIT 등)이 교안과 다를 수 있다. 글자를 보내고 받는 화면만 찾으면 된다.</li>
+      <li><strong>nRF Toolbox의 화면</strong>: 앱이 여러 번 바뀌어 UART 화면의 버튼 이름(Connect, EDIT 등)이 교안과 다를 수 있다. 글자를 보내고 받는 화면만 찾으면 된다. <strong>실물로 확인함(2026-12-11).</strong></li>
       <li><strong>앱 인벤터 블록 이름</strong>: 확장 파일(<code>edu.mit.appinventor.ble-20240822.aix</code>) 기준으로 StartScanning, DeviceList, StopScanning, Connect(index), WriteStrings를 썼다. 한국어 화면에서는 일부가 번역되어 보인다.</li>
-      <li><strong>UUID</strong>: 키트 교안 15쪽 그림에서 읽은 값이다(서비스 6E400001…, 쓰기 특성 6E400002…).</li>
-      <li><strong>실험실의 "5. 판단을 보드로 보내기"</strong>: 웹 시리얼로 글자를 보드에 쓰는 기능을 새로 넣었다. 가상 포트로 보내는 것까지만 시험했고 실제 보드로는 확인하지 못했다.</li>
+      <li><strong>UUID</strong>: 키트 교안 15쪽 그림에서 읽은 값이다(서비스 6E400001…, 쓰기 특성 6E400002…). <strong>웹 리모컨이 같은 번호로 보드와 연결되어 확인됨(2026-12-10).</strong></li>
+      <li><strong>실험실의 "5. 판단을 보드로 보내기"</strong>: 웹 시리얼로 글자를 보드에 쓰는 기능을 새로 넣었다. <strong>실제 보드로 확인함(2026-12-11).</strong></li>
     </ol>
   </Callout>
 
