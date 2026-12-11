@@ -34,6 +34,7 @@ const rehearse = [
   { title: '숫자가 하나 이상 있다', desc: '기준값을 정한 근거, 고치기 전과 뒤.' },
   { title: '한계를 말한다', desc: '틀리는 경우와 다음에 할 일.' },
 ];
+import SketchSave from '../../../components/SketchSave.astro';
 ---
 <Lesson
   day={15}
@@ -145,7 +146,8 @@ const rehearse = [
   <Callout title="다음 시간까지">
     <p>발표 자료(3분 분량)와 사진, 영상을 준비해 와요. 발표 자료는 화려하지 않아도 돼요. 문제, 설계(흐름도나 핀 연결표), 고치기 전과 뒤가 보이면 충분해요. 발표 자료를 만들 때에는 생성형 AI를 써도 되지만, 내가 재지 않은 숫자나 하지 않은 일을 넣지 않아요.</p>
   </Callout>
+  <SketchSave next={false} />
   <Callout title="정리 정돈">
-    <p>코드 파일 내기 → 기록장 제출 → 사진·영상이 저장됐는지 확인 → USB 분리 → <strong>시제품을 풀지 않고</strong> 이름표와 함께 보관함에(발표 날 시연해요) → 의자 넣기 → PC 종료</p>
+    <p>코드 파일 내기 → 마지막 파일을 구글 드라이브나 USB 메모리에도 저장 → 기록장 제출 → 사진·영상이 저장됐는지 확인 → USB 분리 → <strong>시제품을 풀지 않고</strong> 이름표와 함께 보관함에(발표 날 시연해요) → 의자 넣기 → PC 종료</p>
   </Callout>
 </Lesson>

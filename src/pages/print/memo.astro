@@ -1,0 +1,120 @@
+---
+// 학생 기기에만 저장된 메모를 하루(?day=10) 또는 한 교시(?day=10&period=2)씩 모아 PDF로 내는 쪽.
+import Base from '../../layouts/Base.astro';
+import { memos } from '../../lib/memos.js';
+import { lessons } from '../../data/course.js';
+import { u } from '../../lib/url.js';
+
+const titles = Object.fromEntries(lessons.map((l) => [`${l.day}-${l.period}`, l.title]));
+const data = JSON.stringify({ memos, titles, days: u('days/') });
+---
+<Base title="메모 모아 PDF로 저장" description="이 기기에 적은 메모를 하루나 한 교시씩 모아 인쇄하거나 PDF로 저장해요." noindex={true} wide={true} crumbs={[{ label: '메모 모아 저장' }]}>
+  <div class="ws-screen">
+    <span class="eyebrow" data-mm-eyebrow>메모 모아 저장</span>
+    <h1 data-mm-h1>메모 모아 PDF로 저장</h1>
+    <p>이 기기에 적은 메모를 모았어요. <strong>학교 PC는 다시 켜면 메모가 지워지니, 수업이 끝나기 전에 PDF로 저장해 구글 클래스룸의 그날 게시물에 올려요.</strong> <a data-mm-back href="#">수업 쪽으로 돌아가기</a></p>
+    <div class="ws-tools">
+      <button type="button" class="btn" data-mm-print>인쇄 / PDF로 저장</button>
+    </div>
+    <p class="ws-hint"><strong>PDF로 저장하려면</strong> 위 단추를 누른 뒤 인쇄 창의 "대상"(프린터)에서 <strong>PDF로 저장</strong>을 골라요. 다른 PC에서 쓴 메모는 여기에 나오지 않아요. 그 PC에서 따로 저장해요.</p>
+    <p class="ws-hint" data-mm-count role="status"></p>
+  </div>
+
+  <article class="ws mm" data-mm>
+    <header class="ws__head">
+      <div>
+        <p class="ws__sub" data-mm-sub>사물 인터넷과 자동화</p>
+        <h2 class="ws__title" data-mm-title>메모 모음</h2>
+      </div>
+      <table class="ws__who">
+        <tbody>
+          <tr><th><label for="mm-who">학교와 학번</label></th><td><input id="mm-who" type="text" maxlength="40" placeholder="예: 와우고 20101" /></td></tr>
+        </tbody>
+      </table>
+    </header>
+    <div data-mm-body><p>어느 날의 메모를 모을지 알 수 없어요. 수업 쪽의 단추로 다시 열어 주세요.</p></div>
+    <footer class="ws__foot" data-mm-stamp></footer>
+  </article>
+</Base>
+
+<script is:inline define:vars={{ data }}>
+  (() => {
+    const { memos, titles, days } = JSON.parse(data);
+    const q = new URLSearchParams(location.search);
+    const day = Number(q.get('day'));
+    const period = q.get('period') ? Number(q.get('period')) : null;
+    const get = (k) => { try { return localStorage.getItem('iot:' + k); } catch { return null; } };
+    const pad = (n) => String(n).padStart(2, '0');
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    try {
+      const who = JSON.parse(get('who') || 'null');
+      if (who && who.school && who.sid) document.getElementById('mm-who').value = `${who.school} ${who.sid}`;
+    } catch { /* 학번을 모르면 빈칸 */ }
+
+    const list = memos.filter((m) => m.day === day && (period === null || m.period === period));
+    if (!day || list.length === 0) return;
+
+    const name = period ? `${day}일차 ${period}교시` : `${day}일차`;
+    document.title = `${name} 메모 모음`;
+    document.querySelector('[data-mm-eyebrow]').textContent = `${name} · 메모 모아 저장`;
+    document.querySelector('[data-mm-h1]').textContent = `${name} 메모 모아 PDF로 저장`;
+    document.querySelector('[data-mm-sub]').textContent = `사물 인터넷과 자동화 · ${name}`;
+    document.querySelector('[data-mm-title]').textContent = `${name} 메모 모음`;
+    document.querySelector('[data-mm-back]').href = `${days}${pad(day)}/${period ? period + '/' : ''}`;
+
+    let html = '';
+    let written = 0;
+    let last = 0;
+    list.forEach((m) => {
+      if (m.period !== last) {
+        if (last) html += '</div>';
+        html += `<div class="mm__period"><h3>${m.period}교시 · ${esc(titles[`${m.day}-${m.period}`] || '')}</h3>`;
+        last = m.period;
+      }
+      const v = (get('memo:' + m.id) || '').trim();
+      if (v) written += 1;
+      html += `<section class="mm__item"><p class="mm__q">${esc(m.label)}</p><div class="mm__a${v ? '' : ' is-empty'}">${v ? esc(v) : '(쓰지 않음)'}</div></section>`;
+    });
+    html += '</div>';
+    document.querySelector('[data-mm-body]').innerHTML = html;
+    document.querySelector('[data-mm-count]').textContent = `메모 ${list.length}칸 가운데 ${written}칸을 썼어요.`;
+
+    const stamp = () => { document.querySelector('[data-mm-stamp]').textContent = `${new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}에 저장`; };
+    window.addEventListener('beforeprint', stamp);
+    document.querySelector('[data-mm-print]').addEventListener('click', () => { stamp(); window.print(); });
+  })();
+</script>
+
+<style is:global>
+  .ws-tools { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0 8px; }
+  .ws-hint { font-size: 0.92rem; color: var(--text-soft); }
+  .ws { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12mm 12mm 10mm; margin: 18px auto; max-width: 210mm; color: #111; font-size: 11pt; line-height: 1.5; }
+  .ws__head { display: flex; flex-wrap: wrap; gap: 4mm 8mm; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 4mm; margin-bottom: 5mm; }
+  .ws__sub { margin: 0; font-size: 9.5pt; color: #444; }
+  .ws__title { margin: 1mm 0 0; font-size: 20pt; color: #111; border: 0; padding: 0; }
+  .ws__title::before { display: none; }
+  .ws table { border-collapse: collapse; margin: 0; background: #fff; table-layout: fixed; }
+  .ws th, .ws td { border: 1px solid #111; padding: 0; text-align: left; vertical-align: top; background: #fff; color: #111; font-size: 10.5pt; }
+  .ws th { background: #eee; font-weight: 700; padding: 2mm 2.5mm; white-space: normal; }
+  .ws__who { width: 80mm; flex: 0 1 80mm; }
+  .ws__who th { width: 27mm; }
+  .ws input[type='text'] { display: block; width: 100%; box-sizing: border-box; border: 0; background: #fbfdff; font: inherit; font-size: 10.5pt; color: #111; padding: 2mm 2.5mm; }
+  .ws__foot { margin-top: 4mm; font-size: 9pt; color: #444; text-align: right; min-height: 1em; }
+  .mm__period h3 { margin: 5mm 0 2mm; font-size: 12.5pt; color: #111; border-bottom: 1px solid #111; padding-bottom: 1mm; }
+  .mm__item { margin: 0 0 3mm; break-inside: avoid; }
+  .mm__q { margin: 0 0 1mm; font-weight: 700; font-size: 10pt; }
+  .mm__a { border: 1px solid #111; padding: 2mm 2.5mm; min-height: 10mm; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 10.5pt; }
+  .mm__a.is-empty { color: #888; }
+  @media (max-width: 640px) { .ws { padding: 5mm 4mm; font-size: 10pt; } }
+  @page { size: A4; margin: 10mm; }
+  @media print {
+    .ws-screen, .footer, .crumb { display: none !important; }
+    .main { padding: 0 !important; }
+    .page { max-width: none !important; }
+    .ws { border: 0; border-radius: 0; margin: 0; padding: 0; max-width: none; }
+    .ws th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .ws input[type='text'] { background: #fff; }
+    .ws input::placeholder { color: transparent; }
+  }
+</style>

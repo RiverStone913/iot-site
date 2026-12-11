@@ -56,7 +56,7 @@ void loop() {
 const restore = [
   { title: '사진·핀 연결표와 회로가 같다', desc: '옮기다 빠진 선이 없는지 하나씩 짚었다.' },
   { title: '빨간 줄과 파란 줄이 닿지 않는다', desc: 'USB를 꽂기 전에 전원 줄을 눈으로 따라갔다.' },
-  { title: '지난 시간의 되는 코드가 오늘도 된다', desc: '번호를 붙여 저장한 마지막 파일을 올려 확인했다.' },
+  { title: '지난 시간의 되는 코드가 오늘도 된다', desc: '구글 드라이브나 USB 메모리에 저장해 둔 마지막 파일을 내려받아 올려 확인했다.' },
   { title: '센서의 자리가 그대로다', desc: '고정한 자리와 방향이 바뀌지 않았다. 바뀌었으면 기준값을 다시 쟀다.' },
 ];
 
@@ -129,7 +129,7 @@ const shapeItems = [
   <CodeBlock code={skeleton} title="읽기-판단-출력의 뼈대" result="두 조건이 모두 참일 때에만 출력 장치가 켜지고, 시리얼 모니터에 값과 판단이 함께 찍혀요." />
   <Activity title="내 요구사항 하나를 뼈대에 넣기" time="약 20분" kind="제작">
     <ol class="steps">
-      <li>13일차에 저장한 마지막 파일을 열어 <strong>다른 이름으로 저장</strong>해요(<code>내프로젝트_4</code>). 되는 파일은 그대로 남겨 둬요.</li>
+      <li>13일차에 구글 드라이브나 USB 메모리에 저장한 마지막 파일을 열어 <strong>다른 이름으로 저장</strong>해요(<code>내프로젝트_4</code>). 되는 파일은 그대로 남겨 둬요.</li>
       <li>뼈대의 핀과 기준값을 내 것으로 바꿔요. 초음파, 온습도, 서보모터는 읽고 움직이는 줄을 배운 날의 코드로 바꿔 넣어요.</li>
       <li><code>cond1</code>, <code>cond2</code>의 이름을 뜻이 드러나게 바꿔요. 예: <code>hasUmbrella</code>, <code>moving</code>, <code>dark</code>, <code>near</code>.</li>
       <li>요구사항 가운데 <strong>가장 중요한 하나</strong>에 맞게 두 조건을 <code>&amp;&amp;</code>나 <code>||</code>로 묶어요.</li>

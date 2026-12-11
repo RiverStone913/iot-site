@@ -1,0 +1,13 @@
+---
+// 학교 PC는 다시 켜면 초기화된다. 여러 날 이어 쓰는 프로젝트 코드를 잃지 않게 하는 안내.
+const { next = true } = Astro.props;
+---
+<aside class="callout callout--warn">
+  <p class="callout__title">코드는 PC 밖에 저장해요</p>
+  <p>학교 PC는 다시 켜면 처음 상태로 돌아가서, PC에 저장한 스케치가 <strong>사라져요</strong>.</p>
+  <ol>
+    <li>수업이 끝나기 전에 번호를 붙인 <strong>마지막 되는 파일</strong>(예: <code>내프로젝트_3.ino</code>)을 찾아요. 아두이노 IDE의 "파일 → 스케치 폴더 열기"로 찾을 수 있어요.</li>
+    <li>그 파일을 <strong>구글 드라이브</strong>(학교 계정의 내 드라이브)나 <strong>USB 메모리</strong>에 올려요. 되는 파일과 고치던 파일이 다르면 둘 다 올려요.</li>
+    {next && <li>다음 시간에는 그 파일을 내려받아 아두이노 IDE로 열어요. "스케치 폴더를 만들까요?"라고 물으면 <strong>확인</strong>을 눌러요.</li>}
+  </ol>
+</aside>

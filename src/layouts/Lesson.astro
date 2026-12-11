@@ -1,7 +1,8 @@
 ---
 import Base from './Base.astro';
 import { getDay, lessons } from '../data/course.js';
-import { pad, dayUrl, periodUrl } from '../lib/url.js';
+import { pad, dayUrl, periodUrl, u } from '../lib/url.js';
+import { memosOf } from '../lib/memos.js';
 import FormButton from '../components/FormButton.astro';
 import { records, formId } from '../data/forms.js';
 
@@ -15,6 +16,9 @@ const label = (l) => `${l.day}일차 ${l.period}교시 · ${l.title}`;
 // 하루의 마지막 교시 끝에 그날의 활동 기록(구글 설문지) 단추를 둔다.
 const lastPeriod = Math.max(...d.periods.map((x) => x.n));
 const rec = period === lastPeriod ? records.find((r) => r.day === day) : null;
+// 메모는 기기에만 남고 학교 PC는 다시 켜면 지워진다. 교시마다, 그리고 하루의 끝에 모아서 PDF로 내게 한다.
+const memoHere = memosOf(day, period).length;
+const memoDay = period === lastPeriod ? memosOf(day).length : 0;
 ---
 <Base
   title={`${day}일차 ${period}교시 ${p.title}`}
@@ -47,9 +51,20 @@ const rec = period === lastPeriod ? records.find((r) => r.day === day) : null;
 
   <slot />
 
+  {memoHere > 0 && period !== lastPeriod && (
+    <p class="memo-save">이 교시에 쓴 메모는 이 기기에만 남아요. 학교 PC는 다시 켜면 지워져요. 3교시 끝에 하루치를 모아 PDF로 저장해요. 교시마다 다른 PC를 쓴다면 지금 <a href={u(`print/memo/?day=${day}&period=${period}`)} target="_blank" rel="noopener">이 교시의 메모만 PDF로 저장</a>해요.</p>
+  )}
+
   {rec && (
     <section class="actlog" aria-labelledby="actlog">
       <h2 id="actlog">오늘의 활동 기록</h2>
+      {memoDay > 0 && (
+        <>
+          <p><strong>① 오늘 쓴 메모 저장하기</strong>: 1~{lastPeriod}교시에 쓴 메모를 한 장으로 모아 PDF로 저장하고, 구글 클래스룸의 {day}일차 게시물에 올려요. 학교 PC는 다시 켜면 메모가 지워져요.</p>
+          <p><a class="btn btn--ghost" style="display:inline-block;text-decoration:none" href={u(`print/memo/?day=${day}`)} target="_blank" rel="noopener">{day}일차 메모 모아 PDF로 저장 (새 창)</a></p>
+          <p><strong>② 활동 기록 쓰기</strong>: 저장한 메모를 보면서 쓰면 편해요.</p>
+        </>
+      )}
       <p>수업을 마치기 전에 오늘 한 일을 구글 설문지에 적어요. 잘 쓴 글보다 <strong>실제로 한 것, 잰 숫자, 막힌 곳</strong>이 적힌 기록이 좋은 기록이에요.</p>
       <p><strong>오늘 적을 것</strong>: {rec.hint}</p>
       <FormButton id={formId(day)} label={`${day}일차 활동 기록 쓰기`} />

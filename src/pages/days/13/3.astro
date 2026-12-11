@@ -19,6 +19,7 @@ const mid = [
   { title: '센서 하나와 출력 하나가 이어져 움직인다', desc: '값, 판단, 출력이 서로 맞는다.' },
   { title: '되는 코드를 번호를 붙여 저장했다', desc: '안 되면 돌아갈 파일이 있다.' },
 ];
+import SketchSave from '../../../components/SketchSave.astro';
 ---
 <Lesson
   day={13}
@@ -115,7 +116,8 @@ const mid = [
   <Callout type="warn" title="회로 보관">
     <p>다음 시간에 이어서 써요. 선생님의 안내에 따라 <strong>회로를 풀지 않고</strong> 정해진 자리에 보관해요. 보관하기 전에 회로 사진을 한 장 찍고, 핀 연결표가 실제와 같은지 한 번 더 봐요. 선이 빠져도 사진과 표가 있으면 되살릴 수 있어요.</p>
   </Callout>
+  <SketchSave />
   <Callout title="정리 정돈">
-    <p>코드 저장 확인(번호 붙인 파일) → 기록장 제출 → USB 분리 → 회로를 이름표와 함께 보관함에 → 쓰지 않은 부품 반납 → 의자 넣기 → PC 종료</p>
+    <p>코드 저장 확인(번호 붙인 파일을 구글 드라이브나 USB 메모리에) → 기록장 제출 → USB 분리 → 회로를 이름표와 함께 보관함에 → 쓰지 않은 부품 반납 → 의자 넣기 → PC 종료</p>
   </Callout>
 </Lesson>
