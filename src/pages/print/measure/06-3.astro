@@ -1,0 +1,49 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const alarms = [
+  { name: 'a1', head: '경보기 1', sub: '규칙 하나 (cm < 30)' },
+  { name: 'a2', head: '경보기 2', sub: '연속 3번 (NEED 3)' },
+  { name: 'a3', head: '경보기 2', sub: 'NEED를 10으로' },
+];
+---
+<Worksheet
+  key="measure-06-3"
+  title="실험 기록지 · 6일차 헛경보와 놓침"
+  description="6일차 3교시 PIR 조명 관찰과 경보기 헛경보·놓침 세기 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '6일차', href: periodUrl(6, 3) }, { label: '실험 기록지' }]}
+  teacherLink="teacher/06/#p3"
+  eyebrow="6일차 3교시 · 실험 기록지"
+  heading="실험 기록지: 헛경보와 놓침"
+  intro="짝과 역할을 나눠 시험하고 세되, 기록지는 각자 써요."
+  back={{ href: periodUrl(6, 3) + '#rule', label: '활동 2로 돌아가기' }}
+  upload="6일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 6일차 3교시"
+  sheetTitle="헛경보와 놓침 세기"
+>
+  <p class="ws__step"><label for="ws-pir"><b>1</b> 활동 1: PIR 조명이 틀리게 동작한 경우를 적어요.</label></p>
+  <textarea id="ws-pir" name="pir" class="ws__box" rows="2" maxlength="300" placeholder="예: 옆 친구가 지나가도 켜졌다. 가만히 있으니 꺼졌다."></textarea>
+
+  <p class="ws__step"><b>2</b> 활동 2·3: 같은 방법으로 세어요. 아무도 없이 1분, 손 넣기 10번(천천히 5번, 아주 빠르게 5번).</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>경보기</th><th>헛경보<br /><small>1분 동안</small></th><th>놓침: 천천히<br /><small>5번 가운데</small></th><th>놓침: 빠르게<br /><small>5번 가운데</small></th><th>눈에 띈 것</th></tr></thead>
+    <tbody>
+      {alarms.map((a) => (
+        <tr>
+          <th>{a.head}<br /><small>{a.sub}</small></th>
+          <td><input type="text" name={`${a.name}-false`} inputmode="numeric" maxlength="5" aria-label={`${a.head} ${a.sub}: 헛경보`} /></td>
+          <td><input type="text" name={`${a.name}-slow`} inputmode="numeric" maxlength="5" aria-label={`${a.head} ${a.sub}: 천천히 놓침`} /></td>
+          <td><input type="text" name={`${a.name}-fast`} inputmode="numeric" maxlength="5" aria-label={`${a.head} ${a.sub}: 빠르게 놓침`} /></td>
+          <td><textarea name={`${a.name}-note`} rows="1" maxlength="200" aria-label={`${a.head} ${a.sub}: 눈에 띈 것`}></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="ws__note">헛경보: 일이 없는데 울림. 놓침: 일이 있는데 울리지 않음. 경보가 울린 줄의 cm 값에 0이 있었는지도 봐요.</p>
+
+  <p class="ws__step"><label for="ws-pick"><b>3</b> 책상 위 물건 지킴이라면 NEED를 얼마로 하겠어요? 헛경보와 놓침 가운데 무엇을 더 줄이고 싶은지와 함께 적어요.</label></p>
+  <textarea id="ws-pick" name="pick" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>

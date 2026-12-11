@@ -1,0 +1,61 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const cases = [
+  { name: 'c1', q: '① 손 그늘을 만들었는데 BRIGHT로 나온다. 기준값을 얼마로 바꿔야 할까?' },
+  { name: 'c2', q: '② 판단이 DARK와 BRIGHT 사이에서 깜빡거린다. 왜일까?' },
+  { name: 'c3', q: '③ 짝이 몰래 A0의 선을 뺐다. 무엇이 잘못됐는지 알 수 있을까?' },
+  { name: 'c4', q: '④ 지금 판단을 얼마나 믿어도 될까?' },
+];
+const people = [
+  { name: 'p1', who: '복도를 지나가며 조명 상태를 힐끗 보는 학생' },
+  { name: 'p2', who: '신고를 받고 점검하러 온 관리 선생님' },
+];
+---
+<Worksheet
+  key="measure-08-3"
+  title="실험 기록지 · 8일차 두 화면 견주기"
+  description="8일차 3교시 결과만 보여 주는 화면과 근거도 보여 주는 화면을 견주는 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '8일차', href: periodUrl(8, 3) }, { label: '실험 기록지' }]}
+  teacherLink="teacher/08/#p3"
+  eyebrow="8일차 3교시 · 실험 기록지"
+  heading="실험 기록지: 두 화면 견주기"
+  intro="화면 A로 네 가지를 해 본 뒤, 화면 B로 똑같이 해 보며 칸을 채워요."
+  back={{ href: periodUrl(8, 3) + '#explain', label: '활동으로 돌아가기' }}
+  upload="8일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 8일차 3교시"
+  sheetTitle="결과만 보여 주는 화면, 근거도 보여 주는 화면"
+>
+  <p class="ws__step"><b>1</b> 화면만 보고 답할 수 있나요? 알 수 있었던 것을 적어요.</p>
+  <table class="ws__grid ws__scr">
+    <thead><tr><th>상황</th><th>화면 A (결과만)</th><th>화면 B (근거도)</th></tr></thead>
+    <tbody>
+      {cases.map((c) => (
+        <tr>
+          <th><small>{c.q}</small></th>
+          <td><textarea name={`${c.name}-a`} maxlength="200" aria-label={`${c.q} 화면 A`}></textarea></td>
+          <td><textarea name={`${c.name}-b`} maxlength="200" aria-label={`${c.q} 화면 B`}></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 짝 토의: 누구에게 어떤 화면이 알맞을까요? 까닭도 적어요.</p>
+  <table class="ws__rows">
+    <tbody>
+      {people.map((p) => <tr><th><small>{p.who}</small></th><td><textarea name={p.name} maxlength="300" aria-label={p.who}></textarea></td></tr>)}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-both"><b>3</b> 한 기기에 두 화면을 다 넣는다면 어떻게 나눠 보여 줄까요?</label></p>
+  <textarea id="ws-both" name="both" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>
+
+<style is:global>
+  .ws .ws__scr th:first-child { width: 62mm; }
+  .ws .ws__scr textarea { min-height: 20mm; }
+  @media (max-width: 640px) { .ws .ws__scr th:first-child { width: 30mm; } }
+</style>

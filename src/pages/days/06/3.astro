@@ -8,7 +8,7 @@ import Memo from '../../../components/Memo.astro';
 import Reveal from '../../../components/Reveal.astro';
 import CodeBlock from '../../../components/CodeBlock.astro';
 import PirFig from '../../../components/figures/PirFig.astro';
-import { dayUrl } from '../../../lib/url.js';
+import { dayUrl, u } from '../../../lib/url.js';
 
 const pirRead = `const int PIR = 3;
 
@@ -243,9 +243,9 @@ const errItems = [
     <p>PIR 센서 옆면에는 작은 드라이버로 돌리는 손잡이가 두 개 있어요. 하나는 <strong>감지 거리</strong>(최대 약 7m), 하나는 한 번 감지한 뒤 HIGH를 <strong>유지하는 시간</strong>(약 0.3초~5분)이에요. 손을 멈췄는데도 한동안 1이 나오는 것은 이 유지 시간 때문이에요. 선생님의 안내 없이는 돌리지 않아요.</p>
   </Callout>
   <Activity title="이 조명의 틀림 찾기" time="약 4분" kind="관찰">
-    <p>옆 모둠이 움직일 때 내 조명이 켜지나요? 내가 가만히 앉아 있으면 꺼지나요? 찾은 것을 적어요.</p>
+    <p>옆 모둠이 움직일 때 내 조명이 켜지나요? 내가 가만히 앉아 있으면 꺼지나요? 찾은 것을 실험 기록지의 1번에 적어요. 기록지는 활동 2에서 열어도 돼요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/06-3/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
   </Activity>
-  <Memo id="d06p3-pir" label="PIR 조명이 틀리게 동작한 경우" rows={2} placeholder="예: 옆 친구가 지나가도 켜졌다. 가만히 있으니 꺼졌다." />
 
   <h2 id="rule">활동 2: 규칙 하나짜리 경보기의 성적표</h2>
   <p>이번에는 2교시의 초음파 센서로 "책상 위 물건 지킴이"를 만들어요. 누가 30cm 안으로 손을 넣으면 경보가 울려요. 규칙은 단 하나, <code>cm &lt; 30</code>이에요.</p>
@@ -258,17 +258,10 @@ const errItems = [
     <ol class="steps">
       <li><strong>아무도 없는 상황 1분</strong>: 센서 앞을 비워 두고 1분 동안 경보가 몇 번 울리는지 세요. 이것이 <strong>헛경보</strong>예요.</li>
       <li><strong>손 넣기 10번</strong>: 30cm 안으로 손을 넣었다 빼기를 10번 해요. 천천히 5번, <strong>아주 빠르게</strong> 5번. 경보가 울리지 않은 횟수가 <strong>놓침</strong>이에요.</li>
-      <li>아래 표를 채워요.</li>
+      <li>실험 기록지의 표를 채워요.</li>
     </ol>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th></th><th>헛경보 (1분 동안)</th><th>놓침 (10번 가운데)</th></tr></thead>
-        <tbody>
-          <tr><th>경보기 1: 규칙 하나</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>경보기 2: 연속 3번</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/06-3/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
+    <p>세는 사람도 시험한 사람도 각자 실험 기록지의 2번에 적어요. 활동 1에서 찾은 PIR 조명의 틀림은 1번에 적어요. 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
   <Classify q="헛경보일까요, 놓침일까요?" bins={['헛경보', '놓침']} items={errItems}>
     일이 없는데 울리면 헛경보, 일이 있는데 울리지 않으면 놓침이에요. 5일차의 헛켜짐과 놓침, 같은 두 종류예요.
@@ -281,9 +274,8 @@ const errItems = [
   <p>튀는 값은 대개 <strong>한 번</strong> 나오고 사라져요. 진짜 손은 <strong>여러 번 이어서</strong> 가깝게 재져요. 이 차이를 이용해요.</p>
   <CodeBlock code={alarm2} title="경보기 2: 연속 3번 조건" result="가까운 값이 세 번 이어져야 경보가 울려요. 한 번 튀는 값에는 울리지 않아요." />
   <Activity title="다시 세기" time="약 6분" kind="실험">
-    <p>경보기 2를 올리고 활동 2와 <strong>똑같은 방법</strong>으로 세어 표의 둘째 줄을 채워요. 그리고 <code>NEED</code>를 10으로 바꿔 한 번 더 해 봐요.</p>
+    <p>경보기 2를 올리고 활동 2와 <strong>똑같은 방법</strong>으로 세어 실험 기록지 표의 둘째 줄을 채워요. 그리고 <code>NEED</code>를 10으로 바꿔 한 번 더 해 셋째 줄에 적어요.</p>
   </Activity>
-  <Memo id="d06p3-count" label="경보기 1과 2의 헛경보 / 놓침, NEED를 10으로 했을 때 달라진 점" rows={3} placeholder="예: 1번 → 헛경보 4, 놓침 0 / 2번 → 헛경보 0, 놓침 2(빠른 손) / NEED 10 → …" />
   <Reveal label="생각해 볼 점 보기">
     <ul>
       <li>연속 조건을 넣으면 헛경보가 줄어요. 대신 <strong>아주 빠른 손은 놓칠 수 있고</strong>, 경보가 조금 <strong>늦게</strong> 울려요. NEED가 3이면 약 0.3초, 10이면 약 1초가 걸려요.</li>

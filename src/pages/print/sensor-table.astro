@@ -1,0 +1,57 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const sensors = [
+  { name: 'pir', head: '동작 감지(PIR) 센서' },
+  { name: 'ultra', head: '초음파 센서' },
+  { name: 'soil', head: '토양 수분 센서' },
+  { name: 'dht', head: '온습도 센서' },
+];
+const cols = [
+  { name: 'target', head: '검출 대상' },
+  { name: 'signal', head: '출력 신호 형식' },
+  { name: 'pin', head: '꽂은 핀' },
+  { name: 'read', head: '읽는 방법' },
+];
+---
+<Worksheet
+  key="sensor-table"
+  title="짝 활동지 · 두 가지 기준으로 센서 정리하기"
+  description="8일차 1교시 짝 활동 '두 가지 기준으로 정리하기'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '8일차', href: periodUrl(8, 1) }, { label: '짝 활동지' }]}
+  teacherLink="teacher/08/#p1"
+  eyebrow="8일차 1교시 · 짝 활동지"
+  heading="짝 활동지: 두 가지 기준으로 센서 정리하기"
+  intro="짝과 한 기기로 열어 아래 칸에 바로 써요."
+  back={{ href: periodUrl(8, 1) + '#mine', label: '활동 안내로 돌아가기' }}
+  upload="8일차 게시물"
+  who="pair"
+  sub="사물 인터넷과 자동화 · 8일차 1교시 짝 활동"
+  sheetTitle="검출 대상과 출력 신호 형식으로 정리하기"
+>
+  <p class="ws__step"><b>1</b> 지금까지 쓴 센서를 지난 시간의 기준(검출 대상)과 오늘의 기준(출력 신호 형식)으로 함께 정리해요. 첫 줄은 예예요.</p>
+  <table class="ws__grid ws__st">
+    <thead><tr><th>센서</th>{cols.map((c) => <th>{c.head}</th>)}</tr></thead>
+    <tbody>
+      <tr><th>조도 센서 <small>(예)</small></th><td class="ws__ex">빛 (물리량)</td><td class="ws__ex">아날로그</td><td class="ws__ex">A0</td><td class="ws__ex">analogRead</td></tr>
+      {sensors.map((s) => (
+        <tr>
+          <th>{s.head}</th>
+          {cols.map((c) => <td><textarea name={`${s.name}-${c.name}`} rows="1" maxlength="100" aria-label={`${s.head}: ${c.head}`}></textarea></td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-odd"><b>2</b> 정리하다가 헷갈렸거나 짝과 생각이 달랐던 센서가 있나요?</label></p>
+  <textarea id="ws-odd" name="odd" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>
+
+<style is:global>
+  .ws .ws__st th:first-child { width: 34mm; }
+  .ws .ws__st textarea { min-height: 14mm; }
+  .ws .ws__st .ws__ex { padding: 2mm 2.5mm; color: #444; font-size: 9.5pt; }
+  @media (max-width: 640px) { .ws .ws__st th:first-child { width: 20mm; } }
+</style>

@@ -1,0 +1,69 @@
+---
+import Worksheet from '../../../components/Worksheet.astro';
+import { periodUrl } from '../../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const ways = [
+  { name: 'temp', head: '온도 하나의 기준값' },
+  { name: 'humi', head: '습도 하나의 기준값' },
+  { name: 'knn3', head: '값 두 개, 이웃 3개' },
+];
+const ks = [1, 3, 5, 7];
+const tests = [1, 2, 3, 4, 5];
+---
+<Worksheet
+  key="measure-07-3"
+  title="실험 기록지 · 7일차 값 두 개로 판단하기"
+  description="7일차 3교시 예시 데이터 연습과 내 센서 데이터 시험 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '7일차', href: periodUrl(7, 3) }, { label: '실험 기록지' }]}
+  teacherLink="teacher/07/#p3"
+  eyebrow="7일차 3교시 · 실험 기록지"
+  heading="실험 기록지: 값 두 개로 판단하기"
+  intro="센서 데이터 실험실을 옆 탭에 열어 두고 칸을 채워요."
+  back={{ href: periodUrl(7, 3) + '#lab', label: '활동 2로 돌아가기' }}
+  upload="7일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 7일차 3교시"
+  sheetTitle="값 하나와 값 두 개, 무엇이 더 잘 맞을까?"
+>
+  <p class="ws__step"><b>1</b> 예시 데이터 30개: 방법마다 맞게 판단한 수를 적어요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>방법</th><th>맞게 판단한 수<br /><small>30개 가운데</small></th><th>눈에 띈 것</th></tr></thead>
+    <tbody>
+      {ways.map((w) => (
+        <tr>
+          <th>{w.head}</th>
+          <td><input type="text" name={`${w.name}-ok`} inputmode="numeric" maxlength="5" aria-label={`${w.head}: 맞은 수`} /></td>
+          <td><textarea name={`${w.name}-note`} rows="1" maxlength="200" aria-label={`${w.head}: 눈에 띈 것`}></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 이웃 수(k)를 바꿔 가며 맞은 수와, 새 점(온도 27, 습도 60)의 판단을 적어요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>이웃 수 k</th>{ks.map((k) => <th>{k}</th>)}</tr></thead>
+    <tbody>
+      <tr><th>맞은 수</th>{ks.map((k) => <td><input type="text" name={`k${k}-ok`} inputmode="numeric" maxlength="5" aria-label={`k=${k}: 맞은 수`} /></td>)}</tr>
+      <tr><th>새 점의 판단</th>{ks.map((k) => <td><input type="text" name={`k${k}-new`} maxlength="20" aria-label={`k=${k}: 새 점의 판단`} /></td>)}</tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-shape"><b>3</b> 활동 3: 내 센서로 모은 "평소" 10개와 "숨" 10개는 점 그림에서 어떻게 놓였나요?</label></p>
+  <textarea id="ws-shape" name="shape" class="ws__box" rows="2" maxlength="300" placeholder="예: 숨은 오른쪽 위로 길게 늘어선다."></textarea>
+
+  <p class="ws__step"><b>4</b> 시험 5번: 짝이 센서에 한 것과 실험실의 판단을 적어요.</p>
+  <table class="ws__grid ws__m">
+    <thead><tr><th>번</th><th>짝이 한 것</th><th>실험실의 판단</th><th>맞았나</th></tr></thead>
+    <tbody>
+      {tests.map((n) => (
+        <tr>
+          <th>{n}</th>
+          <td><input type="text" name={`t${n}-did`} maxlength="40" aria-label={`시험 ${n}: 짝이 한 것`} /></td>
+          <td><input type="text" name={`t${n}-said`} maxlength="20" aria-label={`시험 ${n}: 판단`} /></td>
+          <td><input type="text" name={`t${n}-ok`} maxlength="5" aria-label={`시험 ${n}: 맞았나`} placeholder="O / X" /></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</Worksheet>

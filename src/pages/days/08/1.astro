@@ -27,6 +27,7 @@ const washItems = [
   { text: '뚜껑이 열리면 탈수를 멈추라고 정한다', answer: 1 },
   { text: '모터로 빨래통을 돌린다', answer: 2 },
 ];
+import { u } from '../../../lib/url.js';
 ---
 <Lesson
   day={8}
@@ -136,21 +137,10 @@ const washItems = [
 
   <h2 id="mine">활동: 키트 센서 분류표 만들기</h2>
   <Activity title="두 가지 기준으로 정리하기" time="약 8분" kind="짝과 함께">
-    <p>지금까지 쓴 센서를 지난 시간의 기준(검출 대상)과 오늘의 기준(출력 신호 형식)으로 함께 정리해요. 아래 표의 빈칸을 채워요.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>센서</th><th>검출 대상</th><th>출력 신호 형식</th><th>꽂은 핀</th><th>읽는 방법</th></tr></thead>
-        <tbody>
-          <tr><th>조도 센서</th><td>빛 (물리량)</td><td>아날로그</td><td>A0</td><td>analogRead</td></tr>
-          <tr><th>동작 감지(PIR) 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>초음파 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>토양 수분 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>온습도 센서</th><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>지금까지 쓴 센서를 지난 시간의 기준(검출 대상)과 오늘의 기준(출력 신호 형식)으로 함께 정리해요. 짝과 한 기기로 짝 활동지를 열어 써요. 정리할 센서는 동작 감지(PIR) 센서, 초음파 센서, 토양 수분 센서, 온습도 센서예요. 칸은 검출 대상, 출력 신호 형식, 꽂은 핀, 읽는 방법이에요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/sensor-table/')} target="_blank" rel="noopener">짝 활동지 열기 (새 창)</a></p>
+    <p>다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d08p1-table" label="내 분류표 (센서: 검출 대상 / 출력 형식 / 핀 / 읽는 방법)" rows={5} />
   <Reveal label="예시 답 보기">
     <ul>
       <li><strong>동작 감지(PIR)</strong>: 적외선의 변화(물리량) / 디지털 / D3 / digitalRead</li>

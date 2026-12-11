@@ -139,18 +139,9 @@ void loop() {
       <li>새 점에 온도 27, 습도 60을 넣어 봐요. 어떤 이웃이 뽑히고 어떻게 판단하나요?</li>
       <li>이웃 수(k)를 1, 3, 5, 7로 바꿔 가며 맞은 수와 새 점의 판단이 어떻게 변하는지 봐요.</li>
     </ol>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>방법</th><th>맞게 판단한 수 (30개 가운데)</th></tr></thead>
-        <tbody>
-          <tr><th>온도 하나의 기준값</th><td class="blank-cell"></td></tr>
-          <tr><th>습도 하나의 기준값</th><td class="blank-cell"></td></tr>
-          <tr><th>값 두 개, 이웃 3개</th><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/07-3/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
+    <p>맞은 수와 k를 바꿨을 때의 결과를 실험 기록지의 1·2번에 적어요. 활동 3도 같은 기록지에 이어서 써요.</p>
   </Activity>
-  <Memo id="d07p3-lab" label="세 방법의 맞은 수 / k를 바꿨을 때 달라진 점" rows={3} />
   <Callout type="more" title="'하나씩 빼고 시험'이란?">
     <p>5일차에 "기준을 찾은 데이터로 다시 시험하면 안 된다"고 했어요. 그런데 데이터가 30개뿐이라 시험용을 따로 떼기 아까워요. 그래서 점 하나를 잠깐 빼고 나머지 29개로 그 점을 맞혀 봐요. 이것을 30개 모두에 대해 되풀이해요. 모든 점이 한 번씩 "처음 보는 문제"가 되는 셈이에요.</p>
   </Callout>
@@ -181,8 +172,8 @@ void loop() {
       <li>"4. 값 두 개로 판단하기"의 점 그림을 봐요. 두 무리가 어떻게 놓였나요?</li>
       <li><strong>시험</strong>: 짝이 센서에 무엇인가 해요(입김을 살짝만, 손으로 감싸기, 그대로 두기). 나는 보지 않고 "지금 값을 새 점으로"를 눌러 판단이 맞는지 확인해요. 다섯 번 해요.</li>
     </ol>
+    <p>두 무리가 놓인 모습과 시험 5번의 결과는 실험 기록지의 3·4번에 적고, 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d07p3-mine" label="두 무리가 놓인 모습 / 시험 5번 가운데 맞은 횟수 / 틀린 경우" rows={3} placeholder="예: 숨은 오른쪽 위로 길게 늘어선다. 5번 중 4번 맞음. 입김이 식어 가는 중간에 '평소'로 틀림." />
   <Reveal label="생각해 볼 점 보기">
     <ul>
       <li>입김은 습도를 크게, 온도를 조금 올려요. 손으로 감싸면 온도가 오르고 습도는 조금만 변해요. 값 두 개를 함께 보면 이 둘을 가를 수 있어요.</li>

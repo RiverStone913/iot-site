@@ -147,6 +147,7 @@ const mixItems = [
   { text: 'analogWrite 값이 R 0, G 255, B 255', answer: 1 },
   { text: 'analogWrite 값이 R 255, G 0, B 255', answer: 2 },
 ];
+import Memo from '../../../components/Memo.astro';
 ---
 <Lesson
   day={2}
@@ -246,6 +247,7 @@ const mixItems = [
   <Activity title="학습하려면 무엇을 기록해야 할까?" time="약 5분" kind="함께 생각해 보기">
     <p>지금 코드는 <code>cars,green_sec</code> 두 가지만 기록해요. 신호등이 스스로 더 좋은 기준을 찾게 하려면 어떤 값을 더 기록해야 할까요? 옆 친구와 두 가지 이상 찾아보세요.</p>
   </Activity>
+  <Memo id="d02p3-learn" label="더 기록할 값 두 가지와 그 까닭" rows={2} placeholder="예: 시각(출퇴근 시간에 차가 많다) / 날씨(비 오면 느리게 간다)" />
   <Reveal label="예시 답 보기">
     <ul>
       <li><strong>결과</strong>: 초록불이 끝났을 때 아직 남아 있는 차량 수. 판단이 좋았는지 나빴는지 알려 주는 값이에요.</li>

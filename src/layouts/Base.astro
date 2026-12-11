@@ -109,8 +109,8 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
           </li>
         </ul>
         {months.map((m) => (
-          <>
-            <div class="side__month">{m.label}</div>
+          <details class="side__group" data-side-month={m.key} data-side-days={days.filter((d) => d.month === m.key).map((d) => d.n).join(',')} open={days.some((d) => d.month === m.key && d.n === day) ? true : undefined}>
+            <summary class="side__month">{m.label}</summary>
             <ul>
               {days.filter((d) => d.month === m.key).map((d) => (
                 <li class:list={['side__day', { 'is-planned': !d.ready, 'is-open': d.n === day }]}>
@@ -128,7 +128,7 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
                 </li>
               ))}
             </ul>
-          </>
+          </details>
         ))}
       </nav>
       <div class="scrim" data-scrim></div>
@@ -145,6 +145,7 @@ const fullTitle = title ? `${title} · ${course.title}` : `${course.title} ${cou
     </div>
     <script>
       import '../scripts/widgets.js';
+      import '../scripts/sidenav.js';
     </script>
   </body>
 </html>

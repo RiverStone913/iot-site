@@ -65,7 +65,13 @@ button { font: inherit; cursor: pointer; }
 .shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); align-items: start; }
 .side { position: sticky; top: var(--top-h); height: calc(100vh - var(--top-h)); overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); padding: 16px 12px 40px; }
 .side__head { font-size: 0.82rem; color: var(--text-soft); padding: 0 8px 8px; }
-.side__month { margin: 14px 8px 4px; font-size: 0.8rem; font-weight: 700; color: var(--orange-deep); }
+.side__group { margin: 0; }
+.side__month { margin: 10px 0 2px; padding: 6px 8px; font-size: 0.8rem; font-weight: 700; color: var(--orange-deep); cursor: pointer; list-style: none; border-radius: 8px; display: flex; align-items: center; gap: 6px; user-select: none; }
+.side__month::-webkit-details-marker { display: none; }
+.side__month::before { content: ''; flex: none; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform 0.15s; }
+.side__group[open] > .side__month::before { transform: rotate(90deg); }
+.side__month:hover { background: var(--orange-soft); }
+.side__month:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .side ul { list-style: none; margin: 0; padding: 0; }
 .side__day > a { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: 0.93rem; line-height: 1.45; }
 .side__day > a:hover { background: var(--teal-soft); }

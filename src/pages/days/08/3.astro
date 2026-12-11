@@ -7,7 +7,7 @@ import Classify from '../../../components/Classify.astro';
 import Memo from '../../../components/Memo.astro';
 import Reveal from '../../../components/Reveal.astro';
 import CodeBlock from '../../../components/CodeBlock.astro';
-import { dayUrl } from '../../../lib/url.js';
+import { dayUrl, u } from '../../../lib/url.js';
 
 const scanner = `#include <Wire.h>                  // I2C 통신 라이브러리 (기본으로 들어 있음)
 
@@ -231,20 +231,15 @@ const whyItems = [
   <CodeBlock code={resultOnly} title="화면 A: 결과만" result="DARK 또는 BRIGHT만 나와요." />
   <CodeBlock code={explain} title="화면 B: 결과와 근거" result="첫째 줄에 판단과 확실한 정도, 둘째 줄에 '읽은 값/기준값 (차이)'가 나와요. 예: 첫째 줄 DARK  sure, 둘째 줄 742/500 (+242)" />
   <Activity title="두 화면으로 같은 실험 하기" time="약 12분" kind="실험">
-    <p>화면 A를 올리고 아래 네 가지를 해 본 뒤, 화면 B를 올리고 똑같이 해 봐요. 화면만 보고 답할 수 있는지 적어요.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>상황</th><th>화면 A로 알 수 있나</th><th>화면 B로 알 수 있나</th></tr></thead>
-        <tbody>
-          <tr><th>① 손 그늘을 만들었는데 BRIGHT로 나온다. 기준값을 얼마로 바꿔야 할까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>② 판단이 DARK와 BRIGHT 사이에서 깜빡거린다. 왜일까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>③ 짝이 몰래 A0의 선을 뺐다. 무엇이 잘못됐는지 알 수 있을까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><th>④ 지금 판단을 얼마나 믿어도 될까?</th><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>화면 A를 올리고 아래 네 가지를 해 본 뒤, 화면 B를 올리고 똑같이 해 봐요. 화면만 보고 답할 수 있는지 실험 기록지에 적어요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/measure/08-3/')} target="_blank" rel="noopener">실험 기록지 열기 (새 창)</a></p>
+    <ol>
+      <li>손 그늘을 만들었는데 BRIGHT로 나온다. 기준값을 얼마로 바꿔야 할까?</li>
+      <li>판단이 DARK와 BRIGHT 사이에서 깜빡거린다. 왜일까?</li>
+      <li>짝이 몰래 A0의 선을 뺐다. 무엇이 잘못됐는지 알 수 있을까?</li>
+      <li>지금 판단을 얼마나 믿어도 될까?</li>
+    </ol>
   </Activity>
-  <Memo id="d08p3-compare" label="두 화면의 차이 (상황 ①~④에서 알 수 있었던 것)" rows={4} />
   <Reveal label="생각해 볼 점 보기">
     <ul>
       <li><strong>①</strong> 화면 B는 그늘일 때의 값이 보이므로 "기준값을 이 값보다 조금 낮게"라고 바로 정할 수 있어요.</li>
@@ -266,6 +261,7 @@ const whyItems = [
       <li>복도를 지나가며 조명 상태를 힐끗 보는 학생</li>
       <li>조명이 이상하다는 신고를 받고 점검하러 온 관리 선생님</li>
     </ul>
+    <p>토의한 것은 실험 기록지의 2·3번에 적고, 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
   <h3>도전</h3>
   <ol>

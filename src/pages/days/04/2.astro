@@ -91,6 +91,7 @@ void loop() {
   }
   delay(100);
 }`;
+import Memo from '../../../components/Memo.astro';
 ---
 <Lesson
   day={4}
@@ -167,6 +168,7 @@ void loop() {
   <Activity title="가장 작은 값 찾기" time="약 4분" kind="실험">
     <p><code>analogWrite(MOTOR, 150);</code>의 150을 100, 70, 50으로 줄여 가며 업로드해 보세요. 모터가 "윙" 소리만 나고 돌지 못하는 값이 있어요. 내 모터가 돌기 시작하는 가장 작은 값은 얼마인가요?</p>
   </Activity>
+  <Memo id="d04p2-min" label="내 모터가 돌기 시작하는 가장 작은 값과, 짝의 모터와 견준 결과" rows={2} placeholder="예: 70에서는 소리만 나고 80부터 돈다. 짝은 90부터 돌았다." />
   <Callout title="왜 작은 값에서는 돌지 않을까?">
     <p>멈춰 있는 모터를 처음 움직이려면 도는 것을 유지할 때보다 더 큰 힘이 필요해요. 그래서 0이 아닌데도 돌지 못하는 구간이 있어요. 모터마다 그 값이 조금씩 달라요.</p>
   </Callout>
