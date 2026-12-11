@@ -243,6 +243,7 @@ td.blank-cell { background: repeating-linear-gradient(-45deg, #fff, #fff 8px, #f
 .memo label { display: block; font-weight: 700; margin-bottom: 6px; }
 .memo textarea { width: 100%; font: inherit; line-height: 1.6; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; background: #fff; }
 .memo small { display: block; color: var(--text-soft); font-size: 0.8rem; margin-top: 4px; }
+.memo-keep { margin: -6px 0 18px; font-size: 0.9rem; color: var(--text-soft); }
 
 /* ---------- 그림 ---------- */
 figure { margin: 0 0 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; text-align: center; }

@@ -27,7 +27,7 @@ const uploader = who === 'team' ? ' 모둠에서 한 사람만 올리면 돼요.
   <div class="ws-screen">
     <span class="eyebrow">{eyebrow}</span>
     <h1>{heading}</h1>
-    <p>{intro}{intro && ' '}쓴 내용은 이 기기에 저절로 저장돼요. {back && <a href={back.href}>{back.label}</a>}</p>
+    <p>{intro}{intro && ' '}쓴 내용은 이 기기에 저절로 저장되지만, <strong>학교 PC는 다시 켜면 지워져요. 수업이 끝나기 전에 꼭 PDF로 저장해 올려요.</strong> {back && <a href={back.href}>{back.label}</a>}</p>
     <slot name="screen" />
     <div class="ws-tools">
       <button type="button" class="btn" data-ws-print>인쇄 / PDF로 저장</button>
