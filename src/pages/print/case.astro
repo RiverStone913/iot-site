@@ -1,0 +1,60 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const rows = [
+  { name: 'collect', head: '① 수집', ask: '어떤 센서가 무엇을 재나요?' },
+  { name: 'share', head: '② 공유', ask: '어디로, 어떤 통신으로 보내나요?' },
+  { name: 'process', head: '③ 처리', ask: '무엇을 판단하나요?', judge: true },
+  { name: 'act', head: '④ 조치', ask: '누구에게 무엇을 해 주나요?' },
+  { name: 'wrong', head: '판단이 틀리면', ask: '어떤 일이 생기고, 어떻게 대비할 수 있나요?' },
+];
+const judges = ['규칙', '학습', '잘 모르겠다'];
+---
+<Worksheet
+  key="case"
+  title="모둠 활동지 · 사례 해부 카드"
+  description="2일차 1교시 모둠 활동 '사례 해부 카드'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '2일차', href: periodUrl(2, 1) }, { label: '모둠 활동지' }]}
+  teacherLink="teacher/02/#p1"
+  eyebrow="2일차 1교시 · 모둠 활동지"
+  heading="모둠 활동지: 사례 해부 카드"
+  intro="모둠에서 한 기기로 열어 아래 칸에 바로 써요."
+  back={{ href: periodUrl(2, 1) + '#activity', label: '활동 안내로 돌아가기' }}
+  upload="2일차 게시물"
+  who="team"
+  sub="사물 인터넷과 자동화 · 2일차 1교시 모둠 활동"
+  sheetTitle="사례 해부 카드"
+>
+  <p class="ws__step"><label for="ws-case"><b>1</b> 해부할 사례 <small>(수업에 나온 사례나 우리 주변에서 직접 찾은 사례)</small></label></p>
+  <table class="ws__rows">
+    <tbody>
+      <tr><th><label for="ws-case">사례 이름</label></th><td><input id="ws-case" name="case" type="text" maxlength="60" placeholder="예: 스마트 가로등" /></td></tr>
+      <tr><th><label for="ws-field">분야</label></th><td><input id="ws-field" name="field" type="text" maxlength="60" placeholder="예: 스마트 시티, 공공" /></td></tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 서비스가 제공되는 네 단계와, 판단이 틀렸을 때를 채워요.</p>
+  <table class="ws__rows">
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th>{r.head}<br /><small>{r.ask}</small></th>
+          <td>
+            {r.judge && (
+              <fieldset class="ws__pick ws__pick--in" aria-label="판단하는 방법">
+                <span>판단하는 방법:</span>
+                {judges.map((j) => <label><input type="radio" name="judge" value={j} /> <span>{j}</span></label>)}
+              </fieldset>
+            )}
+            <textarea name={r.name} aria-label={`${r.head}: ${r.ask}`} maxlength="400"></textarea>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-more"><b>3</b> 발표 준비: 이 서비스가 더 똑똑해지려면 어떤 데이터가 더 필요할까요? <small>(한 문장)</small></label></p>
+  <textarea id="ws-more" name="moredata" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>

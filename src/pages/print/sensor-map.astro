@@ -1,0 +1,78 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+// 교과서 Ⅳ단원의 일곱 묶음. name은 저장 이름이므로 바꾸지 않는다.
+const groups = [
+  { name: 'light', label: '빛' },
+  { name: 'force', label: '힘' },
+  { name: 'sound', label: '소리' },
+  { name: 'object', label: '물체의 유무' },
+  { name: 'motion', label: '위치와 움직임' },
+  { name: 'elec', label: '전기와 자기' },
+  { name: 'env', label: '환경' },
+];
+const links = [1, 2, 3];
+---
+<Worksheet
+  key="sensor-map"
+  title="모둠 활동지 · 우리 모둠의 센서 지도"
+  description="10일차 1교시 모둠 활동 '우리 모둠의 센서 지도'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '10일차', href: periodUrl(10, 1) }, { label: '모둠 활동지' }]}
+  teacherLink="teacher/10/#p1"
+  eyebrow="10일차 1교시 · 모둠 활동지"
+  heading="모둠 활동지: 우리 모둠의 센서 지도"
+  intro="모둠에서 한 기기로 열어 아래 칸에 바로 써요. 교과서 Ⅳ단원(128쪽부터)을 넘기며 찾아도 돼요."
+  back={{ href: periodUrl(10, 1) + '#map', label: '활동 안내로 돌아가기' }}
+  upload="10일차 게시물"
+  who="team"
+  sub="사물 인터넷과 자동화 · 10일차 1교시 모둠 활동"
+  sheetTitle="우리 모둠의 센서 지도"
+>
+  <p class="ws__step"><b>1</b> 묶음마다 센서를 두 개 이상 적고, 그 센서가 들어간 제품이나 장소를 하나씩 적어요. <small>우리 키트에 있는 센서에는 ★을 붙여요.</small></p>
+  <table class="ws__grid ws__map">
+    <thead><tr><th>묶음</th><th>센서 (두 개 이상)</th><th>쓰임 (제품이나 장소)</th></tr></thead>
+    <tbody>
+      {groups.map((g) => (
+        <tr>
+          <th>{g.label}</th>
+          <td><textarea name={`${g.name}-sensor`} aria-label={`${g.label}: 센서`} maxlength="200"></textarea></td>
+          <td><textarea name={`${g.name}-use`} aria-label={`${g.label}: 쓰임`} maxlength="200"></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <div class="ws__keep">
+    <p class="ws__step"><b>2</b> 잇기: 서로 다른 묶음의 센서 둘을 함께 쓰면 무엇을 할 수 있을까요? <small>두 개 이상</small></p>
+    <table class="ws__grid ws__link">
+      <thead><tr><th></th><th>센서 하나 (묶음)</th><th>센서 둘 (묶음)</th><th>함께 쓰면 할 수 있는 일</th></tr></thead>
+      <tbody>
+        {links.map((n) => (
+          <tr>
+            <th>{n}</th>
+            <td><textarea name={`link${n}-a`} aria-label={`잇기 ${n}: 센서 하나`} maxlength="80"></textarea></td>
+            <td><textarea name={`link${n}-b`} aria-label={`잇기 ${n}: 센서 둘`} maxlength="80"></textarea></td>
+            <td><textarea name={`link${n}-do`} aria-label={`잇기 ${n}: 할 수 있는 일`} maxlength="300"></textarea></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="ws__note">예: 소리 감지 센서(소리) + 조도 센서(빛) → 밤에 큰 소리가 날 때만 켜지는 복도 조명</p>
+  </div>
+
+  <p class="ws__step"><label for="ws-swap"><b>3</b> 지도를 바꿔 본 모둠이 찾아 준 것: "이 센서는 다른 묶음에도 들어갈 수 있다"</label></p>
+  <textarea id="ws-swap" name="swap" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>
+
+<style is:global>
+  .ws .ws__map th:first-child { width: 28mm; }
+  .ws .ws__map textarea { min-height: 15mm; }
+  .ws .ws__link th:first-child { width: 8mm; text-align: center; }
+  .ws .ws__link thead th:nth-child(2), .ws .ws__link thead th:nth-child(3) { width: 38mm; }
+  .ws .ws__link textarea { min-height: 15mm; }
+  @media (max-width: 640px) {
+    .ws .ws__map th:first-child { width: 18mm; }
+    .ws .ws__link thead th:nth-child(2), .ws .ws__link thead th:nth-child(3) { width: 22mm; }
+  }
+</style>

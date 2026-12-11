@@ -24,6 +24,7 @@ const useItems = [
   { text: '박수 소리로 조명 켜기', answer: 2 },
   { text: '컨베이어 위에 물건이 지나갔는지 세기', answer: 3 },
 ];
+import { u } from '../../../lib/url.js';
 ---
 <Lesson
   day={10}
@@ -84,15 +85,15 @@ const useItems = [
 
   <h2 id="map">활동: 센서 지도 만들기</h2>
   <Activity title="우리 모둠의 센서 지도" time="약 15분" kind="모둠 활동">
-    <p>종이나 화이트보드에 일곱 묶음을 가지처럼 그리고, 묶음마다 아래 세 가지를 채워요. 교과서 Ⅳ단원(128쪽부터)을 넘기며 찾아도 돼요.</p>
+    <p>모둠 활동지에 일곱 묶음마다 아래 세 가지를 채워요. 활동지는 모둠에서 한 기기로 열어 화면에서 바로 써요. 교과서 Ⅳ단원(128쪽부터)을 넘기며 찾아도 돼요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/sensor-map/')} target="_blank" rel="noopener">모둠 활동지 열기 (새 창)</a></p>
     <ol class="steps">
       <li><strong>센서</strong>: 묶음마다 두 개 이상. 우리 키트에 있는 것에는 ★을 붙여요.</li>
       <li><strong>쓰임</strong>: 그 센서가 들어간 제품이나 장소 하나.</li>
-      <li><strong>잇기</strong>: 서로 다른 묶음의 센서 둘을 선으로 잇고, 함께 쓰면 무엇을 할 수 있는지 적어요. 두 개 이상 이어요.</li>
+      <li><strong>잇기</strong>: 서로 다른 묶음의 센서 둘을 짝 지어, 함께 쓰면 무엇을 할 수 있는지 적어요. 두 개 이상 이어요.</li>
     </ol>
-    <p>다 만들면 모둠끼리 지도를 바꿔 보고, "이 센서는 다른 묶음에도 들어갈 수 있다"를 하나씩 찾아 줘요.</p>
+    <p>다 만들면 옆 모둠과 기기를 바꿔 서로의 지도를 보고, "이 센서는 다른 묶음에도 들어갈 수 있다"를 하나씩 찾아 줘요. 찾아 준 것은 그 모둠 활동지의 3번 칸에 적어 줘요. 다 쓴 활동지는 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d10p1-map" label="내 센서 지도에서 '잇기'로 찾은 조합과 할 수 있는 일" rows={4} placeholder="예: 소리 + 조도 → 밤에 큰 소리가 날 때만 켜지는 복도 등" />
   <Reveal label="키트에 있는 센서 보기">
     <ul>
       <li><strong>빛</strong>: 조도 센서</li>

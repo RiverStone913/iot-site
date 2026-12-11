@@ -26,6 +26,7 @@ const ruleItems = [
   { text: '지난 기상 기록으로 40시간 뒤 폭우 가능성을 예측한다', answer: 1 },
   { text: '몇 주 동안의 수면 기록으로 그 사람에게 맞는 수면 조건을 찾는다', answer: 1 },
 ];
+import { u } from '../../../lib/url.js';
 ---
 <Lesson
   day={2}
@@ -122,20 +123,21 @@ const ruleItems = [
 
   <h2 id="activity">모둠 활동: 사례 해부 카드 만들기</h2>
   <Activity title="사례 해부 카드" time="약 15분 (활동 10분 + 발표 5분)" kind="모둠 활동">
-    <p>위에 나온 사례 가운데 하나를 고르거나, 우리 주변에서 직접 찾은 사례로 아래 표를 채워요.</p>
+    <p>위에 나온 사례 가운데 하나를 고르거나, 우리 주변에서 직접 찾은 사례로 모둠 활동지를 채워요. 활동지는 모둠에서 한 기기로 열어 화면에서 바로 써요. 아래 표는 채울 칸의 안내예요.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/case/')} target="_blank" rel="noopener">모둠 활동지 열기 (새 창)</a></p>
     <div class="table-wrap">
       <table>
         <tbody>
-          <tr><th>사례 이름 / 분야</th><td class="blank-cell" colspan="2"></td></tr>
-          <tr><th>① 수집</th><td>어떤 센서가 무엇을 재나요?</td><td class="blank-cell"></td></tr>
-          <tr><th>② 공유</th><td>어디로, 어떤 통신으로 보내나요?</td><td class="blank-cell"></td></tr>
-          <tr><th>③ 처리</th><td>무엇을 판단하나요? <strong>규칙인가요, 학습인가요?</strong></td><td class="blank-cell"></td></tr>
-          <tr><th>④ 조치</th><td>누구에게 무엇을 해 주나요?</td><td class="blank-cell"></td></tr>
-          <tr><th>판단이 틀리면</th><td>어떤 일이 생기고, 어떻게 대비할 수 있나요?</td><td class="blank-cell"></td></tr>
+          <tr><th>사례 이름 / 분야</th><td>어떤 사례이고, 어느 분야인가요?</td></tr>
+          <tr><th>① 수집</th><td>어떤 센서가 무엇을 재나요?</td></tr>
+          <tr><th>② 공유</th><td>어디로, 어떤 통신으로 보내나요?</td></tr>
+          <tr><th>③ 처리</th><td>무엇을 판단하나요? <strong>규칙인가요, 학습인가요?</strong></td></tr>
+          <tr><th>④ 조치</th><td>누구에게 무엇을 해 주나요?</td></tr>
+          <tr><th>판단이 틀리면</th><td>어떤 일이 생기고, 어떻게 대비할 수 있나요?</td></tr>
         </tbody>
       </table>
     </div>
-    <p>발표할 때는 "이 서비스가 더 똑똑해지려면 어떤 데이터가 더 필요할까?"를 한 문장으로 덧붙여요.</p>
+    <p>발표할 때는 "이 서비스가 더 똑똑해지려면 어떤 데이터가 더 필요할까?"를 한 문장으로 덧붙여요(활동지 3번). 다 쓴 활동지는 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
   <Memo id="d02p1-card" label="우리 모둠의 사례와 '더 필요한 데이터' 한 문장" rows={3} />
 

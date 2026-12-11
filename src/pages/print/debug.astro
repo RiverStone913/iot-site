@@ -1,0 +1,60 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+// 기록 한 건의 칸. name은 저장 이름(rec{n}-{name})이므로 바꾸지 않는다.
+const cols = [
+  { name: 'when', head: '언제', hint: '예: 10일차 3교시' },
+  { name: 'symptom', head: '증상', hint: '무엇이 어떻게 안 되나요?' },
+  { name: 'value', head: '근거가 된 값', hint: '무엇이 얼마로 찍혔나요? (11일차부터)' },
+  { name: 'guess', head: '가설', hint: '어디가 문제일까요?' },
+  { name: 'check', head: '확인한 방법', hint: '한 번에 하나만' },
+  { name: 'result', head: '결과', hint: '가설이 맞았나요?' },
+  { name: 'fix', head: '고친 것', hint: '무엇을 바꿨나요?' },
+];
+const records = [1, 2, 3, 4];
+---
+<Worksheet
+  key="debug"
+  title="기록지 · 디버깅 기록지"
+  description="10일차 3교시와 11일차 2교시에 쓰는 디버깅 기록지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '10일차', href: periodUrl(10, 3) }, { label: '디버깅 기록지' }]}
+  teacherLink="teacher/10/#p3"
+  eyebrow="10일차 3교시 · 11일차 2교시 · 기록지"
+  heading="디버깅 기록지"
+  intro="10일차에 쓰기 시작해 11일차에 이어서 써요. 같은 기기로 열면 앞서 쓴 기록이 그대로 있어요."
+  back={{ href: periodUrl(10, 3) + '#debug', label: '10일차 디버깅 안내' }}
+  upload="10일차·11일차 게시물"
+  who="solo"
+  sub="사물 인터넷과 자동화 · 10~11일차"
+  sheetTitle="디버깅 기록지"
+>
+  <Fragment slot="screen">
+    <p class="ws-hint"><a href={periodUrl(11, 2) + '#debug'}>11일차 안내</a> · 수행평가 ③ 시간에는 이 쪽을 쓰지 않고 선생님이 나눠 주는 기록지에 적어요.</p>
+  </Fragment>
+
+  <p class="ws__note" style="margin-top:0">한 번에 하나만 확인하고 적어요. "안 돼요" 대신 <strong>무엇이 얼마로 찍혔는지</strong>를 적으면 원인을 좁히기 쉬워요.</p>
+  {records.map((n) => (
+    <div class="ws__keep">
+      <p class="ws__step"><b>{n}</b> 기록 {n}</p>
+      <table class="ws__rows ws__debug">
+        <tbody>
+          {cols.map((c) => (
+            <tr>
+              <th>{c.head}</th>
+              <td>{c.name === 'when'
+                ? <input type="text" name={`rec${n}-${c.name}`} aria-label={`기록 ${n}: ${c.head}`} maxlength="40" placeholder={c.hint} />
+                : <textarea name={`rec${n}-${c.name}`} aria-label={`기록 ${n}: ${c.head}`} rows="1" maxlength="300" placeholder={c.hint}></textarea>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ))}
+</Worksheet>
+
+<style is:global>
+  .ws .ws__debug th { width: 30mm; padding-top: 1.5mm; padding-bottom: 1.5mm; }
+  .ws .ws__debug textarea { min-height: 9mm; }
+  @media (max-width: 640px) { .ws .ws__debug th { width: 22mm; } }
+</style>

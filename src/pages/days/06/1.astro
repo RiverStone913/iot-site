@@ -32,6 +32,7 @@ const carItems = [
   { text: '브레이크를 걸고 운전대를 돌린다', answer: 2 },
   { text: 'GPS와 라이다로 내 위치를 안다', answer: 0 },
 ];
+import { u } from '../../../lib/url.js';
 ---
 <Lesson
   day={6}
@@ -145,20 +146,16 @@ const carItems = [
 
   <h2 id="mine">활동: 우리 학교의 센서 시스템 분석하기</h2>
   <Activity title="하나 골라 분석하기" time="약 8분" kind="짝과 함께">
-    <p>학교에 있는 센서 시스템을 하나 골라 아래 틀로 분석해요. 예: 현관 자동문, 복도 조명, 화재 감지기, 도서관 도난 방지 문, 정수기, 교실 냉난방기.</p>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>항목</th><th>내용</th></tr></thead>
-        <tbody>
-          <tr><th>입력: 어떤 센서가 무엇을 감지하나</th><td class="blank-cell"></td></tr>
-          <tr><th>처리: 무엇을 기준으로 판단하나</th><td class="blank-cell"></td></tr>
-          <tr><th>출력: 무엇이 움직이거나 알리나</th><td class="blank-cell"></td></tr>
-          <tr><th>틀리면: 헛경보일 때와 놓쳤을 때 생기는 일</th><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p>학교에 있는 센서 시스템을 하나 골라 짝 활동지에 분석해요. 예: 현관 자동문, 복도 조명, 화재 감지기, 도서관 도난 방지 문, 정수기, 교실 냉난방기.</p>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/school-sensor/')} target="_blank" rel="noopener">짝 활동지 열기 (새 창)</a></p>
+    <ul>
+      <li><strong>입력</strong>: 어떤 센서가 무엇을 감지하나</li>
+      <li><strong>처리</strong>: 무엇을 기준으로 판단하나</li>
+      <li><strong>출력</strong>: 무엇이 움직이거나 알리나</li>
+      <li><strong>틀리면</strong>: 헛경보일 때와 놓쳤을 때 생기는 일</li>
+    </ul>
+    <p>짝과 한 기기로 열어 화면에서 바로 쓰고, 다 쓰면 PDF로 저장해 구글 클래스룸에 올려요.</p>
   </Activity>
-  <Memo id="d06p1-mine" label="내가 분석한 시스템 (입력 / 처리 / 출력 / 틀리면)" rows={4} />
   <Reveal label="예시 보기: 화재 감지기">
     <ul>
       <li><strong>입력</strong>: 연기 감지 센서, 열 감지 센서</li>

@@ -1,0 +1,54 @@
+---
+import Worksheet from '../../components/Worksheet.astro';
+import { periodUrl } from '../../lib/url.js';
+
+const systems = ['현관 자동문', '복도 조명', '화재 감지기', '도서관 도난 방지 문', '정수기', '교실 냉난방기', '그 밖의 것'];
+// name은 저장 이름이다. 학기 중에 바꾸지 않는다.
+const rows = [
+  { name: 'input', head: '입력', ask: '어떤 센서가 무엇을 감지하나요?' },
+  { name: 'process', head: '처리', ask: '무엇을 기준으로 판단하나요?' },
+  { name: 'output', head: '출력', ask: '무엇이 움직이거나 알리나요?' },
+  { name: 'false', head: '틀리면 ①<br />헛경보', ask: '없는데 있다고 판단하면 어떤 일이 생기나요?' },
+  { name: 'miss', head: '틀리면 ②<br />놓침', ask: '있는데 없다고 판단하면 어떤 일이 생기나요?' },
+];
+---
+<Worksheet
+  key="school-sensor"
+  title="짝 활동지 · 우리 학교의 센서 시스템"
+  description="6일차 1교시 짝 활동 '하나 골라 분석하기'의 활동지. 화면에서 바로 쓰고 인쇄하거나 PDF로 저장해요."
+  crumbs={[{ label: '6일차', href: periodUrl(6, 1) }, { label: '짝 활동지' }]}
+  teacherLink="teacher/06/#p1"
+  eyebrow="6일차 1교시 · 짝 활동지"
+  heading="짝 활동지: 우리 학교의 센서 시스템"
+  intro="짝과 한 기기로 열어 아래 칸에 바로 써요."
+  back={{ href: periodUrl(6, 1) + '#mine', label: '활동 안내로 돌아가기' }}
+  upload="6일차 게시물"
+  who="pair"
+  sub="사물 인터넷과 자동화 · 6일차 1교시 짝 활동"
+  sheetTitle="우리 학교의 센서 시스템 분석"
+>
+  <fieldset class="ws__pick">
+    <legend class="ws__step"><b>1</b> 분석할 시스템 하나를 골라요.</legend>
+    {systems.map((s) => <label><input type="radio" name="system" value={s} /> <span>{s}</span></label>)}
+  </fieldset>
+  <table class="ws__rows" style="margin-top:2mm">
+    <tbody>
+      <tr><th><label for="ws-where">이름과 자리</label><br /><small>그 밖의 것이면 이름도</small></th><td><input id="ws-where" name="where" type="text" maxlength="80" placeholder="예: 본관 1층 현관 자동문" /></td></tr>
+    </tbody>
+  </table>
+
+  <p class="ws__step"><b>2</b> 입력 → 처리 → 출력으로 나누고, 판단이 틀릴 때를 두 가지로 생각해요.</p>
+  <table class="ws__rows">
+    <tbody>
+      {rows.map((r) => (
+        <tr>
+          <th><Fragment set:html={r.head} /><br /><small>{r.ask}</small></th>
+          <td><textarea name={r.name} aria-label={`${r.head.replace('<br />', ' ')}: ${r.ask}`} maxlength="400"></textarea></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+
+  <p class="ws__step"><label for="ws-worse"><b>3</b> 이 시스템에서는 헛경보와 놓침 가운데 무엇이 더 큰 문제일까요? 그 까닭은?</label></p>
+  <textarea id="ws-worse" name="worse" class="ws__box" rows="2" maxlength="300"></textarea>
+</Worksheet>

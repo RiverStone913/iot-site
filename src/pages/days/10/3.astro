@@ -179,17 +179,9 @@ const whereItems = [
       <li>코드의 <code>'1'</code>을 <code>'I'</code>(대문자 아이)로 바꿔 올린다</li>
       <li>부저의 선 하나를 뺀다</li>
     </ul>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>증상</th><th>가설 (어디가 문제일까)</th><th>확인한 방법</th><th>결과</th><th>고친 것</th></tr></thead>
-        <tbody>
-          <tr><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-          <tr><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td><td class="blank-cell"></td></tr>
-        </tbody>
-      </table>
-    </div>
+    <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/debug/')} target="_blank" rel="noopener">디버깅 기록지 열기 (새 창)</a></p>
+    <p>기록지는 혼자 하나씩 써요. 칸은 증상, 가설, 확인한 방법, 결과, 고친 것이에요. 11일차와 프로젝트에서도 같은 기록지에 이어서 써요.</p>
   </Activity>
-  <Memo id="d10p3-debug" label="내 디버깅 기록 (증상 / 가설 / 확인한 방법 / 결과 / 고친 것)" rows={4} placeholder="예: 켜기를 눌러도 LED가 안 켜짐 / 글자가 안 오는 것 같다 / 시리얼 모니터 확인 / I가 찍힘 / 조건문의 글자를 1로 고침" />
   <Quiz q="앱에는 '연결됨'이 뜨는데 시리얼 모니터에 아무 글자도 찍히지 않아요. 가장 먼저 볼 곳은?" options={['LED의 방향', '부저의 선', '앱의 UUID 두 줄과 보드의 4·5번 핀', '조건문의 대소문자']} answer={2}>
     연결(②)은 됐고 글자가 오지 않으니(③) 그 사이를 봐요. LED, 부저, 조건문은 글자가 온 뒤의 일이에요.
   </Quiz>
