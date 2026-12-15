@@ -200,7 +200,7 @@ import Memo from '../../../components/Memo.astro';
     <p>시리얼 모니터를 닫고 <a href={u('lab/')} target="_blank" rel="noopener">센서 데이터 실험실</a>을 열어 "보드 연결"을 눌러 보세요. 손잡이를 돌리는 대로 그래프가 움직여요. 4월부터 센서 값을 볼 때 이 도구를 써요. 다 본 뒤에는 "연결 끊기"를 눌러야 다시 업로드할 수 있어요.</p>
   </Callout>
   <Fill>
-    <p><code>analogRead</code>가 돌려주는 값의 범위는 0부터 <Blank answer="1023" label="첫째 빈칸" />까지예요. <code>analogWrite</code>에 넣을 수 있는 값의 범위는 0부터 <Blank answer="255" label="둘째 빈칸" />까지예요.</p>
+    <p><code>analogRead</code>가 돌려주는 값의 범위는 0부터 <Blank answer="1023" label="첫째 빈칸" hints={["가변저항 손잡이를 끝까지 돌렸을 때 시리얼 모니터에 나온 값이에요.", "5V일 때의 값이에요. 천보다 조금 커요."]} />까지예요. <code>analogWrite</code>에 넣을 수 있는 값의 범위는 0부터 <Blank answer="255" label="둘째 빈칸" hints={["map 함수로 바꾼 뒤의 범위에서 가장 큰 값이에요.", "2일차에 LED를 가장 밝게 켤 때 넣은 값과 같아요."]} />까지예요.</p>
   </Fill>
 
   <h2 id="fan">실습 4: 속도 조절 선풍기</h2>

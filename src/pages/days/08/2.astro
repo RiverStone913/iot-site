@@ -219,7 +219,7 @@ void loop() {
   </figure>
   <CodeBlock code={heart} title="하트와 웃는 얼굴 번갈아 보여 주기" result="1초마다 하트와 웃는 얼굴이 바뀌어요." />
   <Fill>
-    <p>한 줄의 가운데 네 칸만 켜려면 <code>B<Blank answer="00111100" label="첫째 빈칸" /></code>이라고 적어요. <code>B11111111</code>은 한 줄에서 LED <Blank answer="8" label="둘째 빈칸" />개를 켜요. 그림 하나를 그리려면 <code>setRow</code>를 <Blank answer="8" label="셋째 빈칸" />번 불러요.</p>
+    <p>한 줄의 가운데 네 칸만 켜려면 <code>B<Blank answer="00111100" label="첫째 빈칸" hints={["B 뒤의 숫자 여덟 개가 한 줄의 LED 여덟 개예요. 1은 켜기, 0은 끄기예요.", "양쪽 끝의 두 칸씩은 끄고, 가운데 네 칸만 켜요."]} /></code>이라고 적어요. <code>B11111111</code>은 한 줄에서 LED <Blank answer="8" label="둘째 빈칸" hints={["1이 몇 개인지 세어 보세요.", "B 뒤의 숫자는 모두 여덟 자리이고, 전부 1이에요.", "한 줄의 LED가 모두 켜져요. 도트 매트릭스의 가로 칸 수와 같아요."]} />개를 켜요. 그림 하나를 그리려면 <code>setRow</code>를 <Blank answer="8" label="셋째 빈칸" hints={["setRow는 한 번에 한 줄을 그려요.", "도트 매트릭스는 모두 몇 줄인가요?", "가로 칸 수와 세로 줄 수가 같아요."]} />번 불러요.</p>
   </Fill>
   <Activity title="내 그림 만들기" time="약 8분" kind="실습">
     <p>아래 그림판에서 칸을 눌러 원하는 그림(화살표, 글자, 날씨 기호 등)을 그려요. 줄마다 0과 1이 저절로 바뀌고, 그 아래에 <code>byte mine[8] = &#123; … &#125;;</code> 꼴의 코드가 나와요. "복사"를 눌러 하트 코드의 그림 배열 옆에 붙여 넣고, <code>loop</code>에서 <code>show(mine);</code>으로 띄워요.</p>

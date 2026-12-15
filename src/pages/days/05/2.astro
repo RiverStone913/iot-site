@@ -195,7 +195,7 @@ void loop() {
     <p><code>constrain(값, 최소, 최대)</code>는 값이 범위를 벗어나면 끝값으로 잘라 줘요. 센서 값이 BRIGHT보다 작거나 DARK보다 크면 <code>map</code>의 결과가 0보다 작거나 255보다 커질 수 있어서, 그런 값을 잘라 내요.</p>
   </Callout>
   <Fill>
-    <p>위 코드에서 BRIGHT가 200, DARK가 800일 때 센서 값이 500이면 <code>map</code>의 결과는 약 <Blank answer="127|128" label="첫째 빈칸" />이에요. 센서 값이 900이면 <code>constrain</code>을 거친 뒤의 값은 <Blank answer="255" label="둘째 빈칸" />예요.</p>
+    <p>위 코드에서 BRIGHT가 200, DARK가 800일 때 센서 값이 500이면 <code>map</code>의 결과는 약 <Blank answer="127|128" label="첫째 빈칸" hints={["500은 BRIGHT(200)와 DARK(800)의 어디쯤인가요?", "한가운데예요. 그러면 결과도 0과 가장 큰 밝기 값의 한가운데예요.", "가장 큰 밝기 값을 2로 나눠 보세요. 소수점 아래는 버려요."]} />이에요. 센서 값이 900이면 <code>constrain</code>을 거친 뒤의 값은 <Blank answer="255" label="둘째 빈칸" hints={["900은 DARK(800)보다 커요. map의 결과가 범위를 넘어가요.", "constrain(값, 최소, 최대)는 범위를 넘은 값을 끝값으로 잘라요. 코드에서 최대는 얼마였나요?"]} />예요.</p>
   </Fill>
   <h3>도전</h3>
   <ol>

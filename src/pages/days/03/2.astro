@@ -263,7 +263,7 @@ const labelSample = `value,label
 
   <h2 id="check">개념 확인 문제</h2>
   <Fill q="빈칸을 채워 정리해 보세요.">
-    <p>핀의 상태를 읽는 명령은 <Blank answer="digitalRead|digitalRead()" label="첫째 빈칸" />예요. <code>INPUT_PULLUP</code>으로 설정한 핀은 버튼을 누르지 않으면 <Blank answer="HIGH|high|1" label="둘째 빈칸" />, 누르면 <Blank answer="LOW|low|0" label="셋째 빈칸" />가 돼요.</p>
+    <p>핀의 상태를 읽는 명령은 <Blank answer="digitalRead|digitalRead()" label="첫째 빈칸" hints={["digitalWrite는 핀에 값을 \"쓰는\" 명령이었어요. 이것은 반대로 \"읽는\" 명령이에요.", "실습 코드에서 버튼 핀의 값을 변수에 담는 줄을 다시 보세요."]} />예요. <code>INPUT_PULLUP</code>으로 설정한 핀은 버튼을 누르지 않으면 <Blank answer="HIGH|high|1" label="둘째 빈칸" hints={["INPUT_PULLUP은 핀을 보드 안에서 5V 쪽으로 끌어올려 둬요.", "실습 코드의 주석 \"안 누르면 ○○○\"를 다시 보세요."]} />, 누르면 <Blank answer="LOW|low|0" label="셋째 빈칸" hints={["버튼을 누르면 핀이 GND와 이어져요.", "실습 코드에서 \"눌렸으면\"을 확인하는 if 문을 다시 보세요.", "숫자로는 0이에요. \"낮다\"는 뜻의 영어 낱말이에요."]} />가 돼요.</p>
   </Fill>
   <Quiz n="1" q="pinMode(5, INPUT)으로만 설정하고 아무것도 연결하지 않은 핀을 읽으면?" options={['항상 0이 나온다', '항상 1이 나온다', '0과 1이 제멋대로 나온다', '오류가 나서 업로드되지 않는다']} answer={2}>
     연결되지 않은 입력 핀은 "떠 있어서" 주변 잡음에 따라 값이 바뀌어요. 그래서 INPUT_PULLUP으로 평소 값을 정해 둬요.
