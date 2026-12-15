@@ -410,24 +410,94 @@ $$('[data-order]').forEach((box) => {
 /* 빈칸 채우기 */
 // 띄어쓰기, 대소문자, 전각 문자(ＰＷＭ), 앞뒤에 붙은 문장 부호와 괄호는 구분하지 않는다
 const norm = (s) => s.normalize('NFKC').replace(/[\s.,!?~'"`()\[\]·:;]+/g, '').toLowerCase();
+// 힌트: 틀린 칸마다 한 단계씩, 많아야 세 단계까지 연다.
+// - 쪽에서 쓴 힌트(<Blank hints={[…]} />)가 먼저 나오고, 모자란 단계는 정답의 모양으로 만든 힌트(글자 수 → 첫 글자 → 초성이나 끝 글자)로 채운다.
+// - 모양 힌트는 정답을 통째로 알려 주지 않는다(한 글자짜리 답에는 첫 글자 힌트를 만들지 않는다).
+// - 빈 칸이거나 바로 앞에 틀린 답을 그대로 다시 낸 칸은 단계가 올라가지 않는다. 힌트를 보고 새로 답해야 다음 힌트가 열린다.
+const HINT_MAX = 3;
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function shapeHints(answer) {
+  const a = [...answer.trim()];
+  const n = a.length;
+  const isNum = /^[\d.\-]+$/.test(answer.trim());
+  const isKo = a.every((c) => /[가-힣\s]/.test(c));
+  const kind = isNum ? '숫자' : isKo ? '한글' : /^[\x20-\x7e]+$/.test(answer) ? '영문·기호' : '글자';
+  const out = [isNum ? `숫자 ${n}자리예요.` : `${kind} ${n}글자예요.`];
+  if (n >= 2) out.push(isNum ? `첫 숫자는 ${a[0]}이에요.` : `첫 글자는 "${a[0]}"예요.`);
+  if (n >= 3) {
+    if (isKo) out.push(`초성은 "${a.map((c) => (c === ' ' ? ' ' : CHO[Math.floor((c.charCodeAt(0) - 0xac00) / 588)])).join('')}"예요.`);
+    else out.push(isNum ? `첫 숫자는 ${a[0]}, 끝 숫자는 ${a[n - 1]}이에요.` : `"${a[0]}"로 시작해서 "${a[n - 1]}"로 끝나요.`);
+  }
+  return out;
+}
+function hintsOf(inp) {
+  let own = [];
+  try { own = JSON.parse(inp.dataset.hints || '[]'); } catch { own = []; }
+  own = own.filter((h) => typeof h === 'string' && h.trim()).slice(0, HINT_MAX);
+  const shape = shapeHints(inp.dataset.answer.split('|')[0]);
+  const need = HINT_MAX - own.length;
+  return own.concat(need > 0 ? shape.slice(-need) : []);
+}
+
 $$('[data-fill]').forEach((box) => {
   const inputs = $$('input[data-answer]', box);
   const fb = box.querySelector('[data-fb]');
+  const hintBox = box.querySelector('[data-hints-box]');
+  const state = inputs.map((inp) => ({ hints: hintsOf(inp), level: 0, last: null }));
+
+  const drawHints = () => {
+    if (!hintBox) return;
+    hintBox.replaceChildren();
+    inputs.forEach((inp, i) => {
+      const st = state[i];
+      if (st.level === 0 || inp.dataset.state === 'ok') return;
+      st.hints.slice(0, st.level).forEach((text, k) => {
+        const li = document.createElement('li');
+        const b = document.createElement('b');
+        b.textContent = `${inputs.length > 1 ? `${inp.getAttribute('aria-label')} · ` : ''}힌트 ${k + 1}/${st.hints.length}`;
+        li.append(b, text);
+        hintBox.append(li);
+      });
+    });
+    hintBox.hidden = hintBox.children.length === 0;
+  };
+
   box.querySelector('[data-check]')?.addEventListener('click', () => {
     let right = 0;
-    inputs.forEach((inp) => {
+    let opened = 0; // 이번에 새로 연 힌트
+    let empty = 0;
+    let same = 0;
+    let spent = 0; // 힌트를 다 연 칸
+    inputs.forEach((inp, i) => {
+      const st = state[i];
+      const value = norm(inp.value);
       const answers = inp.dataset.answer.split('|').map(norm);
-      const ok = answers.includes(norm(inp.value));
+      const ok = answers.includes(value);
       inp.dataset.state = ok ? 'ok' : 'no';
-      if (ok) right += 1;
+      if (ok) { right += 1; return; }
+      if (!value) { empty += 1; return; }
+      if (value === st.last) { same += 1; return; }
+      st.last = value;
+      if (st.level < st.hints.length) { st.level += 1; opened += 1; }
+      else spent += 1;
     });
     const all = right === inputs.length;
-    setFb(fb, all, '모두 맞았어요.', `${inputs.length}칸 중 ${right}칸 맞았어요.`);
+    let tail = '';
+    if (!all) {
+      if (opened) tail = ' 아래에 힌트를 열었어요. 힌트를 보고 다시 답해 보세요.';
+      else if (spent) tail = ' 힌트를 모두 열었어요. 본문을 다시 읽어 보거나 선생님께 물어보세요.';
+      else if (same) tail = ' 같은 답이에요. 다른 답을 적어야 다음 힌트가 열려요.';
+      else if (empty) tail = ' 빈 칸에는 힌트가 열리지 않아요. 생각나는 답을 적고 확인해 보세요.';
+    }
+    setFb(fb, all, '모두 맞았어요.', `${inputs.length}칸 중 ${right}칸 맞았어요.${tail}`);
+    drawHints();
     record(box, all, right, inputs.length);
   });
   box.querySelector('[data-reset]')?.addEventListener('click', () => {
     inputs.forEach((inp) => { inp.value = ''; delete inp.dataset.state; });
+    state.forEach((st) => { st.level = 0; st.last = null; });
     if (fb) fb.hidden = true;
+    drawHints();
   });
 });
 
