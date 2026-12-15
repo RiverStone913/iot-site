@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
+import { days } from '../../data/course.js';
+import { codes, codesOf } from '../../lib/codes.js';
+import { u, pad } from '../../lib/url.js';
+
+const withCode = days.filter((d) => d.ready && codesOf(d.n).length > 0);
+---
+<Base title="교사용 · 예제 코드 공개" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '예제 코드 공개' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>예제 코드 공개</h1>
+  <p class="lead">교시 쪽의 예제 코드 {codes.length}개를 하나씩 학생 화면에 보일지 숨길지 골라요. 처음에는 모두 보여요.</p>
+  <Callout type="teacher" title="쓰는 법">
+    <ul>
+      <li>교사용 열쇠를 넣고 코드 옆의 <strong>숨기기 / 보이기</strong>를 누르면 바로 저장돼요. 학생이 열어 둔 화면에도 <strong>30초 안에</strong> 반영돼요(새로 고치지 않아도 돼요).</li>
+      <li>숨긴 코드의 자리에는 제목과 "아직 공개되지 않았어요"라는 안내, 그리고 <strong>기대하는 동작</strong>이 남아요. 학생이 먼저 스스로 짜 보게 한 뒤 코드를 열어 줄 때 쓰기 좋아요.</li>
+      <li>이 기기(교사용 기기)로 학생용 쪽을 열면 숨긴 코드도 보이고, 제목 옆에 "학생 화면에서는 숨김"이라고 표시돼요.</li>
+      <li>같은 스위치가 일차별 운영 메모(예: <a href={u('teacher/02/#codes')}>2일차</a>)에도 있어요. 어느 쪽에서 바꿔도 같아요.</li>
+      <li>기록 서버에 닿지 못하는 학생 기기에서는 수업이 멈추지 않도록 코드가 모두 보여요.</li>
+      <li><strong>숨겨도 쪽의 원본(소스 보기)에는 코드가 들어 있어요.</strong> 수행평가의 답을 지키는 용도로는 쓰지 마세요.</li>
+      <li>코드의 제목을 고치면 그 코드는 새 코드로 여겨져 다시 "보임"이 돼요.</li>
+    </ul>
+  </Callout>
+
+  <div class="mon-form">
+    <label>교사용 열쇠 <input type="password" data-cs-key autocomplete="off" /></label>
+  </div>
+
+  <p class="code-switch__jump">{withCode.map((d) => <a href={`#d${pad(d.n)}`}>{d.n}일차</a>)}</p>
+
+  {withCode.map((d) => (
+    <>
+      <h2 id={`d${pad(d.n)}`}>{d.n}일차 · {d.title}</h2>
+      <CodeSwitch day={d.n} keyInput={false} />
+    </>
+  ))}
+</Base>

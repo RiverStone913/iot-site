@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 
@@ -60,6 +61,10 @@ const ch3 = `// 똑똑한 신호등 도전 1: 규칙 하나 더
     <li>2교시 "데이터 기록" 실습에서 스프레드시트를 쓴다. 컴퓨터실 PC에서 열 수 있는 프로그램을 정해 둔다.</li>
     <li><a href={u('teacher/monitor/')}>풀이 모니터링 화면</a>을 교사용 PC에 띄워 둔다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={2} />
 
   <h2 id="p1">1교시 · 어디에 쓰일까?</h2>
   <p><a href={periodUrl(2, 1)}>학생용 쪽 열기</a></p>

@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 
@@ -68,6 +69,10 @@ const ch3 = `// 초인종 도전 1: 세 번째 방문마다 더 높은 딩동
     <li>회로는 2교시부터 3교시 끝까지 쌓아 가며 쓴다. 버튼 D5·D6, 3색 LED 모듈 D9·D10·D11, 부저 D8. 중간에 정리시키지 않는다.</li>
     <li>3교시는 소리가 크다. 옆 교실 수업을 확인하고, "확인이 끝나면 USB를 뽑는다"를 먼저 약속한다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={3} />
 
   <h2 id="p1">1교시 · 디바이스의 속을 보자</h2>
   <p><a href={periodUrl(3, 1)}>학생용 쪽 열기</a></p>

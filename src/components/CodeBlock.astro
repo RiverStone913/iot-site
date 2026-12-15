@@ -1,12 +1,18 @@
 ---
 import { Code } from 'astro:components';
+import { codeId, pageOf } from '../lib/codes.js';
 const { code, lang = 'cpp', title = '아두이노 스케치', result = '' } = Astro.props;
+// 교시 쪽의 코드에는 이름표가 붙는다. 교사용 "예제 코드 공개"에서 숨긴 코드는 학생 화면에서 가려진다(scripts/codes.js).
+const page = pageOf(Astro.url.pathname);
+const id = page ? codeId(page, title) : '';
 ---
-<div class="code">
+<div class="code" id={id ? `code-${id}` : undefined} data-code-id={id || undefined}>
   <div class="code__bar">
     <span>{title}</span>
+    {id && <span class="code__flag" data-code-flag hidden>학생 화면에서는 숨김</span>}
     <button type="button" class="code__copy" data-copy>코드 복사</button>
   </div>
   <Code code={code} lang={lang} theme="dark-plus" />
+  {id && <p class="code__closed" data-code-closed hidden>이 코드는 아직 공개되지 않았어요. 선생님이 공개하면 이 자리에 나타나요.</p>}
   {result && <div class="code__result"><b>기대하는 동작</b>{result}</div>}
 </div>

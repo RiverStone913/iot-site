@@ -1,0 +1,140 @@
+---
+// 교사용: 한 일차의 예제 코드마다 학생 화면에 보일지 숨길지 고르는 스위치. 교사용 열쇠가 있어야 바뀐다.
+// 숨긴 코드의 목록은 기록 서버(스크립트 속성 codes_hidden)에 있고, 학생 화면은 30초마다 확인한다(scripts/codes.js).
+// keyInput={false} 이면 열쇠 칸을 그리지 않고 쪽에 있는 다른 열쇠 칸([data-cs-key])을 함께 쓴다(teacher/codes).
+import { codesOf } from '../lib/codes.js';
+import { getDay } from '../data/course.js';
+import { periodUrl } from '../lib/url.js';
+
+const { day, keyInput = true } = Astro.props;
+const list = codesOf(day);
+const d = getDay(day);
+const periods = (d?.periods || [])
+  .map((p) => ({ ...p, codes: list.filter((c) => c.period === p.n) }))
+  .filter((p) => p.codes.length > 0);
+---
+{list.length > 0 && (
+  <div class="code-switch" data-code-switch data-day={day}>
+    <p class="mon-state" data-cs-now role="status">지금 상태를 확인하는 중…</p>
+    <div class="mon-form">
+      {keyInput && <label>교사용 열쇠 <input type="password" data-cs-key autocomplete="off" /></label>}
+      <button type="button" class="btn btn--ghost" data-cs-all="show">{day}일차 코드 모두 보이기</button>
+      <button type="button" class="btn btn--ghost" data-cs-all="hide">{day}일차 코드 모두 숨기기</button>
+    </div>
+    {periods.map((p) => (
+      <div class="code-switch__period" data-cs-period>
+        <p class="code-switch__head">
+          <strong>{p.n}교시 · {p.title}</strong>
+          <span class="code-switch__bulk">
+            <button type="button" class="linkbtn" data-cs-period-set="show">이 교시 모두 보이기</button>
+            <button type="button" class="linkbtn" data-cs-period-set="hide">이 교시 모두 숨기기</button>
+          </span>
+        </p>
+        <ul class="code-switch__list">
+          {p.codes.map((c) => (
+            <li data-cs-item={c.id}>
+              <a href={`${periodUrl(day, p.n)}#code-${c.id}`} target="_blank" rel="noopener">{c.title}</a>
+              {c.text && <small>(코드가 아닌 출력 예)</small>}
+              <span class="code-switch__state" data-cs-state>확인 중</span>
+              <button type="button" class="btn btn--ghost code-switch__btn" data-cs-toggle disabled>…</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <p class="mon-state" data-cs-msg role="status"></p>
+  </div>
+)}
+
+<script>
+  import { post, siteData, forgetSiteData, teacherKey, ERR } from '../scripts/sitedata.js';
+
+  const boxes = [...document.querySelectorAll('[data-code-switch]')];
+  if (boxes.length) {
+    const OLD = '기록 서버의 스크립트가 예전 판이에요. backend/설치 안내.md 의 "예제 코드 공개 기능"대로 Code.gs 를 새 판으로 바꾸고 새 버전으로 배포해 주세요.';
+    const keyEl = document.querySelector('[data-cs-key]');
+    const items = [...document.querySelectorAll('[data-cs-item]')];
+    let hidden = null; // 숨긴 코드 id 의 Set. 아직 모르면 null
+    let busy = false;
+
+    const sayAll = (attr, text, bad) => boxes.forEach((b) => {
+      const n = b.querySelector(`[data-cs-${attr}]`);
+      n.textContent = text;
+      n.dataset.state = bad ? 'no' : 'ok';
+    });
+    const say = (box, text, bad) => {
+      sayAll('msg', '');
+      const n = box.querySelector('[data-cs-msg]');
+      n.textContent = text;
+      n.dataset.state = bad ? 'no' : 'ok';
+    };
+
+    function render() {
+      items.forEach((li) => {
+        const off = hidden ? hidden.has(li.dataset.csItem) : false;
+        const state = li.querySelector('[data-cs-state]');
+        const btn = li.querySelector('[data-cs-toggle]');
+        li.dataset.state = hidden ? (off ? 'hidden' : 'shown') : 'unknown';
+        state.textContent = hidden ? (off ? '숨김' : '보임') : '확인 중';
+        btn.textContent = off ? '보이기' : '숨기기';
+        btn.disabled = !hidden || busy;
+        btn.setAttribute('aria-label', `${li.querySelector('a').textContent}: 학생 화면에 ${off ? '보이기' : '숨기기'}`);
+      });
+      boxes.forEach((b) => {
+        const mine = [...b.querySelectorAll('[data-cs-item]')];
+        const n = mine.filter((li) => hidden && hidden.has(li.dataset.csItem)).length;
+        const now = b.querySelector('[data-cs-now]');
+        if (hidden) {
+          now.textContent = n === 0 ? `코드 ${mine.length}개가 모두 학생 화면에 보여요.` : `코드 ${mine.length}개 가운데 ${n}개를 숨겼어요.`;
+          now.dataset.state = 'ok';
+        }
+        b.querySelectorAll('[data-cs-all], [data-cs-period-set]').forEach((x) => { x.disabled = !hidden || busy; });
+      });
+    }
+
+    async function change(box, ids, hide) {
+      if (!hidden || busy) return;
+      const want = ids.filter((id) => hidden.has(id) !== hide);
+      if (want.length === 0) { say(box, hide ? '이미 모두 숨겨져 있어요.' : '이미 모두 보여요.'); return; }
+      const key = keyEl ? keyEl.value : '';
+      if (!key) { say(box, '교사용 열쇠를 입력해 주세요.', true); keyEl?.focus(); return; }
+      busy = true; render();
+      say(box, '바꾸는 중…');
+      try {
+        const d = await post({ action: 'codes-set', key, hide: hide ? want : [], show: hide ? [] : want });
+        if (!d.ok) {
+          say(box, d.error === 'unknown-action' ? OLD : ERR[d.error] || `바꾸지 못했어요. (${d.error})`, true);
+        } else {
+          teacherKey(key);
+          forgetSiteData();
+          hidden = new Set(d.codes || []);
+          say(box, `${new Date().toLocaleTimeString('ko-KR')}에 ${want.length}개를 ${hide ? '숨겼어요' : '보이게 했어요'}. 학생 화면에는 30초 안에 반영돼요.`);
+        }
+      } catch { say(box, '기록 서버에 연결하지 못했어요.', true); }
+      busy = false; render();
+    }
+
+    const idsIn = (root) => [...root.querySelectorAll('[data-cs-item]')].map((li) => li.dataset.csItem);
+    boxes.forEach((box) => {
+      box.querySelectorAll('[data-cs-toggle]').forEach((btn) => btn.addEventListener('click', () => {
+        const id = btn.closest('[data-cs-item]').dataset.csItem;
+        change(box, [id], !hidden.has(id));
+      }));
+      box.querySelectorAll('[data-cs-period-set]').forEach((btn) => btn.addEventListener('click', () => {
+        change(box, idsIn(btn.closest('[data-cs-period]')), btn.dataset.csPeriodSet === 'hide');
+      }));
+      box.querySelectorAll('[data-cs-all]').forEach((btn) => btn.addEventListener('click', () => {
+        change(box, idsIn(box), btn.dataset.csAll === 'hide');
+      }));
+    });
+
+    if (keyEl) keyEl.value = teacherKey();
+    render();
+    siteData(true).then((d) => {
+      if (!d) { sayAll('now', '기록 서버에 연결하지 못했어요. 쪽을 새로 고쳐 다시 해 보세요.', true); return; }
+      if (!Array.isArray(d.codes)) { sayAll('now', OLD, true); return; }
+      hidden = new Set(d.codes);
+      render();
+    });
+  }
+</script>

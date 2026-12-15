@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 
@@ -43,6 +44,10 @@ const safe = `// 3교시 도전 1: 3초 동안 글자가 오지 않으면 LED �
     <li><strong>보드 이름</strong>: "IOT + 번호 두 자리"로 통일한다. 두 학교 학생이 섞이면 번호가 겹치지 않게 정해 준다.</li>
     <li>학교 무선망에서 AI 컴패니언 연결(QR)이 막히면, 앱 인벤터의 <strong>빌드 → 안드로이드 앱(.apk)</strong>으로 내려받아 설치하는 방법을 쓴다. 시간이 더 든다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={10} />
 
   <h2 id="iphone">아이폰을 쓰는 학생</h2>
   <p>아이폰용 앱 인벤터는 블루투스(BLE) 확장 파일을 쓸 수 없고, 대신 넣고 있는 기능도 아직 시험판이라 글자 보내기가 안 된다는 보고가 있다. 그래서 두 가지로 대비했다.</p>

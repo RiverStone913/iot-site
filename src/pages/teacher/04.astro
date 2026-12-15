@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 import AssessInfo1 from '../../components/AssessInfo1.astro';
@@ -32,6 +33,10 @@ const ch1 = `// 실습 4 도전 2: 돌릴수록 느려지게 (map의 바꿀 범�
     <li>모터 회로를 미리 한 번 만들어 본다. 아래 "꼭 실물로 확인할 것" 참고.</li>
     <li>1교시 "교실 MQTT" 활동의 주제 세 가지(날씨, 급식, 체육)에 맞는 소식을 두세 개 생각해 둔다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={4} />
 
   <h2 id="p1">1교시 · 기기끼리의 약속</h2>
   <p><a href={periodUrl(4, 1)}>학생용 쪽 열기</a></p>

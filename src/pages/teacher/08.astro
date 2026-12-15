@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 
@@ -33,6 +34,10 @@ const ch = `// 3교시 도전 1: 버튼(D5, INPUT_PULLUP)을 누르는 동안만
     <li><strong>암-수 점퍼선</strong>이 키트에 4개 이상 있는지 확인한다. LCD 뒷면 핀에 바로 꽂는 데 쓴다.</li>
     <li>도트 매트릭스 모듈을 한 번 연결해 <strong>0번 줄 0번 칸이 어느 모서리인지</strong> 확인한다. 모듈의 종류와 놓는 방향에 따라 그림이 돌아가거나 뒤집혀 나온다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={8} />
 
   <h2 id="p1">1교시 · 신호의 모양으로 나누기</h2>
   <p><a href={periodUrl(8, 1)}>학생용 쪽 열기</a></p>

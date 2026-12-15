@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import { u, periodUrl } from '../../lib/url.js';
 ---
 <Base title="교사용 · 13일차 운영 메모" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '13일차' }]}>
@@ -28,6 +29,10 @@ import { u, periodUrl } from '../../lib/url.js';
     <li>회로 보관함과 이름표(학번).</li>
     <li>예비 부품과 예비 보드. 이 날 고장이 가장 많이 드러난다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={13} />
 
   <h2 id="time">세 교시의 시간 배분</h2>
   <div class="table-wrap">

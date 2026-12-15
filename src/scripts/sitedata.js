@@ -1,4 +1,4 @@
-// 기록 서버에 저장된 사이트 설정(수업 일정, 설문지 주소)을 읽는다.
+// 기록 서버에 저장된 사이트 설정(수업 일정, 설문지 주소, 숨긴 예제 코드)을 읽는다.
 // 30초 동안은 이 탭에 적어 둔 것을 다시 쓴다. 서버에 닿지 못하면 null.
 import { TRACK_URL } from '../data/config.js';
 
@@ -29,18 +29,25 @@ function cached() {
 /** 앞서 읽어 둔 값(오래됐어도). 화면을 먼저 그릴 때 쓴다. */
 export const lastSiteData = () => cached()?.data || null;
 
-/** { schedule: {...}|null, forms: {...} } 또는 null */
+let pending = null; // 한 쪽에서 여러 곳이 동시에 물어도 요청은 한 번만 보낸다
+
+/** { schedule: {...}|null, forms: {...}, codes: [숨긴 코드 id]|null(서버가 예전 판) } 또는 null */
 export async function siteData(force = false) {
   const c = cached();
   if (!force && c && Date.now() - c.at < TTL) return c.data;
-  try {
-    const d = await post({ action: 'site-get' });
-    if (d.ok) {
-      const data = { schedule: d.schedule || null, forms: d.forms || {} };
-      try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* 무시 */ }
-      return data;
-    }
-  } catch { /* 서버에 닿지 못함 */ }
+  if (!pending) {
+    pending = post({ action: 'site-get' })
+      .then((d) => {
+        if (!d.ok) return null;
+        const data = { schedule: d.schedule || null, forms: d.forms || {}, codes: Array.isArray(d.codes) ? d.codes : null };
+        try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* 무시 */ }
+        return data;
+      })
+      .catch(() => null) // 서버에 닿지 못함
+      .finally(() => { pending = null; });
+  }
+  const fresh = await pending;
+  if (fresh) return fresh;
   return c ? c.data : null;
 }
 

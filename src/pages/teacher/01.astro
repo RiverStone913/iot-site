@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 
@@ -66,6 +67,10 @@ void loop() {
     <li>2교시 "서비스 해부하기"는 <a href={u('print/service/')}>모둠 활동지</a>를 모둠마다 한 기기에서 열어 화면에 바로 쓴다(인쇄해 둘 필요 없음). 쓴 내용은 그 기기에 저장되고, "인쇄 / PDF로 저장"으로 파일을 만들어 클래스룸에 올린다. 학생이 파일을 올릴 클래스룸 게시물(과제)을 만들어 둔다. 종이로 쓰고 싶은 모둠은 빈 활동지를 인쇄해도 된다.</li>
     <li>서로 다른 학교 학생이 모이므로 이름표나 자리 배치 정하기</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={1} />
 
   <h2 id="p1">1교시 · 오리엔테이션</h2>
   <p><a href={periodUrl(1, 1)}>학생용 쪽 열기</a></p>

@@ -6,6 +6,7 @@
  *  - 교사 쪽: { action: 'read', key, day } 를 보낸다 → 열쇠가 맞으면 그 일차의 기록과 "명단" 시트를 돌려준다.
  *  - 수행평가 안내 공개: { action: 'assess-get' } 은 누구나(공개 여부만), { action: 'assess-set', key, no, open } 은 열쇠가 맞아야 한다.
  *  - 수업 일정과 설문지 주소: { action: 'site-get' } 은 누구나, 'schedule-set' · 'forms-set' · 'forms-read' 는 열쇠가 맞아야 한다.
+ *  - 예제 코드 공개: 숨긴 코드의 목록은 'site-get' 에 함께 실려 나가고, { action: 'codes-set', key, hide, show } 는 열쇠가 맞아야 한다.
  *  - 구글 설문지 만들기: 같은 프로젝트에 Forms.gs 파일을 더하고 makeForms 를 한 번 실행한다(설치 안내.md).
  */
 
@@ -50,7 +51,8 @@ function doPost(e) {
     if (body.action === 'read') return out_(readLog_(body));
     if (body.action === 'assess-get') return out_({ ok: true, assess: assessState_() });
     if (body.action === 'assess-set') return out_(assessSet_(body));
-    if (body.action === 'site-get') return out_({ ok: true, schedule: scheduleState_(), forms: formsState_(false) });
+    if (body.action === 'site-get') return out_({ ok: true, schedule: scheduleState_(), forms: formsState_(false), codes: codesState_() });
+    if (body.action === 'codes-set') return out_(codesSet_(body));
     if (body.action === 'schedule-set') return out_(scheduleSet_(body));
     if (body.action === 'forms-read') return out_(formsRead_(body));
     if (body.action === 'forms-set') return out_(formsSet_(body));
@@ -150,6 +152,45 @@ function assessSet_(body) {
   if (ASSESS_NOS.indexOf(no) < 0) return { ok: false, error: 'bad-no' };
   PropertiesService.getScriptProperties().setProperty('assess_' + no, body.open === true ? 'open' : 'closed');
   return { ok: true, assess: assessState_() };
+}
+
+// ---------- 예제 코드 공개 ----------
+// 스크립트 속성 'codes_hidden'에 학생 화면에서 숨길 예제 코드의 id 목록을 저장한다(예: ["d02p2-1k3x9af", …]).
+// 목록에 없는 코드는 모두 보인다. 교사용 쪽의 "예제 코드 공개"에서 바꾼다.
+const CODE_ID = /^d\d{2}p\d-[0-9a-z]{1,8}$/;
+const CODE_MAX = 400;
+
+function codesState_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('codes_hidden');
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter(function (id) { return CODE_ID.test(String(id)); }) : [];
+  } catch (err) { return []; }
+}
+
+function codesSet_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const ids = function (v) {
+    return (Array.isArray(v) ? v : []).slice(0, CODE_MAX).map(String).filter(function (id) { return CODE_ID.test(id); });
+  };
+  const hide = ids(body.hide);
+  const show = ids(body.show);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const set = {};
+    codesState_().forEach(function (id) { set[id] = true; });
+    hide.forEach(function (id) { set[id] = true; });
+    show.forEach(function (id) { delete set[id]; });
+    const list = Object.keys(set).sort();
+    if (list.length > CODE_MAX) return { ok: false, error: 'too-many' };
+    PropertiesService.getScriptProperties().setProperty('codes_hidden', JSON.stringify(list));
+    return { ok: true, codes: list };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // ---------- 수업 일정 ----------

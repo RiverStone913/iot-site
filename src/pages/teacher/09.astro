@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import { u, periodUrl } from '../../lib/url.js';
 import AssessInfo2 from '../../components/AssessInfo2.astro';
 import AssessSwitch from '../../components/AssessSwitch.astro';
@@ -21,6 +22,10 @@ import { ASSESS_OPEN } from '../../data/config.js';
     <li>DHT 라이브러리(<code>DHT sensor library</code>)가 학생 PC에 설치되어 있는지 확인한다(7일차에 설치).</li>
     <li>수행평가 ② 안내를 학생용 쪽에 보이게 하려면 아래 "공개" 버튼을 누른다.</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={9} />
 
   <h2 id="time">세 교시의 시간 배분</h2>
   <div class="table-wrap">

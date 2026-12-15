@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
+import CodeSwitch from '../../components/CodeSwitch.astro';
 import CodeBlock from '../../components/CodeBlock.astro';
 import { u, periodUrl } from '../../lib/url.js';
 
@@ -24,6 +25,10 @@ const warm = `// 실습 4 도전 2: 따뜻한 색 (빨강 그대로, 초록 절�
     <li>10kΩ 저항(갈색, 검정, 주황)이 키트마다 있는지 확인한다. 330Ω과 섞이기 쉽다.</li>
     <li>교실 조명과 창가 블라인드 상태를 수업 내내 같게 유지한다. 도중에 바뀌면 기준값이 달라진다(이것을 일부러 보여 주는 것도 좋다. 아래 3교시 참고).</li>
   </ul>
+
+  <h2 id="codes">예제 코드 공개</h2>
+  <p>코드마다 학생 화면에 보일지 숨길지 골라요. 누르면 바로 저장되고 학생 화면에는 30초 안에 반영돼요. 숨긴 자리에는 제목과 "기대하는 동작"만 남아요. 쓰는 법과 전체 목록은 <a href={u('teacher/codes/')}>예제 코드 공개</a> 쪽에 있어요.</p>
+  <CodeSwitch day={5} />
 
   <h2 id="p1">1교시 · 세상을 숫자로 바꾸기</h2>
   <p><a href={periodUrl(5, 1)}>학생용 쪽 열기</a></p>
