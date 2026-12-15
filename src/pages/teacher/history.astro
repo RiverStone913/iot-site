@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { changelog, KINDS } from '../../data/changelog.js';
+import { u } from '../../lib/url.js';
+
+const day = (s) => { const [y, m, d] = s.split('-').map(Number); return `${y}년 ${m}월 ${d}일`; };
+const built = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+const latest = changelog[0];
+---
+<Base title="교사용 · 버전 기록" noindex={true} teacher={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '버전 기록' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>버전 기록</h1>
+  <p class="lead">사이트가 언제 무엇이 바뀌었는지 새것부터 적어요. 날짜가 곧 버전 이름이에요.</p>
+  <Callout type="teacher" title="지금 보고 있는 판">
+    <p>가장 최근 기록: <strong>{day(latest.date)}</strong> · {latest.title}<br />이 사이트를 만든(빌드한) 때: {built}</p>
+    <p><span class="ver-tag ver-tag--server">기록 서버 교체</span> 표시가 붙은 변경은 구글 Apps Script의 스크립트를 새 판으로 바꿔 새 버전으로 배포해야 동작해요. 방법은 <code>backend/설치 안내.md</code>에 있어요.</p>
+  </Callout>
+
+  {changelog.map((v, i) => (
+    <section class="ver" aria-labelledby={`v-${v.date}`}>
+      <h2 id={`v-${v.date}`}>{day(v.date)} <small>{v.title}</small>{i === 0 && <span class="ver-tag ver-tag--now">최신</span>}</h2>
+      <ul class="ver__list">
+        {v.items.map((it) => (
+          <li>
+            <span class={`ver-tag ver-tag--${it.kind}`}>{KINDS[it.kind]}</span>
+            <span class="ver__text">
+              {it.text}
+              {it.href && <a href={u(it.href)}>열기</a>}
+              {it.server && <span class="ver-tag ver-tag--server">기록 서버 교체</span>}
+              {it.where && <small class="ver__where">{it.where}</small>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style is:global>
+  .ver h2 small { font-size: 0.62em; font-weight: 600; color: var(--text-soft); margin-left: 8px; }
+  .ver__list { list-style: none; margin: 0; padding: 0; }
+  .ver__list li { display: flex; gap: 10px; align-items: baseline; padding: 7px 0; margin: 0; border-top: 1px solid var(--line); }
+  .ver__list li:first-child { border-top: 0; }
+  .ver__text { flex: 1; min-width: 0; }
+  .ver__where { display: block; color: var(--text-soft); font-size: 0.86rem; }
+  .ver__text a { margin-left: 6px; font-size: 0.9rem; }
+  .ver-tag { display: inline-block; flex: none; width: 5.4em; box-sizing: border-box; text-align: center; font-size: 0.76rem; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; background: #eef1f2; color: var(--text-soft); }
+  .ver-tag--new { background: #e3f3ea; color: #1e7d4f; }
+  .ver-tag--lesson { background: var(--teal-soft); color: var(--teal); }
+  .ver-tag--fix { background: #eef1f2; color: #4a5a60; }
+  .ver-tag--server { width: auto; background: #fdebd6; color: #9a4a06; margin-left: 6px; }
+  .ver-tag--now { width: auto; background: var(--teal); color: #fff; margin-left: 10px; vertical-align: middle; }
+</style>
