@@ -8,6 +8,8 @@
  *  - 수업 일정과 설문지 주소: { action: 'site-get' } 은 누구나, 'schedule-set' · 'forms-set' · 'forms-read' 는 열쇠가 맞아야 한다.
  *  - 예제 코드 공개: 숨긴 코드의 목록은 'site-get' 에 함께 실려 나가고, { action: 'codes-set', key, hide, show } 는 열쇠가 맞아야 한다.
  *  - 학생별 분석: { action: 'summary-rebuild', key, std } 로 "기록"을 줄여 "요약" 시트를 다시 만들고, { action: 'analysis-read', key } 로 요약과 명단을 읽는다(교사용 "학생별 분석").
+ *  - 피드백(2단계): 'roster-codes'(확인 코드 만들기) · 'feedback-add' · 'feedback-list' · 'feedback-set' 은 열쇠가 맞아야 하고,
+ *    { action: 'my-read', school, sid, code } 는 학번과 확인 코드가 맞을 때 그 학생의 요약과 공개된 피드백만 돌려준다.
  *  - 구글 설문지 만들기: 같은 프로젝트에 Forms.gs 파일을 더하고 makeForms 를 한 번 실행한다(설치 안내.md).
  */
 
@@ -21,7 +23,7 @@ const SID_PATTERN = /^\d{4,5}$/;
 const LOG_SHEET = '기록';
 const ROSTER_SHEET = '명단';
 const LOG_HEAD = ['받은 시각', '학교', '학번', '쪽', '문항', '종류', '문항 내용', '정답', '맞은 수', '전체 수', '시도', '기기 시각', '힌트'];
-const ROSTER_HEAD = ['학교', '학번', '이름(선택)'];
+const ROSTER_HEAD = ['학교', '학번', '이름(선택)', '확인 코드'];   // 확인 코드: 학생 대시보드에서 학번과 함께 묻는 4자리
 
 /** 처음 한 번 실행한다. "기록"과 "명단" 시트를 만든다. */
 function setup() {
@@ -60,6 +62,11 @@ function doPost(e) {
     if (body.action === 'codes-set') return out_(codesSet_(body));
     if (body.action === 'summary-rebuild') return out_(summaryRebuild_(body));
     if (body.action === 'analysis-read') return out_(analysisRead_(body));
+    if (body.action === 'roster-codes') return out_(rosterCodes_(body));
+    if (body.action === 'feedback-add') return out_(feedbackAdd_(body));
+    if (body.action === 'feedback-list') return out_(feedbackList_(body));
+    if (body.action === 'feedback-set') return out_(feedbackSet_(body));
+    if (body.action === 'my-read') return out_(myRead_(body));
     if (body.action === 'schedule-set') return out_(scheduleSet_(body));
     if (body.action === 'forms-read') return out_(formsRead_(body));
     if (body.action === 'forms-set') return out_(formsSet_(body));
@@ -162,14 +169,18 @@ function assessSet_(body) {
   return { ok: true, assess: assessState_() };
 }
 
-/** "명단" 시트: [{ school, sid, name, group }]. group 은 편성반(인피만 쓴다, 없으면 ''). */
-function roster_(ss) {
+/** "명단" 시트: [{ school, sid, name, group(편성반, 없으면 ''), code(withCode 일 때만) }]. 열은 머리 줄의 이름으로 찾는다. */
+function roster_(ss, withCode) {
   const roster = [];
   const rs = sheet_(ss, ROSTER_SHEET, ROSTER_HEAD);
   if (rs.getLastRow() > 1) {
-    rs.getRange(2, 1, rs.getLastRow() - 1, ROSTER_HEAD.length).getDisplayValues().forEach(function (r) {
-      const sid = String(r[1]).trim();
-      if (r[0] && sid) roster.push({ school: String(r[0]).trim(), sid: sid, name: String(r[2] || '').trim(), group: String(r[3] || '').trim() });
+    const c = rosterCols_(rs);
+    rs.getRange(2, 1, rs.getLastRow() - 1, c.width).getDisplayValues().forEach(function (r) {
+      const sid = String(r[c.sid]).replace(/^'/, '').trim();
+      if (!r[c.school] || !sid) return;
+      const one = { school: String(r[c.school]).trim(), sid: sid, name: String(r[c.name] || '').trim(), group: c.group >= 0 ? String(r[c.group] || '').trim() : '' };
+      if (withCode) one.code = c.code >= 0 ? String(r[c.code] || '').replace(/^'/, '').trim() : '';
+      roster.push(one);
     });
   }
   return roster;
@@ -279,6 +290,186 @@ function analysisRead_(body) {
   }
   const at = Number(PropertiesService.getScriptProperties().getProperty('summary_at')) || 0;
   return { ok: true, at: at, rows: rows, roster: roster_(ss) };
+}
+
+// ---------- 학생 확인 코드 · 피드백 · 학생 대시보드 (학생별 분석 2단계) ----------
+// - 확인 코드: "명단" 시트의 "확인 코드" 열(학생마다 4자리). 학생 대시보드에서 서버의 기록을 볼 때만 학번과 함께 묻는다.
+//   교사용 "학생별 분석"의 버튼으로 빈 칸을 무작위 4자리로 채운다(roster-codes). 문제 풀이 기록은 지금처럼 학번만으로 보낸다.
+// - 피드백: "피드백" 시트에 쌓는다. 초안은 교사 화면이 분석 결과로 만들어 보낸다(규칙 피드백, feedback-add).
+//   상태: 초안 → 승인 → 공개. 승인할 때 공개 날짜를 정하면 그날부터 학생에게 보이고, 정하지 않으면 "공개"로 바꿀 때 보인다.
+//   "보관"은 학생에게 보이지 않고 목록에서도 기본으로 숨긴다(지우지 않는다).
+// - my-read: 학번 + 확인 코드가 맞을 때 그 학생의 요약과 학생에게 보이는 피드백만 돌려준다.
+const FEEDBACK_SHEET = '피드백';
+const FEEDBACK_HEAD = ['번호', '만든 시각', '학교', '학번', '범위', '출처', '초안', '교사 수정본', '상태', '공개 날짜', '바꾼 시각'];
+const FEEDBACK_STATES = ['초안', '승인', '공개', '보관'];
+
+function todayKst_() {
+  return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
+}
+
+/** "명단" 시트의 열 위치를 머리 줄의 이름으로 찾는다(시트에 열을 끼워 넣어도 맞게). */
+function rosterCols_(rs) {
+  const head = rs.getRange(1, 1, 1, Math.max(rs.getLastColumn(), ROSTER_HEAD.length)).getDisplayValues()[0].map(function (h) { return String(h).trim(); });
+  const at = function (name, fallback) { const i = head.indexOf(name); return i >= 0 ? i : fallback; };
+  return { school: at('학교', 0), sid: at('학번', 1), name: at('이름(선택)', 2), group: at('편성반', -1), code: at('확인 코드', -1), width: head.length };
+}
+
+function rosterCodes_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let made = 0, added = 0;
+  try {
+    const rs = sheet_(ss, ROSTER_SHEET, ROSTER_HEAD);
+    const c = rosterCols_(rs);
+    if (c.code < 0) return { ok: false, error: 'no-code-column' };
+    // 요약에는 있는데 명단에 없는 학생(학번만)을 명단 끝에 더한다.
+    if (body.addMissing === true) {
+      const have = {};
+      if (rs.getLastRow() > 1) rs.getRange(2, 1, rs.getLastRow() - 1, c.width).getDisplayValues().forEach(function (r) { have[String(r[c.school]).trim() + '|' + String(r[c.sid]).trim()] = true; });
+      const sm = ss.getSheetByName(SUMMARY_SHEET);
+      const extra = [], seen = {};
+      if (sm && sm.getLastRow() > 1) {
+        sm.getRange(2, 1, sm.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
+          const key = String(r[0]).trim() + '|' + String(r[1]).replace(/^'/, '').trim();
+          if (!r[0] || have[key] || seen[key]) return;
+          seen[key] = true;
+          const row = Array(c.width).fill('');
+          row[c.school] = String(r[0]).trim(); row[c.sid] = "'" + String(r[1]).replace(/^'/, '').trim();
+          extra.push(row);
+        });
+      }
+      if (extra.length) { rs.getRange(rs.getLastRow() + 1, 1, extra.length, c.width).setValues(extra); added = extra.length; }
+    }
+    if (rs.getLastRow() > 1) {
+      const range = rs.getRange(2, c.code + 1, rs.getLastRow() - 1, 1);
+      const sids = rs.getRange(2, c.sid + 1, rs.getLastRow() - 1, 1).getDisplayValues();
+      const codes = range.getDisplayValues().map(function (r, i) {
+        let v = String(r[0]).trim();
+        if (!/^\d{4}$/.test(v) && String(sids[i][0]).trim()) {
+          v = ('000' + Math.floor(Math.random() * 10000)).slice(-4);
+          made += 1;
+        }
+        return ["'" + v.replace(/^'/, '')];
+      });
+      if (made) range.setValues(codes.map(function (r) { return r[0] === "'" ? [''] : r; }));
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, made: made, added: added, roster: roster_(ss, true) };
+}
+
+function feedbackRows_(ss) {
+  const sh = sheet_(ss, FEEDBACK_SHEET, FEEDBACK_HEAD);
+  const last = sh.getLastRow();
+  return { sh: sh, values: last > 1 ? sh.getRange(2, 1, last - 1, FEEDBACK_HEAD.length).getValues() : [] };
+}
+
+function feedbackObj_(r) {
+  const d = function (v) { return v instanceof Date ? v.getTime() : 0; };
+  return {
+    id: String(r[0]), at: d(r[1]), school: String(r[2]), sid: String(r[3]).replace(/^'/, ''), scope: String(r[4]), source: String(r[5]),
+    draft: String(r[6]), text: String(r[7]), state: String(r[8]) || '초안',
+    openAt: r[9] instanceof Date ? Utilities.formatDate(r[9], 'Asia/Seoul', 'yyyy-MM-dd') : String(r[9] || ''), changed: d(r[10]),
+  };
+}
+
+function feedbackAdd_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const items = Array.isArray(body.items) ? body.items.slice(0, 300) : [];
+  const now = new Date();
+  const base = now.getTime().toString(36);
+  const rows = [];
+  items.forEach(function (it, i) {
+    if (!it || SCHOOLS.indexOf(it.school) < 0) return;
+    const sid = String(it.sid || '');
+    if (!SID_PATTERN.test(sid)) return;
+    const text = text_(it.text, 2000);
+    if (!text) return;
+    rows.push(['f' + base + '-' + i, now, it.school, "'" + sid, text_(it.scope, 40), '규칙', text, '', '초안', '', now]);
+  });
+  if (rows.length) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const sh = sheet_(SpreadsheetApp.getActiveSpreadsheet(), FEEDBACK_SHEET, FEEDBACK_HEAD);
+      sh.getRange(sh.getLastRow() + 1, 1, rows.length, FEEDBACK_HEAD.length).setValues(rows);
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return { ok: true, added: rows.length };
+}
+
+function feedbackList_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const list = feedbackRows_(SpreadsheetApp.getActiveSpreadsheet()).values.map(feedbackObj_).filter(function (f) { return f.id; });
+  return { ok: true, today: todayKst_(), feedback: list };
+}
+
+function feedbackSet_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const changes = Array.isArray(body.changes) ? body.changes.slice(0, 300) : [];
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let done = 0;
+  try {
+    const fr = feedbackRows_(SpreadsheetApp.getActiveSpreadsheet());
+    const rowOf = {};
+    fr.values.forEach(function (r, i) { rowOf[String(r[0])] = i; });
+    const now = new Date();
+    changes.forEach(function (c) {
+      const i = rowOf[String(c && c.id)];
+      if (i === undefined) return;
+      const r = fr.values[i];
+      if (typeof c.text === 'string') r[7] = text_(c.text, 2000);
+      if (FEEDBACK_STATES.indexOf(c.state) >= 0) r[8] = c.state;
+      if (typeof c.openAt === 'string') r[9] = /^\d{4}-\d{2}-\d{2}$/.test(c.openAt) ? c.openAt : '';
+      r[10] = now;
+      fr.sh.getRange(i + 2, 1, 1, FEEDBACK_HEAD.length).setValues([r]);
+      done += 1;
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, changed: done };
+}
+
+/** 학생에게 보이는 피드백인가: 공개, 또는 승인이고 공개 날짜가 오늘이거나 지났다. */
+function feedbackVisible_(f, today) {
+  return f.state === '공개' || (f.state === '승인' && /^\d{4}-\d{2}-\d{2}$/.test(f.openAt) && f.openAt <= today);
+}
+
+function myRead_(body) {
+  const school = String(body.school || ''), sid = String(body.sid || ''), code = String(body.code || '');
+  const fail = function () { Utilities.sleep(1500); return { ok: false, error: 'bad-code' }; }; // 마구 넣어 보는 시도를 늦춘다
+  if (SCHOOLS.indexOf(school) < 0 || !SID_PATTERN.test(sid) || !/^\d{4}$/.test(code)) return fail();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const me = roster_(ss, true).filter(function (r) { return r.school === school && r.sid === sid; })[0];
+  if (!me || !me.code || me.code !== code) return fail();
+  const rows = [];
+  const sh = ss.getSheetByName(SUMMARY_SHEET);
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, SUMMARY_HEAD.length).getValues().forEach(function (r) {
+      if (String(r[0]) !== school || String(r[1]).replace(/^'/, '') !== sid) return;
+      let watch = [];
+      try { watch = JSON.parse(r[12] || '[]'); } catch (err) { /* 깨진 칸은 비운다 */ }
+      rows.push({ page: String(r[2]), n: Number(r[4]) || 0, ok: Number(r[5]) || 0, first: Number(r[6]) || 0, hinted: Number(r[8]) || 0, wrong: watch.filter(function (w) { return !w[2]; }).map(function (w) { return w[0]; }) });
+    });
+  }
+  const today = todayKst_();
+  const feedback = feedbackRows_(ss).values.map(feedbackObj_)
+    .filter(function (f) { return f.school === school && f.sid === sid && feedbackVisible_(f, today); })
+    .map(function (f) { return { date: f.state === '승인' ? f.openAt : Utilities.formatDate(new Date(f.changed || f.at), 'Asia/Seoul', 'yyyy-MM-dd'), scope: f.scope, text: f.text || f.draft }; })
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  const at = Number(PropertiesService.getScriptProperties().getProperty('summary_at')) || 0;
+  return { ok: true, at: at, name: me.name, rows: rows, feedback: feedback };
 }
 
 // ---------- 예제 코드 공개 ----------

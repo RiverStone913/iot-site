@@ -5,6 +5,15 @@
 // - server: true 이면 기록 서버(Apps Script)의 Code.gs 나 Forms.gs 를 새 판으로 바꿔야 동작하는 변경이다.
 export const changelog = [
   {
+    date: '2026-12-17',
+    title: '규칙 피드백, 학생 확인 코드, 학생 "내 학습 현황"',
+    items: [
+      { kind: 'new', text: '교사용 학생별 분석에서 학생마다 규칙 피드백 초안을 만들어 "피드백" 시트에 쌓는다. 초안 → 승인(공개 날짜 선택) → 공개. 보관은 숨기기.', href: 'teacher/analysis/', server: true },
+      { kind: 'new', text: '학생 확인 코드(4자리): 버튼으로 "명단" 시트의 빈 칸을 채우고 표를 인쇄한다.', href: 'teacher/analysis/', server: true },
+      { kind: 'new', text: '학생 쪽 "내 학습 현황": 학번과 확인 코드로 성취기준별 단계 말, 다시 볼 교시, 공개된 피드백을 본다. 교시 쪽 아래에 링크.', href: 'my/', server: true },
+    ],
+  },
+  {
     date: '2026-12-16',
     title: '학생별 분석, 힌트 기록, 성취기준 연결 / 숨긴 예제 코드: 핵심 실습은 빈칸 판, 나머지는 뼈대',
     items: [

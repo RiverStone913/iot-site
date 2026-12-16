@@ -1,0 +1,155 @@
+---
+// 학생: 내 학습 현황(학생별 분석 2단계). 학번과 확인 코드(4자리)를 넣으면 기록 서버의 내 요약과 선생님이 공개한 피드백을 본다.
+// - 숫자 대신 단계 말("잘하고 있어요 / 조금 더 / 다시 보기")로 보여 준다 [사용자 2026-12-17]. 순위나 다른 학생의 것은 없다.
+// - 서버(Code.gs 의 my-read)가 학번과 확인 코드를 확인하고 그 학생의 것만 돌려준다. 확인 코드는 이 기기에 저장하지 않는다.
+// 세 과목 사이트가 같은 파일을 쓰고, 과목마다 다른 것은 data/analysis.js 에 둔다.
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { lessons } from '../../data/course.js';
+import { SCHOOLS } from '../../data/config.js';
+import { MAIN_STD, STD_LIST, REF_PAGES, stdText, stdLabel } from '../../data/analysis.js';
+import { u, pad, periodUrl } from '../../lib/url.js';
+
+const pages = lessons.map((l) => {
+  const id = `d${pad(l.day)}p${l.period}`;
+  return { id, label: l.label || `${l.day}일차 ${l.period}교시`, title: l.title, url: periodUrl(l.day, l.period), std: MAIN_STD[id] || '', ref: REF_PAGES.includes(id) };
+});
+const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s) }));
+---
+<Base title="내 학습 현황" description="학번과 확인 코드로 내 학습 현황과 선생님의 피드백을 봐요." crumbs={[{ label: '내 학습 현황' }]}>
+  <span class="eyebrow">나의 기록</span>
+  <h1>내 학습 현황</h1>
+  <p class="lead">지금까지 푼 문제를 성취기준별로 모아 보고, 선생님이 남긴 피드백을 읽어요. 어느 기기에서든 볼 수 있어요.</p>
+
+  <form class="mon-form" data-my-form>
+    <label hidden={SCHOOLS.length < 2}>학교
+      <select name="school">{SCHOOLS.map((s) => <option value={s}>{s}</option>)}</select>
+    </label>
+    <label>학번 <input type="text" name="sid" inputmode="numeric" autocomplete="off" maxlength="5" required /></label>
+    <label>확인 코드(4자리) <input type="password" name="code" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required /></label>
+    <button type="submit" class="btn">보기</button>
+  </form>
+  <p class="mon-state" data-my-state aria-live="polite"></p>
+
+  <div data-my-root data-pages={JSON.stringify(pages)} data-stds={JSON.stringify(stds)} data-questions={u('teacher/questions.json')} hidden>
+    <h2 id="std">성취기준별</h2>
+    <p class="my-note" data-my-at></p>
+    <ul class="my-stds" data-my-stds></ul>
+    <h2 id="feedback">선생님의 피드백</h2>
+    <div data-my-feedback></div>
+    <p><button type="button" class="btn btn--ghost" data-my-close>다 봤어요(화면 지우기)</button></p>
+  </div>
+
+  <Callout title="알아 두기">
+    <ul>
+      <li>확인 코드는 선생님이 나눠 준 4자리예요. 다른 사람에게 알려 주지 마세요. 잊었으면 선생님께 물어보세요.</li>
+      <li>이 화면은 선생님이 기록을 정리한 때까지의 내용이에요. 오늘 푼 문제는 다음 정리 때 더해져요.</li>
+      <li>"다시 보기"나 "조금 더"는 잘못했다는 뜻이 아니라, 다시 보면 좋은 곳을 알려 주는 표시예요.</li>
+      <li>학교 컴퓨터에서는 다 본 뒤 "다 봤어요"를 눌러 화면을 지워 주세요.</li>
+    </ul>
+  </Callout>
+</Base>
+
+<style is:global>
+  .mon-form label[hidden] { display: none; }
+  .my-note { font-size: 0.88rem; color: var(--text-soft); }
+  .my-stds { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+  .my-stds li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .my-stds b { display: block; font-size: 0.92rem; }
+  .my-stds p { margin: 4px 0 0; font-size: 0.9rem; color: var(--text-soft); }
+  .my-lv { display: inline-block; margin: 6px 0 0; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; }
+  .my-lv[data-lv='good'] { background: var(--green-soft); color: var(--green); }
+  .my-lv[data-lv='more'] { background: #fde7b8; color: #8a5a00; }
+  .my-lv[data-lv='again'] { background: var(--red-soft); color: var(--red); }
+  .my-lv[data-lv='few'] { background: #ece8f3; color: #5b4d75; }
+  .my-again { font-size: 0.88rem; margin-top: 6px; }
+  .my-again a { margin-right: 8px; }
+  .my-fb { background: var(--surface); border-left: 4px solid var(--teal); border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; white-space: pre-line; font-size: 0.95rem; line-height: 1.7; }
+  .my-fb small { display: block; color: var(--text-soft); margin-bottom: 4px; }
+  @media (max-width: 480px) { .my-stds li { padding: 10px 12px; } }
+</style>
+
+<script>
+  import { post } from '../../scripts/sitedata.js';
+  import { STORE } from '../../data/analysis.js';
+  import { levelOf } from '../../lib/feedback.js';
+
+  const form = document.querySelector('[data-my-form]');
+  const stateEl = document.querySelector('[data-my-state]');
+  const root = document.querySelector('[data-my-root]');
+  const PAGES = JSON.parse(root.dataset.pages);
+  const STDS = JSON.parse(root.dataset.stds);
+  const say = (t, bad) => { stateEl.textContent = t; stateEl.dataset.state = bad ? 'no' : 'ok'; };
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (v == null) continue; if (k === 'text') n.textContent = v; else n.setAttribute(k, v); }
+    kids.flat().forEach((c) => { if (c != null) n.append(c instanceof Node ? c : String(c)); });
+    return n;
+  };
+
+  // 이 기기에서 접속했던 학번을 미리 넣는다(확인 코드는 넣지 않는다).
+  try {
+    const who = JSON.parse(localStorage.getItem(`${STORE}:who`) || 'null');
+    if (who && who.sid) {
+      form.sid.value = String(who.sid);
+      if (form.school && [...form.school.options].some((o) => o.value === who.school)) form.school.value = who.school;
+    }
+  } catch { /* 무시 */ }
+
+  let totals = {};
+  fetch(root.dataset.questions).then((r) => (r.ok ? r.json() : null)).then((q) => {
+    if (q) totals = Object.fromEntries(Object.entries(q.pages || {}).map(([k, v]) => [k, v.length]));
+  }).catch(() => {});
+
+  function show(d) {
+    const rows = Object.fromEntries(d.rows.map((r) => [r.page, r]));
+    root.querySelector('[data-my-at]').textContent = d.at
+      ? `${new Date(d.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}에 선생님이 정리한 기록이에요.`
+      : '아직 선생님이 기록을 정리하지 않았어요.';
+    const list = STDS.map((s) => {
+      const ps = PAGES.filter((p) => p.std === s.code && !p.ref);
+      let n = 0, ok = 0;
+      ps.forEach((p) => { const r = rows[p.id]; if (r) { n += r.n; ok += r.ok; } });
+      const lv = levelOf(n, ok);
+      // 다시 볼 차시: 틀린 채 끝난 문제가 있거나, 덜 푼 차시
+      const again = ps.filter((p) => rows[p.id] && (rows[p.id].wrong.length || (totals[p.id] && rows[p.id].n < totals[p.id])));
+      return el('li', {},
+        el('b', { text: s.label }), el('p', { text: s.text }),
+        el('span', { class: 'my-lv', 'data-lv': lv.key, text: lv.word }),
+        (lv.key === 'again' || lv.key === 'more') && again.length
+          ? el('div', { class: 'my-again' }, '다시 볼 차시: ', again.slice(0, 6).map((p) => el('a', { href: p.url, text: p.label, title: p.title })))
+          : null);
+    });
+    root.querySelector('[data-my-stds]').replaceChildren(...list);
+    const fb = root.querySelector('[data-my-feedback]');
+    fb.replaceChildren(...(d.feedback.length
+      ? d.feedback.map((f) => el('div', { class: 'my-fb' }, el('small', { text: `${f.date}${f.scope ? ` · ${f.scope} 기록으로` : ''}` }), f.text))
+      : [el('p', { text: '아직 선생님이 공개한 피드백이 없어요.' })]));
+    root.hidden = false;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const sid = form.sid.value.trim(), code = form.code.value.trim();
+    const school = form.school ? form.school.value : '';
+    if (!/^\d{4}$/.test(code)) { say('확인 코드는 숫자 4자리예요.', true); return; }
+    say('불러오는 중…');
+    root.hidden = true;
+    try {
+      const d = await post({ action: 'my-read', school, sid, code });
+      if (!d.ok) {
+        say(d.error === 'bad-code' ? '학번이나 확인 코드가 맞지 않아요. 다시 확인해 보세요.' : d.error === 'unknown-action' ? '아직 준비 중이에요. 선생님께 알려 주세요.' : `불러오지 못했어요. (${d.error})`, true);
+        return;
+      }
+      form.code.value = '';
+      say(`${sid}${d.name ? ` ${d.name}` : ''}의 학습 현황이에요.`);
+      show(d);
+    } catch { say('기록 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.', true); }
+  });
+  document.querySelector('[data-my-close]').addEventListener('click', () => {
+    root.hidden = true;
+    root.querySelector('[data-my-stds]').replaceChildren();
+    root.querySelector('[data-my-feedback]').replaceChildren();
+    say('화면을 지웠어요.');
+  });
+</script>
