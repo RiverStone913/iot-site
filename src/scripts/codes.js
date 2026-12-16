@@ -13,11 +13,14 @@ if (blocks.length) {
   try { isTeacher = localStorage.getItem('iot:teacher') === '1'; } catch { /* 무시 */ }
   let known = false;
 
-  const apply = (hidden) => {
+  // 빈칸 판이 있는 코드는 처음부터 숨겨져 있고, 교사가 연 것(opened)만 보인다. 그 밖의 코드는 숨긴 목록(hidden)에 있을 때만 숨긴다.
+  // opened 가 null 이면(예전 판 서버, 서버에 닿지 못함) 빈칸 판 코드도 다른 코드처럼 다룬다(수업이 멈추지 않게).
+  const apply = (hidden, opened = null) => {
     known = true;
     const set = new Set(hidden || []);
+    const openSet = opened ? new Set(opened) : null;
     blocks.forEach((b) => {
-      const off = set.has(b.dataset.codeId);
+      const off = 'codeBlanks' in b.dataset && openSet ? !openSet.has(b.dataset.codeId) : set.has(b.dataset.codeId);
       const closed = off && !isTeacher;
       b.dataset.codeState = closed ? 'closed' : 'open';
       const note = b.querySelector('[data-code-closed]');
@@ -31,12 +34,12 @@ if (blocks.length) {
   };
 
   const ask = (force) => siteData(force).then((d) => {
-    if (d) apply(d.codes);
+    if (d) apply(d.codes, d.codesOpen);
     else if (!known) apply([]);
   }).catch(() => { if (!known) apply([]); });
 
   const last = lastSiteData();
-  if (last) apply(last.codes);
+  if (last) apply(last.codes, last.codesOpen);
   ask(true); // 쪽을 열 때마다 새로 묻는다. 적어 둔 것만 믿으면 교사가 방금 바꾼 것이 늦게 보인다
   setTimeout(() => { if (!known) apply([]); }, 6000); // 서버가 답하지 않으면 보여 준다
   setInterval(() => { if (document.visibilityState === 'visible') ask(true); }, 30000);

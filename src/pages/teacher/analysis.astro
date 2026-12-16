@@ -1,0 +1,334 @@
+---
+// 교사용: 학생별 활동 분석(학생별 활동 분석 설계안 1단계). 세 과목 사이트가 같은 파일을 쓰고, 과목마다 다른 것은 data/analysis.js 에 둔다.
+// - "분석 갱신": 기록 서버가 "기록" 시트를 줄여 "요약" 시트를 다시 만든다(버튼으로만. 시간 트리거 없음).
+// - "불러오기": "요약"과 "명단"만 읽어 이 화면에서 성취기준별·유형별로 계산한다("기록" 시트 전체를 읽지 않는다).
+// - 문항 수(전체)는 빌드할 때 만든 teacher/questions.json 에서 읽는다.
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { lessons } from '../../data/course.js';
+import { MAIN_STD, STD_LIST, REF_PAGES, stdText, stdShort, stdLabel } from '../../data/analysis.js';
+import { u, pad, periodUrl } from '../../lib/url.js';
+
+const pages = lessons.map((l) => {
+  const id = `d${pad(l.day)}p${l.period}`;
+  return { id, label: l.label || `${l.day}일차 ${l.period}교시`, title: l.title, url: periodUrl(l.day, l.period), std: MAIN_STD[id] || '', ref: REF_PAGES.includes(id) };
+});
+const stds = STD_LIST.map((s) => ({ code: s, short: stdShort(s), label: stdLabel(s), text: stdText(s) }));
+const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.std]));
+---
+<Base title="교사용 · 학생별 분석" noindex={true} teacher={true} wide={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '학생별 분석' }]}>
+  <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+  <h1>학생별 분석</h1>
+  <p class="lead">학기 전체의 풀이 기록을 학생 한 명씩 성취기준별로 모아 봐요. 반 전체는 색 표로, 학생을 누르면 자세한 분석이 나와요.</p>
+
+  <form class="mon-form" data-an-form>
+    <label>교사용 열쇠 <input type="password" name="key" autocomplete="off" /></label>
+    <button type="submit" class="btn">불러오기</button>
+    <button type="button" class="btn btn--ghost" data-an-rebuild>분석 갱신</button>
+    <label>반 <select name="group" data-an-group><option value="">(불러오면 나와요)</option></select></label>
+    <button type="button" class="btn btn--ghost" data-an-demo>예시 데이터로 보기</button>
+  </form>
+  <p class="mon-state" data-an-state aria-live="polite"></p>
+
+  <div data-an-root data-pages={JSON.stringify(pages)} data-stds={JSON.stringify(stds)} data-stdof={JSON.stringify(stdOf)} data-questions={u('teacher/questions.json')}>
+    <section data-an-class hidden>
+      <h2 id="class">반 전체: 성취기준별 정답률</h2>
+      <p class="an-legend">칸의 수는 <b>정답률(%)</b> = 끝내 맞힌 문항 ÷ 푼 문항. 색: <span class="an-chip" data-lv="hi">80 이상</span> <span class="an-chip" data-lv="mid">60~79</span> <span class="an-chip" data-lv="lo">60 미만</span> <span class="an-chip" data-lv="none">·</span> 푼 문항 없음. <span class="an-chip an-chip--thin">점선</span>은 그 성취기준의 문항을 절반도 풀지 않은 칸이에요. 칸에 마우스를 올리면 푼 수가 보여요.</p>
+      <div class="table-wrap"><table class="an-heat" data-an-heat></table></div>
+    </section>
+    <section data-an-student hidden></section>
+  </div>
+
+  <Callout type="teacher" title="쓰는 법과 알아 둘 것">
+    <ul>
+      <li><strong>분석 갱신</strong>을 누르면 기록 서버가 지금까지의 "기록" 시트를 학생 × 차시로 줄여 <strong>"요약" 시트</strong>를 다시 만들어요(기록이 많으면 수십 초 걸려요). 그다음 <strong>불러오기</strong>는 요약만 읽어서 빨라요. 수업이 끝난 뒤 한 번씩 누르면 돼요.</li>
+      <li>문항마다 <strong>마지막 결과</strong>로 맞았는지 정해요. "한 번에 맞힘"은 첫 시도에 맞힌 문항, "평균 시도"는 문항당 시도 수예요. 힌트는 그 문항에서 연 단계 수예요(힌트 기록은 이 기능을 넣은 판부터 쌓여요).</li>
+      <li>차시마다 <strong>대표 성취기준 하나</strong>로 묶어요. 소단원에 성취기준이 여럿이면 그 차시의 활동과 가장 가까운 것을 골랐어요(<code>src/data/analysis.js</code>).</li>
+      <li>"전체 문항"은 사이트에 있는 채점 문항 수예요. 코드의 빈칸 판도 들어가요(빈칸 판 코드는 처음부터 숨겨져 있어요).</li>
+      <li>학생 간 순위는 보여 주지 않아요. 이 화면은 교사용이고, 학생에게는 보이지 않아요.</li>
+    </ul>
+  </Callout>
+</Base>
+
+<style is:global>
+  .an-legend { font-size: 0.86rem; color: var(--text-soft); }
+  .an-chip { display: inline-block; min-width: 2.2em; text-align: center; padding: 0 6px; border-radius: 5px; font-weight: 700; font-size: 0.8rem; }
+  .an-chip--thin, .an-heat td.is-thin { outline: 2px dashed #9a8fb0; outline-offset: -3px; }
+  [data-lv='hi'] { background: var(--green-soft); color: var(--green); }
+  [data-lv='mid'] { background: #fde7b8; color: #8a5a00; }
+  [data-lv='lo'] { background: var(--red-soft); color: var(--red); }
+  [data-lv='none'] { background: transparent; color: #b8aac7; }
+  .an-heat { font-size: 0.84rem; }
+  .an-heat th, .an-heat td { padding: 5px 7px; text-align: center; white-space: nowrap; border-right: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .an-heat thead th { position: sticky; top: 0; font-size: 0.78rem; }
+  .an-heat thead th small { display: block; font-weight: 500; opacity: 0.8; }
+  .an-heat tbody th { text-align: left; }
+  .an-heat tbody th button { font: inherit; background: none; border: 0; padding: 0; color: var(--teal); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .an-heat tbody tr.is-on th { background: var(--teal-soft); }
+  .an-heat tfoot td, .an-heat tfoot th { background: var(--bg); font-weight: 700; border-top: 2px solid var(--teal); }
+  .an-heat .an-ref { background: #f3f0f8; }
+  .an-flag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 5px; font-size: 0.74rem; font-weight: 700; background: var(--red-soft); color: var(--red); }
+  .an-flag--hint { background: #fde7b8; color: #8a5a00; }
+  .an-flag--ref { background: #ece8f3; color: #6c5d86; }
+  .an-list { font-size: 0.9rem; }
+  .an-list li { margin: 3px 0; }
+  .an-list small { color: var(--text-soft); }
+</style>
+
+<script>
+  import { post, teacherKey, ERR } from '../../scripts/sitedata.js';
+  import { groupOf, GROUP_BY_SCHOOL } from '../../data/analysis.js';
+
+  const root = document.querySelector('[data-an-root]');
+  const form = document.querySelector('[data-an-form]');
+  const stateEl = document.querySelector('[data-an-state]');
+  const groupSel = document.querySelector('[data-an-group]');
+  const classBox = root.querySelector('[data-an-class]');
+  const heat = root.querySelector('[data-an-heat]');
+  const studentBox = root.querySelector('[data-an-student]');
+  const PAGES = JSON.parse(root.dataset.pages);
+  const STDS = JSON.parse(root.dataset.stds);
+  const STD_OF = JSON.parse(root.dataset.stdof);
+  const pageById = Object.fromEntries(PAGES.map((p) => [p.id, p]));
+  const OLD = '기록 서버의 스크립트가 예전 판이에요. backend/Code.gs 를 새 판으로 바꾸고 새 버전으로 배포해 주세요(학생별 분석 기능).';
+
+  const say = (t, bad) => { stateEl.textContent = t; stateEl.dataset.state = bad ? 'no' : 'ok'; };
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach((c) => { if (c != null && c !== false) n.append(c instanceof Node ? c : String(c)); });
+    return n;
+  };
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+  const lv = (r) => (r == null ? 'none' : r >= 80 ? 'hi' : r >= 60 ? 'mid' : 'lo');
+  const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+
+  let totals = {}; // 쪽 → 채점 문항 수
+  let kindsOf = {}; // 쪽 → [종류…]
+  fetch(root.dataset.questions).then((r) => (r.ok ? r.json() : null)).then((q) => {
+    if (!q) return;
+    kindsOf = q.pages || {};
+    totals = Object.fromEntries(Object.entries(kindsOf).map(([k, v]) => [k, v.length]));
+  }).catch(() => { /* 미리보기(npm run dev)에는 없다: 전체 문항 수 없이 보여 준다 */ });
+
+  let students = []; // { key, school, sid, name, group, rows: { 쪽: 요약 } }
+  let current = '';
+
+  function build(data) {
+    const map = new Map();
+    const get = (school, sid) => {
+      const key = `${school}|${sid}`;
+      if (!map.has(key)) map.set(key, { key, school, sid, name: '', roster: null, rows: {} });
+      return map.get(key);
+    };
+    (data.roster || []).forEach((r) => { const s = get(r.school, r.sid); s.name = r.name; s.roster = r; });
+    (data.rows || []).forEach((r) => { get(r.school, r.sid).rows[r.page] = r; });
+    students = [...map.values()].map((s) => {
+      const g = groupOf(s.sid, s.roster);
+      return { ...s, group: GROUP_BY_SCHOOL ? `${s.school} · ${g}` : g };
+    }).sort((a, b) => a.group.localeCompare(b.group, 'ko') || a.sid.localeCompare(b.sid));
+    const groups = [...new Set(students.map((s) => s.group))];
+    const keep = groupSel.value;
+    groupSel.replaceChildren(...groups.map((g) => el('option', { value: g, text: `${g} (${students.filter((s) => s.group === g).length}명)` })));
+    if (groups.includes(keep)) groupSel.value = keep;
+    drawClass();
+  }
+
+  /** 학생 한 명의 쪽 묶음 집계 */
+  function sum(s, ids) {
+    const a = { total: 0, n: 0, ok: 0, first: 0, tries: 0, hinted: 0, hints: 0, pages: ids.length };
+    ids.forEach((id) => {
+      a.total += totals[id] || 0;
+      const r = s.rows[id];
+      if (!r) return;
+      a.n += r.n; a.ok += r.ok; a.first += r.first; a.tries += r.tries; a.hinted += r.hinted; a.hints += r.hints;
+    });
+    return a;
+  }
+  const idsOfStd = (code) => PAGES.filter((p) => p.std === code && !p.ref).map((p) => p.id);
+  const REF_IDS = PAGES.filter((p) => p.ref).map((p) => p.id);
+  const OTHER_IDS = PAGES.filter((p) => !p.std && !p.ref).map((p) => p.id);
+
+  function cell(a, extraClass) {
+    const r = pct(a.ok, a.n);
+    const thin = a.total && a.n / a.total < 0.5 && a.n > 0;
+    return el('td', { 'data-lv': lv(r), class: [thin ? 'is-thin' : '', extraClass || ''].join(' ').trim() || null,
+      title: `푼 문항 ${a.n}${a.total ? `/${a.total}` : ''} · 맞힘 ${a.ok} · 한 번에 ${a.first} · 힌트 쓴 문항 ${a.hinted}` }, r == null ? '·' : String(r));
+  }
+
+  function drawClass() {
+    const list = students.filter((s) => s.group === groupSel.value);
+    classBox.hidden = false;
+    const head = el('tr', {}, el('th', { text: '학번' }), STDS.map((d) => el('th', { title: `${d.label} ${d.text}` }, d.short, el('small', { text: `${idsOfStd(d.code).length}차시` }))),
+      REF_IDS.length ? el('th', { class: 'an-ref', title: '프로젝트 차시: 참고용' }, '프로젝트', el('small', { text: '참고' })) : null,
+      el('th', { text: '전체' }), el('th', { text: '마지막 접속' }));
+    const rows = list.map((s) => {
+      const last = Math.max(0, ...Object.values(s.rows).map((r) => r.last || 0));
+      return el('tr', { class: s.key === current ? 'is-on' : null },
+        el('th', {}, el('button', { type: 'button', onclick: () => drawStudent(s.key) }, s.sid), s.name ? ` ${s.name}` : ''),
+        STDS.map((d) => cell(sum(s, idsOfStd(d.code)))),
+        REF_IDS.length ? cell(sum(s, REF_IDS), 'an-ref') : null,
+        cell(sum(s, PAGES.map((p) => p.id))),
+        el('td', { text: when(last) || '—' }));
+    });
+    const avg = (ids) => {
+      const a = { total: 0, n: 0, ok: 0, first: 0, hinted: 0 };
+      list.forEach((s) => { const b = sum(s, ids); a.n += b.n; a.ok += b.ok; a.first += b.first; a.hinted += b.hinted; });
+      return a;
+    };
+    const foot = el('tr', {}, el('th', { text: '반 평균' }), STDS.map((d) => cell(avg(idsOfStd(d.code)))),
+      REF_IDS.length ? cell(avg(REF_IDS), 'an-ref') : null, cell(avg(PAGES.map((p) => p.id))), el('td'));
+    heat.replaceChildren(el('thead', {}, head), el('tbody', {}, rows), el('tfoot', {}, foot));
+  }
+
+  function drawStudent(key) {
+    current = key;
+    drawClass();
+    const s = students.find((x) => x.key === key);
+    if (!s) return;
+    const all = sum(s, PAGES.map((p) => p.id));
+    const mates = students.filter((x) => x.group === s.group);
+    const stat = (big, small) => el('li', {}, el('b', { text: big }), small);
+
+    // 성취기준별
+    const stdRows = STDS.map((d) => {
+      const a = sum(s, idsOfStd(d.code));
+      const r = pct(a.ok, a.n);
+      const flags = [];
+      if (a.n >= 3 && r != null && r < 60) flags.push(el('span', { class: 'an-flag', text: '보충 필요' }));
+      if (a.n >= 3 && a.hinted / a.n >= 0.5) flags.push(el('span', { class: 'an-flag an-flag--hint', text: '힌트에 기댐' }));
+      return el('tr', {},
+        el('th', { title: d.text }, d.label, flags, el('small', { text: d.text })),
+        el('td', { text: `${a.n}${a.total ? ` / ${a.total}` : ''}` }),
+        el('td', { 'data-lv': lv(r), text: r == null ? '·' : `${r}%` }),
+        el('td', { text: a.n ? `${pct(a.first, a.n)}%` : '·' }),
+        el('td', { text: a.n ? (a.tries / a.n).toFixed(1) : '·' }),
+        el('td', { text: a.n ? String(a.hinted) : '·' }));
+    });
+    const extra = [];
+    if (REF_IDS.length) extra.push(['프로젝트(참고용)', sum(s, REF_IDS), true]);
+    if (OTHER_IDS.length) extra.push(['그 밖의 차시(시작·마무리 등)', sum(s, OTHER_IDS), false]);
+    extra.forEach(([name, a, ref]) => {
+      const r = pct(a.ok, a.n);
+      stdRows.push(el('tr', {}, el('th', {}, name, ref ? el('span', { class: 'an-flag an-flag--ref', text: '피드백 근거로 쓰지 않음' }) : null),
+        el('td', { text: `${a.n}${a.total ? ` / ${a.total}` : ''}` }), el('td', { 'data-lv': lv(r), text: r == null ? '·' : `${r}%` }),
+        el('td', { text: a.n ? `${pct(a.first, a.n)}%` : '·' }), el('td', { text: a.n ? (a.tries / a.n).toFixed(1) : '·' }), el('td', { text: a.n ? String(a.hinted) : '·' })));
+    });
+
+    // 유형별
+    const kinds = {};
+    Object.values(s.rows).forEach((r) => Object.entries(r.kinds || {}).forEach(([k, v]) => {
+      const t = kinds[k] || (kinds[k] = [0, 0]); t[0] += v[0]; t[1] += v[1];
+    }));
+    const kindRows = Object.entries(kinds).sort((a, b) => b[1][0] - a[1][0]).map(([k, [n, ok]]) => {
+      const r = pct(ok, n);
+      return el('tr', {}, el('th', { text: k }), el('td', { text: String(n) }), el('td', { text: String(ok) }), el('td', { 'data-lv': lv(r), text: `${r}%` }));
+    });
+
+    // 살펴볼 문항(틀린 채 끝남 / 힌트를 씀 / 세 번 이상 시도)
+    const watch = [];
+    PAGES.forEach((p) => {
+      const r = s.rows[p.id];
+      (r?.watch || []).forEach(([item, label, ok, tries, hints]) => watch.push({ p, item, label, ok, tries, hints }));
+    });
+    const wrong = watch.filter((w) => !w.ok);
+    const leaned = watch.filter((w) => w.ok && w.hints > 0);
+    const itemLi = (w) => el('li', {}, el('a', { href: w.p.url, target: '_blank', rel: 'noopener', text: w.p.label }), ` ${w.item.split('-')[1]}번 `, el('small', { text: `${w.label} · 시도 ${w.tries}${w.hints ? ` · 힌트 ${w.hints}` : ''}` }));
+
+    // 미접속 · 덜 푼 차시
+    const busy = (id) => mates.filter((m) => m.rows[id]).length;
+    const absent = PAGES.filter((p) => !s.rows[p.id] && mates.length > 1 && busy(p.id) >= Math.ceil(mates.length / 2));
+    const partial = PAGES.filter((p) => s.rows[p.id] && totals[p.id] && s.rows[p.id].n < totals[p.id]);
+    const pageLi = (p, note) => el('li', {}, el('a', { href: p.url, target: '_blank', rel: 'noopener', text: p.label }), ` ${p.title} `, note ? el('small', { text: note }) : null);
+
+    const last = Math.max(0, ...Object.values(s.rows).map((r) => r.last || 0));
+    studentBox.hidden = false;
+    studentBox.replaceChildren(
+      el('h2', { id: 'student' }, `${s.sid}${s.name ? ` ${s.name}` : ''}`, el('small', { text: ` · ${s.group}` })),
+      el('ul', { class: 'mon-stats' },
+        stat(`${all.n}${all.total ? ` / ${all.total}` : ''}`, '푼 문항 / 전체 문항'),
+        stat(all.n ? `${pct(all.ok, all.n)}%` : '·', '정답률(끝내 맞힘)'),
+        stat(all.n ? `${pct(all.first, all.n)}%` : '·', '한 번에 맞힌 비율'),
+        stat(all.n ? (all.tries / all.n).toFixed(1) : '·', '문항당 평균 시도'),
+        stat(String(all.hinted), '힌트를 쓴 문항'),
+        stat(when(last) || '—', '마지막 접속')),
+      el('h3', { text: '성취기준별' }),
+      el('div', { class: 'table-wrap' }, el('table', { class: 'mon-table' },
+        el('thead', {}, el('tr', {}, ['성취기준', '푼 / 전체', '정답률', '한 번에', '평균 시도', '힌트 쓴 문항'].map((t) => el('th', { text: t })))),
+        el('tbody', {}, stdRows))),
+      el('h3', { text: '문항 유형별' }),
+      kindRows.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'mon-table' },
+        el('thead', {}, el('tr', {}, ['유형', '푼 문항', '맞힘', '정답률'].map((t) => el('th', { text: t })))), el('tbody', {}, kindRows))) : el('p', { text: '아직 푼 문항이 없어요.' }),
+      el('h3', { text: `틀린 채 끝난 문항 (${wrong.length})` }),
+      wrong.length ? el('ul', { class: 'an-list' }, wrong.map(itemLi)) : el('p', { text: '없어요.' }),
+      el('h3', { text: `힌트를 보고 맞힌 문항 (${leaned.length})` }),
+      leaned.length ? el('ul', { class: 'an-list' }, leaned.map(itemLi)) : el('p', { text: '없어요.' }),
+      el('h3', { text: `접속하지 않은 차시 (${absent.length})` }),
+      el('p', { class: 'an-legend', text: '같은 반 학생의 절반 이상이 기록을 남긴 차시 가운데 이 학생의 기록이 없는 차시예요.' }),
+      absent.length ? el('ul', { class: 'an-list' }, absent.map((p) => pageLi(p))) : el('p', { text: '없어요.' }),
+      el('h3', { text: `덜 푼 차시 (${partial.length})` }),
+      partial.length ? el('ul', { class: 'an-list' }, partial.map((p) => pageLi(p, `${s.rows[p.id].n} / ${totals[p.id]}문항`))) : el('p', { text: totals && Object.keys(totals).length ? '없어요.' : '(문항 수 목록이 없어 셀 수 없어요. 빌드한 사이트에서 보세요.)' }),
+    );
+    studentBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  groupSel.addEventListener('change', () => { current = ''; studentBox.hidden = true; drawClass(); });
+
+  const keyIn = form.querySelector('[name=key]');
+  keyIn.value = teacherKey();
+  async function call(body, doing) {
+    const key = keyIn.value;
+    if (!key) { say('교사용 열쇠를 입력해 주세요.', true); keyIn.focus(); return null; }
+    say(doing);
+    try {
+      const d = await post({ ...body, key });
+      if (!d.ok) { say(d.error === 'unknown-action' ? OLD : ERR[d.error] || `하지 못했어요. (${d.error})`, true); return null; }
+      teacherKey(key);
+      return d;
+    } catch { say('기록 서버에 연결하지 못했어요.', true); return null; }
+  }
+  async function load() {
+    const d = await call({ action: 'analysis-read' }, '불러오는 중…');
+    if (!d) return;
+    build(d);
+    say(d.at ? `${when(d.at)}에 갱신한 요약이에요(학생 ${students.length}명). 그 뒤의 기록을 보려면 "분석 갱신"을 누르세요.` : '아직 요약이 없어요. "분석 갱신"을 눌러 주세요.', !d.at);
+  }
+  form.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+  document.querySelector('[data-an-rebuild]').addEventListener('click', async () => {
+    const d = await call({ action: 'summary-rebuild', std: STD_OF }, '요약을 다시 만드는 중이에요. 기록이 많으면 수십 초 걸려요…');
+    if (d) await load();
+  });
+
+  // 예시 데이터: 서버 없이 화면을 미리 본다(가짜 학생 12명).
+  document.querySelector('[data-an-demo]').addEventListener('click', () => {
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const KINDS = ['선택', '빈칸', '분류', '순서'];
+    const rows = [], roster = [];
+    const sample = (GROUP_BY_SCHOOL ? ['10101', '10102', '10203'] : ['1101']);
+    for (let i = 0; i < 12; i += 1) {
+      const sid = String(Number(sample[i % sample.length]) + Math.floor(i / sample.length) * 2);
+      const skill = 0.45 + rnd() * 0.5;
+      roster.push({ school: '예시', sid, name: `학생${i + 1}`, group: i < 6 ? '1반' : '2반' });
+      PAGES.slice(0, Math.max(3, Math.floor(PAGES.length * 0.6))).forEach((p) => {
+        if (rnd() < 0.08) return; // 결석
+        const total = totals[p.id] || 4;
+        const n = Math.max(0, total - (rnd() < 0.2 ? 1 + Math.floor(rnd() * 2) : 0));
+        let ok = 0, first = 0, tries = 0, hinted = 0, hints = 0; const kinds = {}, watch = [];
+        for (let q = 1; q <= n; q += 1) {
+          const good = rnd() < skill + 0.25, once = good && rnd() < skill, h = good && !once && rnd() < 0.5 ? 1 + Math.floor(rnd() * 2) : 0;
+          const t = once ? 1 : 1 + Math.floor(rnd() * 3), k = (kindsOf[p.id] || [])[q - 1] || KINDS[q % 4];
+          ok += good ? 1 : 0; first += once ? 1 : 0; tries += t; hinted += h ? 1 : 0; hints += h;
+          const kk = kinds[k] || (kinds[k] = [0, 0]); kk[0] += 1; if (good) kk[1] += 1;
+          if (!good || h || t >= 3) watch.push([`${p.id}-${q}`, `${k} 문항 ${q}`, good ? 1 : 0, t, h]);
+        }
+        rows.push({ school: '예시', sid, page: p.id, std: p.std, n, ok, first, tries, hinted, hints, last: Date.now() - Math.floor(rnd() * 9e8), kinds, watch });
+      });
+    }
+    build({ rows, roster });
+    say('예시 데이터예요(가짜 학생 12명). 실제 기록은 열쇠를 넣고 "불러오기"를 누르세요.');
+  });
+</script>

@@ -7,6 +7,7 @@
  *  - 수행평가 안내 공개: { action: 'assess-get' } 은 누구나(공개 여부만), { action: 'assess-set', key, no, open } 은 열쇠가 맞아야 한다.
  *  - 수업 일정과 설문지 주소: { action: 'site-get' } 은 누구나, 'schedule-set' · 'forms-set' · 'forms-read' 는 열쇠가 맞아야 한다.
  *  - 예제 코드 공개: 숨긴 코드의 목록은 'site-get' 에 함께 실려 나가고, { action: 'codes-set', key, hide, show } 는 열쇠가 맞아야 한다.
+ *  - 학생별 분석: { action: 'summary-rebuild', key, std } 로 "기록"을 줄여 "요약" 시트를 다시 만들고, { action: 'analysis-read', key } 로 요약과 명단을 읽는다(교사용 "학생별 분석").
  *  - 구글 설문지 만들기: 같은 프로젝트에 Forms.gs 파일을 더하고 makeForms 를 한 번 실행한다(설치 안내.md).
  */
 
@@ -19,7 +20,7 @@ const SID_PATTERN = /^\d{4,5}$/;
 
 const LOG_SHEET = '기록';
 const ROSTER_SHEET = '명단';
-const LOG_HEAD = ['받은 시각', '학교', '학번', '쪽', '문항', '종류', '문항 내용', '정답', '맞은 수', '전체 수', '시도', '기기 시각'];
+const LOG_HEAD = ['받은 시각', '학교', '학번', '쪽', '문항', '종류', '문항 내용', '정답', '맞은 수', '전체 수', '시도', '기기 시각', '힌트'];
 const ROSTER_HEAD = ['학교', '학번', '이름(선택)'];
 
 /** 처음 한 번 실행한다. "기록"과 "명단" 시트를 만든다. */
@@ -35,6 +36,10 @@ function sheet_(ss, name, head) {
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
     sh.setFrozenRows(1);
+  } else if (sh.getLastColumn() < head.length) {
+    // 예전 판으로 만든 시트: 뒤에 더해진 열(힌트, 편성반 등)의 이름만 채운다. 있던 열과 값은 그대로다.
+    const from = sh.getLastColumn() + 1;
+    sh.getRange(1, from, 1, head.length - from + 1).setValues([head.slice(from - 1)]).setFontWeight('bold');
   }
   return sh;
 }
@@ -51,8 +56,10 @@ function doPost(e) {
     if (body.action === 'read') return out_(readLog_(body));
     if (body.action === 'assess-get') return out_({ ok: true, assess: assessState_() });
     if (body.action === 'assess-set') return out_(assessSet_(body));
-    if (body.action === 'site-get') return out_({ ok: true, schedule: scheduleState_(), forms: formsState_(false), codes: codesState_() });
+    if (body.action === 'site-get') return out_({ ok: true, schedule: scheduleState_(), forms: formsState_(false), codes: codesState_(), codesOpen: codesList_('codes_open') });
     if (body.action === 'codes-set') return out_(codesSet_(body));
+    if (body.action === 'summary-rebuild') return out_(summaryRebuild_(body));
+    if (body.action === 'analysis-read') return out_(analysisRead_(body));
     if (body.action === 'schedule-set') return out_(scheduleSet_(body));
     if (body.action === 'forms-read') return out_(formsRead_(body));
     if (body.action === 'forms-set') return out_(formsSet_(body));
@@ -107,6 +114,7 @@ function saveLog_(body) {
       int_(ev.total, 0, 99),
       int_(ev.try, 0, 999),
       new Date(int_(ev.ts, 0, 8640000000000000)),
+      int_(ev.hints, 0, 99), // 이번 확인 때까지 그 문항에서 연 힌트 수(예전 판 사이트는 보내지 않아 0)
     ]);
   });
   if (rows.length) {
@@ -154,11 +162,140 @@ function assessSet_(body) {
   return { ok: true, assess: assessState_() };
 }
 
+/** "명단" 시트: [{ school, sid, name, group }]. group 은 편성반(인피만 쓴다, 없으면 ''). */
+function roster_(ss) {
+  const roster = [];
+  const rs = sheet_(ss, ROSTER_SHEET, ROSTER_HEAD);
+  if (rs.getLastRow() > 1) {
+    rs.getRange(2, 1, rs.getLastRow() - 1, ROSTER_HEAD.length).getDisplayValues().forEach(function (r) {
+      const sid = String(r[1]).trim();
+      if (r[0] && sid) roster.push({ school: String(r[0]).trim(), sid: sid, name: String(r[2] || '').trim(), group: String(r[3] || '').trim() });
+    });
+  }
+  return roster;
+}
+
+// ---------- 학생별 활동 분석 (요약) ----------
+// 교사용 "학생별 분석" 쪽의 "분석 갱신" 버튼으로만 다시 만든다(시간 트리거 없음).
+// "기록" 시트를 한 번 읽어 학생 × 쪽(차시)마다 한 줄로 줄인 "요약" 시트를 만든다. 분석 화면은 "요약"만 읽는다.
+//   - 문항마다 마지막 기록으로 맞았는지 정한다(한 번 맞힌 문항은 그 뒤로 기록되지 않으므로 마지막 = 최종 결과).
+//   - 한 번에 맞힘 = 첫 기록이 정답. 시도 = 그 문항의 마지막 시도 번호. 힌트 = 그 문항에서 연 힌트 수의 최댓값.
+//   - 성취기준은 사이트가 보내 준 표(쪽 → 그 차시의 대표 성취기준)로 붙인다.
+const SUMMARY_SHEET = '요약';
+const SUMMARY_HEAD = ['학교', '학번', '쪽', '성취기준', '푼 문항', '맞힌 문항', '한 번에 맞힘', '시도 합', '힌트 쓴 문항', '힌트 합', '마지막 접속', '유형별', '살펴볼 문항', '갱신 시각'];
+
+/**
+ * 순수 계산(시트를 건드리지 않는다). values: "기록" 시트의 값(머리 줄 제외), stdOf: { 쪽: 성취기준 }.
+ * 돌려주는 것: SUMMARY_HEAD 순서의 줄 배열.
+ */
+function summarize_(values, stdOf, now) {
+  const byKey = {}; // 학교|학번|쪽 → { items: { 문항: {...} }, last }
+  values.forEach(function (r) {
+    const school = String(r[1]), sid = String(r[2]).replace(/^'/, ''), page = String(r[3]), item = String(r[4]);
+    if (!school || !sid || !/^d\d{2}p\d$/.test(page)) return;
+    const at = r[0] instanceof Date ? r[0].getTime() : Number(r[0]) || 0;
+    const key = school + '|' + sid + '|' + page;
+    const g = byKey[key] || (byKey[key] = { school: school, sid: sid, page: page, items: {}, last: 0 });
+    if (at > g.last) g.last = at;
+    if (item === '_visit') return;
+    const ok = r[7] === true || r[7] === 'TRUE';
+    const t = Number(r[10]) || 0, h = Number(r[12]) || 0;
+    const it = g.items[item];
+    if (!it) {
+      g.items[item] = { kind: String(r[5]), label: String(r[6]).slice(0, 40), first: ok, ok: ok, tries: t, hints: h, at: at };
+    } else {
+      if (at >= it.at) { it.ok = ok; it.at = at; } // 같은 문항의 더 나중 기록
+      if (it.ok !== true && ok) it.ok = true; // 한 번이라도 맞힌 기록이 있으면 맞힌 것
+      it.tries = Math.max(it.tries, t);
+      it.hints = Math.max(it.hints, h);
+    }
+  });
+  const rows = [];
+  Object.keys(byKey).sort().forEach(function (key) {
+    const g = byKey[key];
+    let n = 0, right = 0, first = 0, tries = 0, hinted = 0, hints = 0;
+    const kinds = {}, watch = [];
+    Object.keys(g.items).sort(function (a, b) { return Number(a.split('-')[1]) - Number(b.split('-')[1]); }).forEach(function (id) {
+      const it = g.items[id];
+      n += 1; tries += it.tries; hints += it.hints;
+      if (it.ok) right += 1;
+      if (it.first) first += 1;
+      if (it.hints > 0) hinted += 1;
+      const k = kinds[it.kind] || (kinds[it.kind] = [0, 0]);
+      k[0] += 1; if (it.ok) k[1] += 1;
+      if (!it.ok || it.hints > 0 || it.tries >= 3) watch.push([id, it.label, it.ok ? 1 : 0, it.tries, it.hints]);
+    });
+    rows.push([g.school, "'" + g.sid, g.page, stdOf[g.page] || '', n, right, first, tries, hinted, hints,
+      g.last ? new Date(g.last) : '', JSON.stringify(kinds), JSON.stringify(watch.slice(0, 30)), now]);
+  });
+  return rows;
+}
+
+function summaryRebuild_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const stdOf = {};
+  const src = body.std && typeof body.std === 'object' ? body.std : {};
+  Object.keys(src).slice(0, 400).forEach(function (page) {
+    if (/^d\d{2}p\d$/.test(page)) stdOf[page] = text_(src[page], 30);
+  });
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const log = sheet_(ss, LOG_SHEET, LOG_HEAD);
+  const last = log.getLastRow();
+  const values = last > 1 ? log.getRange(2, 1, last - 1, LOG_HEAD.length).getValues() : [];
+  const now = new Date();
+  const rows = summarize_(values, stdOf, now);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = sheet_(ss, SUMMARY_SHEET, SUMMARY_HEAD);
+    if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, SUMMARY_HEAD.length).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, SUMMARY_HEAD.length).setValues(rows);
+    PropertiesService.getScriptProperties().setProperty('summary_at', String(now.getTime()));
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, rows: rows.length, events: values.length, at: now.getTime() };
+}
+
+function analysisRead_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = sheet_(ss, SUMMARY_SHEET, SUMMARY_HEAD);
+  const rows = [];
+  if (sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, SUMMARY_HEAD.length).getValues().forEach(function (r) {
+      let kinds = {}, watch = [];
+      try { kinds = JSON.parse(r[11] || '{}'); } catch (err) { /* 깨진 칸은 비운다 */ }
+      try { watch = JSON.parse(r[12] || '[]'); } catch (err) { /* 깨진 칸은 비운다 */ }
+      rows.push({
+        school: String(r[0]), sid: String(r[1]).replace(/^'/, ''), page: String(r[2]), std: String(r[3]),
+        n: Number(r[4]) || 0, ok: Number(r[5]) || 0, first: Number(r[6]) || 0, tries: Number(r[7]) || 0,
+        hinted: Number(r[8]) || 0, hints: Number(r[9]) || 0, last: r[10] instanceof Date ? r[10].getTime() : 0,
+        kinds: kinds, watch: watch,
+      });
+    });
+  }
+  const at = Number(PropertiesService.getScriptProperties().getProperty('summary_at')) || 0;
+  return { ok: true, at: at, rows: rows, roster: roster_(ss) };
+}
+
 // ---------- 예제 코드 공개 ----------
 // 스크립트 속성 'codes_hidden'에 학생 화면에서 숨길 예제 코드의 id 목록을 저장한다(예: ["d02p2-1k3x9af", …]).
 // 목록에 없는 코드는 모두 보인다. 교사용 쪽의 "예제 코드 공개"에서 바꾼다.
 const CODE_ID = /^d\d{2}p\d-[0-9a-z]{1,8}$/;
 const CODE_MAX = 400;
+
+// 빈칸 판이 있는 코드는 처음부터 숨겨져 있다(사이트가 정함). 교사가 그런 코드를 연 목록은 'codes_open' 에 따로 둔다.
+function codesList_(prop) {
+  const raw = PropertiesService.getScriptProperties().getProperty(prop);
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list.filter(function (id) { return CODE_ID.test(String(id)); }) : [];
+  } catch (err) { return []; }
+}
 
 function codesState_() {
   const raw = PropertiesService.getScriptProperties().getProperty('codes_hidden');
@@ -177,6 +314,8 @@ function codesSet_(body) {
   };
   const hide = ids(body.hide);
   const show = ids(body.show);
+  const open = ids(body.open);   // 처음에 숨겨진 코드(빈칸 판)를 학생에게 보이기
+  const close = ids(body.close); // 그런 코드를 다시 숨기기
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -187,7 +326,14 @@ function codesSet_(body) {
     const list = Object.keys(set).sort();
     if (list.length > CODE_MAX) return { ok: false, error: 'too-many' };
     PropertiesService.getScriptProperties().setProperty('codes_hidden', JSON.stringify(list));
-    return { ok: true, codes: list };
+    const opened = {};
+    codesList_('codes_open').forEach(function (id) { opened[id] = true; });
+    open.forEach(function (id) { opened[id] = true; });
+    close.forEach(function (id) { delete opened[id]; });
+    const openList = Object.keys(opened).sort();
+    if (openList.length > CODE_MAX) return { ok: false, error: 'too-many' };
+    PropertiesService.getScriptProperties().setProperty('codes_open', JSON.stringify(openList));
+    return { ok: true, codes: list, codesOpen: openList };
   } finally {
     lock.releaseLock();
   }
@@ -297,13 +443,6 @@ function readLog_(body) {
     });
   }
 
-  const roster = [];
-  const rs = sheet_(ss, ROSTER_SHEET, ROSTER_HEAD);
-  if (rs.getLastRow() > 1) {
-    rs.getRange(2, 1, rs.getLastRow() - 1, 3).getDisplayValues().forEach(function (r) {
-      const sid = String(r[1]).trim();
-      if (r[0] && sid) roster.push({ school: String(r[0]).trim(), sid: sid, name: String(r[2] || '').trim() });
-    });
-  }
+  const roster = roster_(ss);
   return { ok: true, day: day, now: Date.now(), events: events, roster: roster };
 }

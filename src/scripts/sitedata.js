@@ -39,7 +39,8 @@ export async function siteData(force = false) {
     pending = post({ action: 'site-get' })
       .then((d) => {
         if (!d.ok) return null;
-        const data = { schedule: d.schedule || null, forms: d.forms || {}, codes: Array.isArray(d.codes) ? d.codes : null };
+        // codesOpen: 처음에 숨겨진 코드(빈칸 판) 가운데 교사가 연 것. 예전 판 서버는 보내지 않는다(null).
+        const data = { schedule: d.schedule || null, forms: d.forms || {}, codes: Array.isArray(d.codes) ? d.codes : null, codesOpen: Array.isArray(d.codesOpen) ? d.codesOpen : null };
         try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* 무시 */ }
         return data;
       })
