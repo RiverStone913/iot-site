@@ -1,0 +1,19 @@
+---
+// 예전 주소(/teacher/history/). 버전 기록은 세 과목 사이트가 같은 주소(/teacher/versions/)를 쓰도록 2026-12-16에 옮겼다.
+// 즐겨찾기나 메모에 남은 예전 주소로 들어와도 새 쪽으로 넘어간다.
+import { u } from '../../lib/url.js';
+const to = u('teacher/versions/');
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="refresh" content={`0; url=${to}`} />
+    <link rel="canonical" href={to} />
+    <title>버전 기록으로 옮겼어요</title>
+  </head>
+  <body>
+    <p>버전 기록은 <a href={to}>새 주소</a>로 옮겼어요.</p>
+  </body>
+</html>
