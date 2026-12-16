@@ -1,28 +1,72 @@
 ---
 import { Code } from 'astro:components';
+import { codeToHtml } from 'shiki';
 import { codeId, pageOf } from '../lib/codes.js';
 import { skeletonOf } from '../lib/skeleton.js';
-// skeleton: 교사가 이 코드를 숨겼을 때 "아직 공개되지 않았어요" 대신 보여 줄 뼈대 코드.
-//   글자로 주면 그대로 쓰고, skeleton(값 없이)만 적으면 완성 코드의 주석만 남겨 자동으로 만든다(lib/skeleton.js).
-const { code, lang = 'cpp', title = '아두이노 스케치', result = '', skeleton = '' } = Astro.props;
-// 교시 쪽의 코드에는 이름표가 붙는다. 교사용 "예제 코드 공개"에서 숨긴 코드는 학생 화면에서 가려진다(scripts/codes.js).
+// 교시 쪽의 코드에는 이름표가 붙는다. 교사용 "예제 코드 공개"에서 숨긴 코드는 학생 화면에서 이렇게 바뀐다(scripts/codes.js).
+//   - blanks: 빈칸 판. 핵심 실습 코드에 쓴다. 코드 안의 빈칸 자리를 «답» 으로 싼다(여러 답은 «답|다른 답»).
+//             숨기면 핵심 몇 곳이 빈칸인 코드가 보이고, 학생이 채우고 확인한다(채점·풀이 기록). 「인공지능과 피지컬 컴퓨팅」 사이트에서 가져왔다.
+//   - 그 밖의 C 코드: 뼈대. skeleton 에 글자를 주면 그대로 쓰고, 주지 않으면 완성 코드의 주석만 남겨 자동으로 만든다(lib/skeleton.js).
+//   - lang="text"(출력 예 등): "아직 공개되지 않았어요" 안내.
+const { code, lang = 'cpp', title = '아두이노 스케치', result = '', skeleton = '', blanks = false } = Astro.props;
 const page = pageOf(Astro.url.pathname);
 const id = page ? codeId(page, title) : '';
-const skel = !id || !skeleton ? '' : skeleton === true ? skeletonOf(code) : String(skeleton);
+
+const MARK = /«([^»\n]+)»/g;
+const has = code.search(MARK) >= 0;
+if (blanks && !has) throw new Error(`<CodeBlock blanks title="${title}">: 코드 안에 «답» 으로 싼 빈칸이 없어요.`);
+if (!blanks && has) throw new Error(`<CodeBlock title="${title}">: 코드에 «답» 이 있어요. 빈칸 판으로 쓰려면 blanks 를 붙여 주세요.`);
+if (blanks && !id) throw new Error('<CodeBlock blanks>: 빈칸 판은 교시 쪽(days/NN/P)에서만 쓸 수 있어요.');
+if (blanks && skeleton) throw new Error(`<CodeBlock title="${title}">: blanks 와 skeleton 은 함께 쓸 수 없어요.`);
+const full = code.replace(MARK, (_, a) => a.split('|')[0]);
+const skel = !id || blanks || lang === 'text' ? '' : skeleton && skeleton !== true ? String(skeleton) : skeletonOf(full);
+
+// scripts/widgets.js 의 채점과 같은 다듬기. 문장 부호만으로 된 답은 채점할 수 없다.
+const norm = (s) => s.normalize('NFKC').replace(/[\s.,!?~'"`()\[\]·:;]+/g, '');
+const answers = [];
+let blankHtml = '';
+if (blanks) {
+  const marked = code.replace(MARK, (_, a) => {
+    if (a.split('|').some((x) => !norm(x))) throw new Error(`<CodeBlock blanks title="${title}">: 빈칸의 답 "${a}" 은 문장 부호만으로 되어 있어 채점할 수 없어요.`);
+    answers.push(a);
+    return `ZQBLANK${answers.length - 1}QZ`;
+  });
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  blankHtml = (await codeToHtml(marked, { lang, theme: 'dark-plus' })).replace(/ZQBLANK(\d+)QZ/g, (_, n) => {
+    const a = answers[Number(n)];
+    const width = Math.max(4, ...a.split('|').map((x) => [...x].length + 2));
+    return `<input class="blank blank--code" type="text" data-answer="${esc(a)}" aria-label="${Number(n) + 1}번 빈칸" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${width}ch" />`;
+  });
+  if ((blankHtml.match(/<input class="blank blank--code"/g) || []).length !== answers.length) throw new Error(`<CodeBlock blanks title="${title}">: 빈칸을 코드에 넣지 못했어요.`);
+}
 ---
-<div class="code" id={id ? `code-${id}` : undefined} data-code-id={id || undefined} data-code-skel={skel ? '1' : undefined}>
+<div class="code" id={id ? `code-${id}` : undefined} data-code-id={id || undefined} data-code-skel={skel ? '1' : undefined} data-code-blanks={blanks ? '' : undefined}>
   <div class="code__bar">
     <span>{title}</span>
-    {id && <span class="code__flag" data-code-flag hidden>{skel ? '학생 화면에서는 뼈대만' : '학생 화면에서는 숨김'}</span>}
+    {id && <span class="code__flag" data-code-flag hidden>{blanks ? '학생 화면에서는 빈칸' : skel ? '학생 화면에서는 뼈대만' : '학생 화면에서는 숨김'}</span>}
     <button type="button" class="code__copy" data-copy>코드 복사</button>
   </div>
-  <Code code={code} lang={lang} theme="dark-plus" />
+  <Code code={full} lang={lang} theme="dark-plus" />
+  {blanks && (
+    <div class="code__blank" data-codefill>
+      <Fragment set:html={blankHtml} />
+      <div class="code__fill">
+        <p class="code__fill-q">빈칸 {answers.length}곳을 채워 보세요. 선생님이 공개하면 전체 코드가 나타나요.</p>
+        <div class="btn-row">
+          <button type="button" class="btn" data-check>확인</button>
+          <button type="button" class="btn btn--ghost" data-reset>다시 풀기</button>
+        </div>
+        <p class="fb" data-fb hidden aria-live="polite"></p>
+        <ul class="hints" data-hints-box hidden aria-live="polite" aria-label="힌트"></ul>
+      </div>
+    </div>
+  )}
   {skel && (
     <div class="code__skel" data-code-skeleton hidden>
       <p class="code__closed">뼈대 코드예요. 주석을 보고 한 줄씩 채워 보세요. 전체 코드는 선생님이 공개하면 이 자리에 나타나요.</p>
       <Code code={skel} lang={lang} theme="dark-plus" />
     </div>
   )}
-  {id && !skel && <p class="code__closed" data-code-closed hidden>이 코드는 아직 공개되지 않았어요. 선생님이 공개하면 이 자리에 나타나요.</p>}
+  {id && !skel && !blanks && <p class="code__closed" data-code-closed hidden>이 코드는 아직 공개되지 않았어요. 선생님이 공개하면 이 자리에 나타나요.</p>}
   {result && <div class="code__result"><b>기대하는 동작</b>{result}</div>}
 </div>

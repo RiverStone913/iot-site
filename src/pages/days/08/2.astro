@@ -96,12 +96,12 @@ void setup() {
 
 void loop() {
   int value = analogRead(CDS);               // 0~1023, 어두울수록 큰 값
-  int level = map(value, 0, 1023, 0, 8);     // 0~8칸으로 바꾸기
+  int level = map(value, 0, 1023, 0, «8»);     // 0~8칸으로 바꾸기
   Serial.println(value);
 
-  for (int row = 0; row < 8; row++) {
-    if (row < level) {
-      lc.setRow(0, row, B11111111);          // level칸까지 줄 전체 켜기
+  for (int row = 0; row < «8»; row++) {
+    if (row < «level») {
+      lc.setRow(0, row, «B11111111»);          // level칸까지 줄 전체 켜기
     } else {
       lc.setRow(0, row, B00000000);          // 나머지 줄 끄기
     }
@@ -109,30 +109,6 @@ void loop() {
   delay(100);
 }`;
 
-// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
-const barSkel = `#include "LedControl.h"
-
-LedControl lc = LedControl(12, 11, 10, 1);
-const int CDS = A0;
-
-void setup() {
-  Serial.begin(9600);
-  lc.shutdown(0, false);           // 도트 매트릭스를 준비하는 세 줄은 앞의 코드와 같아요
-  lc.setIntensity(0, 2);
-  lc.clearDisplay(0);
-}
-
-void loop() {
-  // 1) 조도 센서 값 읽기 (0~1023, 어두울수록 큰 값)
-  // 2) 읽은 값을 0~8칸으로 바꿔 변수 level에 담기 (map)
-  // 3) 읽은 값을 시리얼로 보내기
-
-  // 4) row를 0부터 7까지 하나씩 늘리며 되풀이하기 (for 문)
-  //    5) row가 level보다 작으면 그 줄 전체 켜기 (B11111111)
-  //    6) 아니면 그 줄 끄기 (B00000000)
-
-  // 7) 0.1초 기다리기
-}`;
 
 const face = `#include "LedControl.h"
 
@@ -265,7 +241,7 @@ void loop() {
       <li>센서를 손으로 가렸다 뗐다 하며 막대가 어떻게 움직이는지 봐요.</li>
     </ol>
   </Activity>
-  <CodeBlock code={bar} skeleton={barSkel} title="어두운 정도를 0~8칸 막대로" result="어두워질수록 켜지는 줄이 늘어나요." />
+  <CodeBlock code={bar} blanks title="어두운 정도를 0~8칸 막대로" result="어두워질수록 켜지는 줄이 늘어나요." />
   <ol class="flow">
     <li><b>입력</b>조도 센서 값 (0~1023)</li>
     <li class="is-on"><b>처리</b>map으로 0~8칸으로 바꾸기</li>

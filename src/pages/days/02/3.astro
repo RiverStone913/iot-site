@@ -18,18 +18,18 @@ const int YELLOW = 10;
 const int GREEN = 11;
 
 void setup() {
-  pinMode(RED, OUTPUT);
+  pinMode(RED, «OUTPUT»);
   pinMode(YELLOW, OUTPUT);
   pinMode(GREEN, OUTPUT);
 }
 
 void loop() {
-  digitalWrite(GREEN, HIGH);      // 초록 5초
-  delay(5000);
-  digitalWrite(GREEN, LOW);
+  digitalWrite(GREEN, «HIGH»);      // 초록 5초
+  delay(«5000»);
+  digitalWrite(GREEN, «LOW»);
 
   digitalWrite(YELLOW, HIGH);     // 노랑 2초
-  delay(2000);
+  delay(«2000»);
   digitalWrite(YELLOW, LOW);
 
   digitalWrite(RED, HIGH);        // 빨강 4초
@@ -37,22 +37,6 @@ void loop() {
   digitalWrite(RED, LOW);
 }`;
 
-// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
-const trafficSkel = `const int RED = 9;                // 핀 번호에 이름 붙이기
-const int YELLOW = 10;
-const int GREEN = 11;
-
-void setup() {
-  // 1) 세 핀을 모두 출력으로 정하기
-}
-
-void loop() {
-  // 2) 초록: 켜기 → 5초 기다리기 → 끄기
-
-  // 3) 노랑: 켜기 → 2초 기다리기 → 끄기
-
-  // 4) 빨강: 켜기 → 4초 기다리기 → 끄기
-}`;
 
 const dim = `const int RED = 9;
 
@@ -196,7 +180,7 @@ import Memo from '../../../components/Memo.astro';
       <li>USB를 꽂고 아래 코드를 업로드해요.</li>
     </ol>
   </Activity>
-  <CodeBlock code={traffic} skeleton={trafficSkel} title="시간표 신호등" result="초록 5초 → 노랑 2초 → 빨강 4초가 끝없이 되풀이돼요." />
+  <CodeBlock code={traffic} blanks title="시간표 신호등" result="초록 5초 → 노랑 2초 → 빨강 4초가 끝없이 되풀이돼요." />
   <Callout title="핀 번호에 이름 붙이기">
     <p><code>const int RED = 9;</code>는 "9라는 숫자에 RED라는 이름을 붙이고, 바뀌지 않게 한다"는 뜻이에요. 코드를 읽기 쉽고, 핀을 옮길 때 한 군데만 고치면 돼요.</p>
   </Callout>

@@ -41,11 +41,18 @@ let sendState = 'idle'; // idle | ok | fail
 let sending = false;
 let flushTimer = 0;
 
-const scored = page ? $$('[data-quiz], [data-classify], [data-order], [data-fill]') : [];
+// 코드 블록의 빈칸 판([data-codefill])은 쪽의 어디에 있든 맨 뒤 번호를 받는다(빈칸 판을 더해도 앞 문항의 번호가 밀리지 않게).
+// (빈칸 판은 「인공지능과 피지컬 컴퓨팅」 사이트 aipc-site 에서 가져왔다.)
+const scored = page ? [...$$('[data-quiz], [data-classify], [data-order], [data-fill]'), ...$$('[data-codefill]')] : [];
 scored.forEach((w, i) => { w.dataset.qid = `${page}-${i + 1}`; });
 
-const kindOf = (w) => ('quiz' in w.dataset ? '선택' : 'classify' in w.dataset ? '분류' : 'order' in w.dataset ? '순서' : '빈칸');
-const labelOf = (w) => (w.querySelector('.widget__q')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const isCode = (w) => 'codefill' in w.dataset;
+const kindOf = (w) => ('quiz' in w.dataset ? '선택' : 'classify' in w.dataset ? '분류' : 'order' in w.dataset ? '순서' : isCode(w) ? '코드 빈칸' : '빈칸');
+const labelOf = (w) => (isCode(w)
+  ? '코드 빈칸: ' + (w.closest('.code')?.querySelector('.code__bar span')?.textContent || '')
+  : w.querySelector('.widget__q')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+// 코드의 빈칸 판은 교사가 그 코드를 숨긴 동안에만 학생에게 보인다. 보이지 않고 푼 적도 없으면 "내 풀이 현황"에서 뺀다.
+const inMine = (w) => !isCode(w) || !!prog[w.dataset.qid] || w.closest('.code')?.dataset.codeState === 'closed';
 
 function enqueue(ev) {
   queue = store.json('queue', []);
@@ -108,7 +115,7 @@ function renderStatus(w) {
     el = document.createElement('p');
     el.className = 'widget__status';
     el.dataset.status = '';
-    w.appendChild(el);
+    (w.querySelector('.code__fill') || w).appendChild(el);
   }
   el.dataset.state = p.ok ? 'ok' : 'no';
   el.textContent = p.ok
@@ -127,7 +134,7 @@ function renderMine() {
     return;
   }
   if (!who) { body.innerHTML = '<p>학교와 학번을 입력하면 풀이 결과가 기록돼요.</p>'; return; }
-  const rows = scored.map((w, i) => ({ n: i + 1, id: w.dataset.qid, p: prog[w.dataset.qid] }));
+  const rows = scored.map((w, i) => ({ w, n: i + 1, id: w.dataset.qid, p: prog[w.dataset.qid] })).filter((r) => inMine(r.w));
   const tried = rows.filter((r) => r.p).length;
   const right = rows.filter((r) => r.p?.ok).length;
   const first = rows.filter((r) => r.p?.ok && r.p.tries === 1).length;
@@ -439,8 +446,12 @@ function hintsOf(inp) {
   return own.concat(need > 0 ? shape.slice(-need) : []);
 }
 
-$$('[data-fill]').forEach((box) => {
+// 코드 블록의 빈칸 판([data-codefill])도 같은 방식으로 채점하고 풀이 기록에 넣는다.
+document.addEventListener('iot:codes', () => renderMine()); // 교사가 코드를 숨기거나 보이게 하면 "내 풀이 현황"의 문항 수가 달라진다
+$$('[data-fill], [data-codefill]').forEach((box) => {
   const inputs = $$('input[data-answer]', box);
+  // 코드의 빈칸은 띄어쓰기만 봐준다. C 코드는 대소문자(HIGH, LOW)와 부호(==, !=)가 다르면 다른 코드다.
+  const tidy = isCode(box) ? (s) => s.normalize('NFKC').replace(/\s+/g, '') : norm;
   const fb = box.querySelector('[data-fb]');
   const hintBox = box.querySelector('[data-hints-box]');
   const state = inputs.map((inp) => ({ hints: hintsOf(inp), level: 0, last: null }));
@@ -470,8 +481,8 @@ $$('[data-fill]').forEach((box) => {
     let spent = 0; // 힌트를 다 연 칸
     inputs.forEach((inp, i) => {
       const st = state[i];
-      const value = norm(inp.value);
-      const answers = inp.dataset.answer.split('|').map(norm);
+      const value = tidy(inp.value);
+      const answers = inp.dataset.answer.split('|').map(tidy);
       const ok = answers.includes(value);
       inp.dataset.state = ok ? 'ok' : 'no';
       if (ok) { right += 1; return; }

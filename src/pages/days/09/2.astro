@@ -18,9 +18,9 @@ void setup() {
 }
 
 void loop() {
-  int value = analogRead(TMP);               // 0~1023
-  float voltage = value * 5.0 / 1023;        // 전압(V)으로 바꾸기
-  float celsius = (voltage - 0.5) * 100;     // 온도(℃)로 바꾸기
+  int value = «analogRead»(TMP);               // 0~1023
+  float voltage = value * «5.0|5» / 1023;        // 전압(V)으로 바꾸기
+  float celsius = (voltage - «0.5») * «100»;     // 온도(℃)로 바꾸기
 
   Serial.print("value = ");
   Serial.print(value);
@@ -29,21 +29,6 @@ void loop() {
   delay(500);
 }`;
 
-// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
-const tmpReadSkel = `const int TMP = A1;                // TMP36의 가운데 다리
-
-void setup() {
-  // 1) 시리얼 통신 시작하기
-}
-
-void loop() {
-  // 2) 센서 값 읽기 (0~1023)
-  // 3) 전압(V)으로 바꾸기: 값 × 5.0 ÷ 1023
-  // 4) 온도(℃)로 바꾸기: (전압 - 0.5) × 100
-
-  // 5) "value = 값  temp = 온도"를 한 줄로 보내기
-  // 6) 0.5초 기다리기
-}`;
 
 const tmpAvg = `const int TMP = A1;
 const int COUNT = 10;              // 한 번에 재는 횟수
@@ -110,7 +95,7 @@ void loop() {
       <li>센서를 만져 봐서 <strong>뜨거우면 바로 USB를 뽑아요.</strong> 방향이 거꾸로예요.</li>
     </ol>
   </Activity>
-  <CodeBlock code={tmpRead} skeleton={tmpReadSkel} title="온도 읽기" result="value = 153  temp = 24.78 처럼 읽은 값과 온도가 함께 나와요." />
+  <CodeBlock code={tmpRead} blanks title="온도 읽기" result="value = 153  temp = 24.78 처럼 읽은 값과 온도가 함께 나와요." />
   <Callout title="숫자가 온도가 되기까지">
     <p>1교시의 흐름이 코드 세 줄에 그대로 들어 있어요.</p>
     <ol>

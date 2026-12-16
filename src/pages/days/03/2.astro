@@ -46,43 +46,22 @@ int last = HIGH;                  // 바로 전에 읽은 버튼 상태
 int on = 0;                       // LED 상태 (0: 꺼짐, 1: 켜짐)
 
 void setup() {
-  pinMode(BTN, INPUT_PULLUP);
+  pinMode(BTN, «INPUT_PULLUP»);
   pinMode(RED, OUTPUT);
 }
 
 void loop() {
   int now = digitalRead(BTN);
 
-  if (last == HIGH && now == LOW) {   // 안 눌림 → 눌림으로 바뀐 순간
-    on = !on;                         // 0이면 1로, 1이면 0으로
+  if (last == «HIGH» && now == «LOW») {   // 안 눌림 → 눌림으로 바뀐 순간
+    on = «!on»;                         // 0이면 1로, 1이면 0으로
     digitalWrite(RED, on);
   }
 
-  last = now;                         // 지금 상태를 기억해 두기
+  last = «now»;                         // 지금 상태를 기억해 두기
   delay(20);                          // 버튼의 떨림이 지나가길 기다리기
 }`;
 
-// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
-const toggleSkel = `const int BTN = 5;
-const int RED = 9;
-
-int last = HIGH;                  // 바로 전에 읽은 버튼 상태
-int on = 0;                       // LED 상태 (0: 꺼짐, 1: 켜짐)
-
-void setup() {
-  // 1) 버튼 핀은 INPUT_PULLUP으로, LED 핀은 출력으로 정하기
-}
-
-void loop() {
-  // 2) 버튼의 지금 상태를 읽어 변수 now에 담기
-
-  // 3) "바로 전에는 안 눌림(HIGH), 지금은 눌림(LOW)"인 순간에만 아래를 하기
-  //    4) on을 뒤집기 (0이면 1로, 1이면 0으로)
-  //    5) on의 값대로 LED를 켜거나 끄기
-
-  // 6) 지금 상태를 last에 기억해 두기
-  // 7) 버튼의 떨림이 지나가도록 0.02초 기다리기
-}`;
 
 const cycle = `const int BTN = 5;
 const int R = 9;
@@ -234,7 +213,7 @@ const labelSample = `value,label
     <li class="is-on"><b>지금</b>눌림 (LOW)</li>
     <li><b>결론</b>방금 눌렸다!</li>
   </ol>
-  <CodeBlock code={toggle} skeleton={toggleSkel} title="누를 때마다 켜짐과 꺼짐 바꾸기" result="버튼을 한 번 누르면 켜지고, 다시 누르면 꺼져요. 누르고 있어도 한 번만 바뀌어요." />
+  <CodeBlock code={toggle} blanks title="누를 때마다 켜짐과 꺼짐 바꾸기" result="버튼을 한 번 누르면 켜지고, 다시 누르면 꺼져요. 누르고 있어도 한 번만 바뀌어요." />
   <Callout title="delay(20)은 왜 넣을까?">
     <p>버튼 속의 금속판은 눌리는 순간 아주 짧게 여러 번 붙었다 떨어져요. 보드는 너무 빨라서 이것을 "여러 번 눌렀다"고 읽어요. 잠깐 기다려 떨림을 지나 보내는 것을 <span class="term">디바운스</span>라고 해요. 1교시에 배운 <strong>전처리</strong>의 작은 예예요. 쓸모없는 신호를 걸러 내는 일이니까요.</p>
   </Callout>

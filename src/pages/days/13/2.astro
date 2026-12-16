@@ -19,13 +19,13 @@ void setup() {
 }
 
 void loop() {
-  int value = analogRead(SENSOR);
-  bool on = (value > LIMIT);      // 방향은 내 센서에 맞게: > 또는 <
+  int value = «analogRead»(SENSOR);
+  bool on = (value «>|<» LIMIT);      // 방향은 내 센서에 맞게: > 또는 <
 
   Serial.print(value);            // 값과 판단을 함께 찍는다
-  if (on) {
+  if («on») {
     Serial.println("  -> ON");
-    digitalWrite(OUT, HIGH);
+    digitalWrite(OUT, «HIGH»);
   } else {
     Serial.println("  -> off");
     digitalWrite(OUT, LOW);
@@ -33,25 +33,6 @@ void loop() {
   delay(300);
 }`;
 
-// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
-const linkSkel = `const int SENSOR = A0;            // 내 센서의 핀
-const int OUT = 8;                // 내 출력 장치의 핀
-const int LIMIT = 550;            // 재서 정한 기준값
-
-void setup() {
-  // 1) 시리얼 통신 시작하기
-  // 2) 출력 장치의 핀을 출력으로 정하기
-}
-
-void loop() {
-  // 3) 센서 값 읽기
-  // 4) 판단: 값과 LIMIT을 견준 결과를 변수 on에 담기 (방향은 내 센서에 맞게: > 또는 <)
-
-  // 5) 값을 찍고, 이어서 판단을 찍기 ("  -> ON" 또는 "  -> off")
-  // 6) on이면 출력 장치를 켜고, 아니면 끄기
-
-  // 7) 0.3초 기다리기
-}`;
 ---
 <Lesson
   day={13}
@@ -120,7 +101,7 @@ void loop() {
       <li>되면 저장해요(<code>내프로젝트_3</code>).</li>
     </ol>
   </Activity>
-  <CodeBlock code={link} skeleton={linkSkel} title="값과 판단을 함께 찍으며 잇기" result="812  -> ON 처럼 값과 판단이 찍히고, ON일 때 출력 장치가 켜져요." />
+  <CodeBlock code={link} blanks title="값과 판단을 함께 찍으며 잇기" result="812  -> ON 처럼 값과 판단이 찍히고, ON일 때 출력 장치가 켜져요." />
   <Callout title="값과 판단을 함께 찍는 까닭">
     <p>출력이 이상할 때 세 가지를 견주면 어디가 문제인지 바로 갈려요.</p>
     <ul>

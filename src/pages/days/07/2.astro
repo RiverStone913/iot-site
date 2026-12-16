@@ -92,13 +92,13 @@ void loop() {
   int value = analogRead(SOIL);
   Serial.println(value);
 
-  if (value < WET) {
-    count = count + 1;
+  if (value «<» WET) {
+    count = «count + 1|count+1»;
   } else {
-    count = 0;
+    count = «0»;
   }
 
-  if (count >= NEED) {             // 6일차의 "연속 조건"
+  if (count «>=» NEED) {             // 6일차의 "연속 조건"
     digitalWrite(R, HIGH);
     tone(BUZZER, 988, 100);
   } else {
@@ -107,31 +107,6 @@ void loop() {
   delay(200);
 }`;
 
-// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
-const spillSkel = `const int SOIL = A0;
-const int BUZZER = 8;
-const int R = 9;
-
-const int WET = 600;               // 기준값: 이보다 작으면 "젖었다" → 내 측정값으로 바꾸기
-const int NEED = 3;                // 연속으로 몇 번 젖어야 경보를 낼지
-
-int count = 0;
-
-void setup() {
-  // 1) 시리얼 통신 시작하기
-  // 2) 부저와 빨강 LED 핀을 출력으로 정하기
-}
-
-void loop() {
-  // 3) 토양 수분 센서 값을 읽어 시리얼로 보내기
-
-  // 4) 값이 WET보다 작으면(젖었으면) count를 1 늘리고, 아니면 0으로 되돌리기
-
-  // 5) count가 NEED 이상이면(연속으로 젖었으면): 빨강을 켜고 부저를 짧게 울리기
-  // 6) 그렇지 않으면: 빨강을 끄기
-
-  // 7) 0.2초 기다리기
-}`;
 ---
 <Lesson
   day={7}
@@ -269,7 +244,7 @@ void loop() {
       <li>센서 머리를 마른 휴지 위에 올려 두고, 휴지 끝에 물을 몇 방울 떨어뜨려요. 물이 번져 센서에 닿으면 경보가 울려요.</li>
     </ol>
   </Activity>
-  <CodeBlock code={spill} skeleton={spillSkel} title="물 엎질러짐 알리미" result="센서가 젖으면 빨간 불과 함께 삑 소리가 나요." />
+  <CodeBlock code={spill} blanks title="물 엎질러짐 알리미" result="센서가 젖으면 빨간 불과 함께 삑 소리가 나요." />
   <h3>도전</h3>
   <ol>
     <li>젖은 정도에 따라 소리의 높이가 달라지게 해 보세요. (<code>map</code>으로 값을 주파수로)</li>

@@ -35,6 +35,7 @@ const periods = (d?.periods || [])
             <li data-cs-item={c.id} data-cs-skel={c.skeleton ? '1' : undefined}>
               <a href={`${periodUrl(day, p.n)}#code-${c.id}`} target="_blank" rel="noopener">{c.title}</a>
               {c.text && <small>(코드가 아닌 출력 예)</small>}
+              {c.blanks && <small>(빈칸 판 있음: 숨기면 학생에게 빈칸으로 보여요)</small>}
               {c.skeleton && <small>(숨기면 뼈대 코드가 보여요)</small>}
               <span class="code-switch__state" data-cs-state>확인 중</span>
               <button type="button" class="btn btn--ghost code-switch__btn" data-cs-toggle disabled>…</button>

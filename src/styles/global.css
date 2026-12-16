@@ -201,6 +201,16 @@ td.blank-cell { background: repeating-linear-gradient(-45deg, #fff, #fff 8px, #f
 @keyframes code-late { to { visibility: visible; } }
 .code[data-code-state='closed'] > pre, .code[data-code-state='closed']:not([data-code-skel]) .code__copy { display: none; }
 .code__skel .code__closed { padding: 12px 16px 0; }
+/* 빈칸 판: 숨긴 코드에 빈칸 판이 있으면 가리는 대신 빈칸 판을 보여 준다(aipc-site 에서 가져옴) */
+.code__blank { display: none; }
+.code[data-code-state='closed'] .code__blank { display: block; }
+.code[data-code-state='closed'][data-code-blanks] .code__copy { display: none; }
+.blank--code { font-family: var(--mono); font-size: 0.92em; text-align: left; color: #0f2a2e; background: #d9f0ee; border: 0; border-bottom: 2px solid #7cc4bd; border-radius: 4px; padding: 0 4px; margin: 0 2px; height: 1.5em; width: auto; }
+.blank--code[data-state='ok'] { background: var(--green-soft); border-color: var(--green); }
+.blank--code[data-state='no'] { background: var(--red-soft); border-color: var(--red); }
+.code__fill { background: #eef5f6; color: var(--text); padding: 12px 16px; }
+.code__fill-q { margin: 0 0 10px; font-size: 0.93rem; font-weight: 700; }
+.code__fill .fb { font-size: 0.93rem; }
 .code__closed { margin: 0; padding: 18px 16px; color: #b9d0d6; font-size: 0.93rem; }
 .code__flag { margin-left: auto; background: #7a3b12; color: #ffe3c7; border-radius: 6px; padding: 2px 8px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
 .code-switch { margin: 0 0 22px; }
