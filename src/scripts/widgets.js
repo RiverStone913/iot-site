@@ -531,7 +531,9 @@ $$('textarea[data-memo]').forEach((ta) => {
 
 /* 코드 복사 */
 $$('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
-  const code = btn.closest('.code')?.querySelector('pre')?.innerText ?? '';
+  // 숨긴 코드는 뼈대만 보인다. 화면에 보이는 것만 복사한다
+  const shown = $$('pre', btn.closest('.code') || document.body).find((p) => p.offsetParent !== null);
+  const code = shown?.innerText ?? '';
   try {
     await navigator.clipboard.writeText(code);
     btn.textContent = '복사했어요';

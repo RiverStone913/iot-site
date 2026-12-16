@@ -38,6 +38,23 @@ void loop() {
   delay(1000);
 }`;
 
+// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
+const scaleSkel = `const int BUZZER = 8;
+
+int notes[8] = {262, 294, 330, 349, 392, 440, 494, 523};   // 도레미파솔라시도
+
+void setup() {
+  // 1) 부저 핀을 출력으로 정하기
+}
+
+void loop() {
+  // 2) i를 0부터 7까지 하나씩 늘리며 되풀이하기 (for 문)
+  //    3) notes의 i번째 음을 0.25초 동안 내기 (tone)
+  //    4) 0.3초 기다리기
+
+  // 5) 한 번 다 연주했으면 1초 쉬기
+}`;
+
 const melody = `const int BUZZER = 8;
 
 const int C = 262, D = 294, E = 330, G = 392;   // 도, 레, 미, 솔
@@ -173,7 +190,7 @@ void loop() {
     <div class="card"><span class="tag">배열</span><h3>값을 줄 세워 담기</h3><p><code>int notes[8] = &#123;262, 294, …&#125;;</code>는 숫자 여덟 개를 한 이름에 차례로 담아요. <code>notes[0]</code>이 첫째, <code>notes[7]</code>이 여덟째예요. 번호는 0부터 세요.</p></div>
     <div class="card card--dark"><span class="tag">for 문</span><h3>정한 횟수만큼 되풀이</h3><p><code>for (int i = 0; i &lt; 8; i++)</code>는 i를 0에서 시작해 8보다 작은 동안 1씩 늘리며 중괄호 안을 되풀이해요. 모두 여덟 번 실행돼요.</p></div>
   </div>
-  <CodeBlock code={scale} title="배열과 for 문으로 음계 연주" result="도레미파솔라시도가 차례로 나고 1초 쉬었다가 되풀이돼요." />
+  <CodeBlock code={scale} skeleton={scaleSkel} title="배열과 for 문으로 음계 연주" result="도레미파솔라시도가 차례로 나고 1초 쉬었다가 되풀이돼요." />
   <Fill>
     <p>위 코드에서 <code>notes[2]</code>의 값은 <Blank answer="330" label="첫째 빈칸" hints={["배열의 번호는 1이 아니라 0부터 세요.", "notes[0]은 도, notes[1]은 레예요. 그다음 음의 값을 코드에서 찾아보세요.", "\"미\"의 주파수예요. 배열의 세 번째 숫자예요."]} />이에요. for 문 안의 코드는 한 번 연주할 때 모두 <Blank answer="8|여덟" label="둘째 빈칸" hints={["for 문의 조건 i < ○ 를 보세요.", "i가 0부터 7까지 하나씩 늘어요. 모두 몇 가지 값인가요?", "배열 notes에 든 음의 개수와 같아요(도레미파솔라시도)."]} />번 실행돼요.</p>
   </Fill>

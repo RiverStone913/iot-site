@@ -72,6 +72,25 @@ void loop() {
   delay(200);
 }`;
 
+// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
+const fanSkel = `const int POT = A1;
+const int MOTOR = 3;
+
+void setup() {
+  // 1) 시리얼 통신 시작하기, 모터 핀을 출력으로 정하기
+  // 2) 첫 줄에 각 칸의 이름 "pot,speed" 보내기
+}
+
+void loop() {
+  // 3) 수집: 가변저항 값 읽기 (0~1023)
+  // 4) 범위 바꾸기: 읽은 값을 0~255로 바꾸기 (map)
+
+  // 5) 조치: 그 속도로 모터 돌리기 (analogWrite)
+
+  // 6) 기록: "읽은 값,속도"를 한 줄로 보내기
+  // 7) 0.2초 기다리기
+}`;
+
 const fan3 = `const int POT = A1;
 const int MOTOR = 3;
 
@@ -214,7 +233,7 @@ import Memo from '../../../components/Memo.astro';
       </tbody>
     </table>
   </div>
-  <CodeBlock code={fan} title="가변저항으로 모터 속도 조절" result="손잡이를 돌리는 만큼 모터가 빨라지고 느려져요. 시리얼 모니터에 '읽은 값,속도'가 기록돼요." />
+  <CodeBlock code={fan} skeleton={fanSkel} title="가변저항으로 모터 속도 조절" result="손잡이를 돌리는 만큼 모터가 빨라지고 느려져요. 시리얼 모니터에 '읽은 값,속도'가 기록돼요." />
   <ol class="flow">
     <li><b>수집</b>가변저항 값 읽기 (analogRead)</li>
     <li class="is-on"><b>처리</b>범위 바꾸기 (map)</li>

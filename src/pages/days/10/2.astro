@@ -54,6 +54,28 @@ void loop() {
   }
 }`;
 
+// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
+const controlSkel = `#include <SoftwareSerial.h>
+
+SoftwareSerial BTSerial(4, 5);
+const int LED = 13;                // 보드에 붙어 있는 LED
+const int BUZZER = 8;
+
+void setup() {
+  // 1) PC와의 시리얼 통신, 블루투스 통신을 모두 9600으로 시작하기
+  // 2) LED 핀을 출력으로 정하기
+}
+
+void loop() {
+  // 3) 블루투스로 도착한 글자가 있을 때만 아래를 하기
+  //    4) 글자 하나를 읽어 변수 data에 담기
+  //    5) 무엇이 왔는지 PC의 시리얼 모니터로 보내기
+
+  //    6) 'L'이면 LED 켜기
+  //    7) 'l'이면 LED 끄기
+  //    8) 'P'이면 부저를 0.2초 울리기
+}`;
+
 const report = `#include <SoftwareSerial.h>
 
 SoftwareSerial BTSerial(4, 5);
@@ -151,7 +173,7 @@ void loop() {
       <li>PC의 시리얼 모니터를 열어 두면 어떤 글자가 왔는지 볼 수 있어요.</li>
     </ol>
   </Activity>
-  <CodeBlock code={control} title="글자를 받아 LED와 부저 제어하기" result="L을 보내면 LED가 켜지고, l을 보내면 꺼지고, P를 보내면 부저가 짧게 울려요." />
+  <CodeBlock code={control} skeleton={controlSkel} title="글자를 받아 LED와 부저 제어하기" result="L을 보내면 LED가 켜지고, l을 보내면 꺼지고, P를 보내면 부저가 짧게 울려요." />
   <Order q="앱의 버튼을 눌러 LED가 켜지기까지의 순서로 놓아 보세요." items={['앱의 버튼을 누른다', "스마트폰이 글자 'L'을 전파로 보낸다", 'BLE 모듈이 받아 4·5번 핀으로 보드에 넘긴다', "코드가 BTSerial.read()로 'L'을 읽는다", "if (data == 'L') 조건이 참이 된다", 'digitalWrite로 LED를 켠다']}>
     스마트폰 → 전파 → BLE 모듈 → 4·5번 핀 → 내 코드 → LED예요. 안 될 때에는 이 길의 어디에서 끊겼는지를 찾아요(3교시의 디버깅).
   </Order>

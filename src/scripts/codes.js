@@ -1,7 +1,8 @@
 // 교시 쪽의 예제 코드: 교사용 "예제 코드 공개"에서 숨긴 코드는 학생 화면에서 가린다.
 // - 숨긴 코드의 목록은 기록 서버의 사이트 설정에 있다(sitedata.js). 30초마다 다시 확인하므로 교사가 바꾸면 새로 고치지 않아도 반영된다.
 // - 목록을 알기 전에는 코드를 잠깐 가려 둔다(global.css). 서버에 닿지 못하면 수업이 멈추지 않게 모두 보여 준다.
-// - 교사용 기기에서는 가리지 않고 "학생 화면에서는 숨김" 표시만 붙인다.
+// - 뼈대가 있는 코드(<CodeBlock skeleton=… />)는 숨겼을 때 안내 대신 뼈대 코드를 보여 준다.
+// - 교사용 기기에서는 가리지 않고 "학생 화면에서는 숨김"(뼈대가 있으면 "뼈대만") 표시만 붙인다.
 // 주의: 가린 코드도 쪽의 원본(소스 보기)에는 들어 있다. 평가 문항이나 정답을 지키는 수단이 아니다.
 import { siteData, lastSiteData } from './sitedata.js';
 
@@ -22,6 +23,8 @@ if (blocks.length) {
       const note = b.querySelector('[data-code-closed]');
       const flag = b.querySelector('[data-code-flag]');
       if (note) note.hidden = !closed;
+      const skel = b.querySelector('[data-code-skeleton]'); // 뼈대가 있는 코드는 안내 대신 뼈대를 보여 준다
+      if (skel) skel.hidden = !closed;
       if (flag) flag.hidden = !(off && isTeacher);
     });
   };

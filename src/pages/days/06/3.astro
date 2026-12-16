@@ -46,6 +46,24 @@ void loop() {
   delay(200);
 }`;
 
+// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
+const doorLightSkel = `const int PIR = 3;
+const int R = 9;
+const int G = 10;
+const int B = 11;
+
+void setup() {
+  // 1) 시리얼 통신 시작하기
+  // 2) PIR 핀은 입력으로, R, G, B 핀은 출력으로 정하기
+}
+
+void loop() {
+  // 3) PIR 센서를 읽어 변수 motion에 담고 시리얼로 보내기 (움직임이 있으면 1, 없으면 0)
+
+  // 4) motion의 값대로 세 색을 켜거나 끄기
+  // 5) 0.2초 기다리기
+}`;
+
 const alarm1 = `const int TRIG = 6;
 const int ECHO = 7;
 const int BUZZER = 8;
@@ -238,7 +256,7 @@ const errItems = [
     </ol>
   </Activity>
   <CodeBlock code={pirRead} title="움직임 읽기" result="센서 앞에서 움직이면 1, 한동안 움직임이 없으면 0이 나와요." />
-  <CodeBlock code={doorLight} title="움직이면 켜지는 조명" result="센서 앞에서 움직이면 흰빛이 켜지고, 움직임이 없으면 몇 초 뒤 꺼져요." />
+  <CodeBlock code={doorLight} skeleton={doorLightSkel} title="움직이면 켜지는 조명" result="센서 앞에서 움직이면 흰빛이 켜지고, 움직임이 없으면 몇 초 뒤 꺼져요." />
   <Callout type="more" title="센서의 주황색 손잡이 두 개">
     <p>PIR 센서 옆면에는 작은 드라이버로 돌리는 손잡이가 두 개 있어요. 하나는 <strong>감지 거리</strong>(최대 약 7m), 하나는 한 번 감지한 뒤 HIGH를 <strong>유지하는 시간</strong>(약 0.3초~5분)이에요. 손을 멈췄는데도 한동안 1이 나오는 것은 이 유지 시간 때문이에요. 선생님의 안내 없이는 돌리지 않아요.</p>
   </Callout>

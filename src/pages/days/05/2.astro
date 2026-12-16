@@ -53,6 +53,28 @@ void loop() {
   delay(200);
 }`;
 
+// 숨겼을 때 보여 주는 뼈대(교사용 "예제 코드 공개"에서 이 코드를 숨기면 학생에게는 이것이 보인다)
+const nightSkel = `const int CDS = A0;
+const int R = 9;
+const int G = 10;
+const int B = 11;
+
+const int THRESHOLD = 500;        // 기준값: 이보다 크면 "어둡다"
+
+void setup() {
+  // 1) 시리얼 통신 시작하기
+  // 2) R, G, B 핀을 출력으로 정하기
+}
+
+void loop() {
+  // 3) 조도 센서 값을 읽어 시리얼로 보내기
+
+  // 4) 값이 기준값보다 크면(어두우면): 세 색을 모두 켜기
+  // 5) 그렇지 않으면(밝으면): 세 색을 모두 끄기
+
+  // 6) 0.2초 기다리기
+}`;
+
 const dim = `const int CDS = A0;
 const int R = 9;
 const int G = 10;
@@ -170,7 +192,7 @@ void loop() {
       <li>센서를 손으로 가려 불이 켜지는지 확인해요.</li>
     </ol>
   </Activity>
-  <CodeBlock code={night} title="기준값으로 켜고 끄기" result="값이 500보다 크면(어두우면) 흰빛이 켜지고, 500 이하이면 꺼져요." />
+  <CodeBlock code={night} skeleton={nightSkel} title="기준값으로 켜고 끄기" result="값이 500보다 크면(어두우면) 흰빛이 켜지고, 500 이하이면 꺼져요." />
   <ol class="flow">
     <li><b>수집</b>조도 센서 값 읽기</li>
     <li class="is-on"><b>처리</b>기준값 500과 비교</li>
