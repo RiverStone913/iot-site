@@ -13,6 +13,16 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.15.3',
+    date: '2026-12-17',
+    title: "차시 AI 피드백을 짧게",
+    changes: [
+      ["교사용", "차시(한 시간 수업) AI 초안을 한 문단 3~4문장, 250자 안팎으로 줄였어요(전에는 네 문단 8~12문장). 학습 목표·성취기준 도달, 가장 잘한 문제 하나, 활동 기록 한마디(있을 때만), 다음 행동 하나를 한 문장씩 담아요. 학기 전체 AI 초안은 그대로예요."],
+    ],
+    todo: "Code.gs 새 판 배포.",
+    server: true,
+  },
+  {
     v: '1.15.2',
     date: '2026-12-17',
     title: "AI 초안이 글 없이 끝나던 것 고침",
