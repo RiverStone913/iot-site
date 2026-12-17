@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
 import { days } from '../../data/course.js';
 import { u, pad } from '../../lib/url.js';
-import { changelog } from '../../data/changelog.js';
+import { current } from '../../data/versions.js';
 
 const ready = days.filter((d) => d.ready);
 ---
@@ -46,5 +46,5 @@ const ready = days.filter((d) => d.ready);
   <p><a href={u('teacher/ai/')}>회차별 AI 융합 활동 계획 보기</a></p>
 
   <h2 id="history">버전 기록</h2>
-  <p><a href={u('teacher/versions/')}>사이트가 언제 무엇이 바뀌었는지 보기</a> — 가장 최근: {changelog[0].date} · {changelog[0].title}</p>
+  <p><a href={u('teacher/versions/')}>버전 기록</a> — 지금 버전은 <strong>{current.v}</strong>({current.date})이에요. 사이트가 언제 어떻게 바뀌었는지 적어요.</p>
 </Base>

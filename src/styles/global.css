@@ -486,3 +486,17 @@ kbd { font-family: var(--mono); font-size: 0.85em; background: var(--teal-soft);
 .rm-log { max-height: 260px; overflow-y: auto; white-space: pre-wrap; }
 .lab-warn ul { margin: 4px 0 0; padding-left: 1.2em; }
 .lab-warn p { margin: 0; }
+
+/* 버전 기록(세 과목 같은 양식, aipc-site 에서 가져옴) */
+.ver-jump { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.92rem; }
+.ver h2 { margin-top: 40px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ver__no { font-size: 0.95rem; font-variant-numeric: tabular-nums; background: var(--teal); color: #fff; border-radius: 999px; padding: 1px 12px; }
+.ver__meta { margin: 0 0 10px; font-size: 0.88rem; color: var(--text-soft); }
+.ver__list { list-style: none; margin: 0 0 12px; padding: 0; }
+.ver__list li { display: flex; gap: 10px; align-items: baseline; margin: 0; padding: 7px 0; border-top: 1px solid var(--line); }
+.ver__list li:first-child { border-top: 0; }
+.ver__kind { flex: none; width: 4.6em; text-align: center; font-size: 0.78rem; font-weight: 700; border-radius: 6px; padding: 2px 0; background: #eef1f2; color: var(--text-soft); }
+.ver__kind[data-kind='new'] { background: #e3f3ea; color: #1e7d4f; }
+.ver__kind[data-kind='lesson'] { background: var(--teal-soft); color: var(--teal); }
+.ver__kind[data-kind='teacher'] { background: #fdebd9; color: #8a4500; }
+.ver__todo { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid #f28c28; background: #fff7ee; border-radius: 0 8px 8px 0; font-size: 0.93rem; }
