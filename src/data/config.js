@@ -8,8 +8,8 @@ export const TRACK_URL = import.meta.env.PUBLIC_TRACK_URL || 'https://script.goo
 // 접속 화면에서 고르는 학교. backend/Code.gs 의 SCHOOLS 와 같아야 한다.
 export const SCHOOLS = ['와우고', '봉담고', '화담고'];
 
-// 학번 형식(숫자 4~5자리). backend/Code.gs 의 SID_PATTERN 과 같아야 한다.
-export const SID_PATTERN = /^\d{4,5}$/;
+// 학번 형식(숫자 5자리: 학년 1자리 + 반 2자리 + 번호 2자리 [사용자 2026-12-17]). backend/Code.gs 의 SID_PATTERN 과 같아야 한다.
+export const SID_PATTERN = /^\d{5}$/;
 
 // 수행평가 안내 공개는 교사용 쪽(teacher/04/, teacher/09/ 등)의 "공개 / 비공개" 버튼으로 정한다.
 // 아래 날짜는 버튼을 한 번도 누르지 않았거나 기록 서버에 닿지 못할 때만 쓰는 예비 값이다(한국 시간).

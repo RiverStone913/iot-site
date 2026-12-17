@@ -86,7 +86,7 @@ const SID_HELP = '예: 20101';
 function sidHelp_(sid) {
   sid.setHelpText(SID_HELP);
   try {
-    sid.setValidation(FormApp.createTextValidation().setHelpText('학번을 숫자로 적어요. ' + SID_HELP).requireTextMatchesPattern('^[0-9]{4,5}$').build());
+    sid.setValidation(FormApp.createTextValidation().setHelpText('학번을 숫자로 적어요. ' + SID_HELP).requireTextMatchesPattern('^[0-9]{5}$').build());
   } catch (err) { /* 검사를 걸지 못해도 설문지는 쓸 수 있다 */ }
 }
 

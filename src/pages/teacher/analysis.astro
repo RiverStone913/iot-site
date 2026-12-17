@@ -668,7 +668,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const KINDS = ['선택', '빈칸', '분류', '순서'];
     const rows = [], roster = [];
-    const sample = (GROUP_BY_SCHOOL ? ['10101', '10102', '10203'] : ['1101']);
+    const sample = (GROUP_BY_SCHOOL ? ['10101', '10102', '10203'] : ['20101']);
     for (let i = 0; i < 12; i += 1) {
       const sid = String(Number(sample[i % sample.length]) + Math.floor(i / sample.length) * 2);
       const skill = 0.45 + rnd() * 0.5;

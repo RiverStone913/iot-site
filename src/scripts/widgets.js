@@ -239,7 +239,7 @@ if (login) {
     const school = form.elements.school.value;
     const sid = sidInput.value.trim();
     if (!school) { err.textContent = '학교를 골라 주세요.'; err.hidden = false; return; }
-    if (!SID_PATTERN.test(sid)) { err.textContent = '학번은 숫자 4~5자리로 적어 주세요. 예: 20315'; err.hidden = false; sidInput.focus(); return; }
+    if (!SID_PATTERN.test(sid)) { err.textContent = '학번은 숫자 5자리로 적어 주세요. 예: 20315'; err.hidden = false; sidInput.focus(); return; }
     store.set('who', JSON.stringify({ school, sid }));
     location.reload();
   });

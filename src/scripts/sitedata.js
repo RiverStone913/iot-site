@@ -75,7 +75,7 @@ export function formUrl(info, who) {
 export function whoAmI() {
   try {
     const w = JSON.parse(localStorage.getItem('iot:who') || 'null');
-    if (w && typeof w.school === 'string' && /^\d{4,5}$/.test(String(w.sid))) return { school: w.school, sid: String(w.sid) };
+    if (w && typeof w.school === 'string' && /^\d{5}$/.test(String(w.sid))) return { school: w.school, sid: String(w.sid) };
   } catch { /* 무시 */ }
   return null;
 }

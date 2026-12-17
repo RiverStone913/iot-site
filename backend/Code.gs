@@ -18,7 +18,7 @@ const TEACHER_KEY = '여기에-교사용-열쇠를-정하세요';
 
 // 사이트의 src/data/config.js 와 같아야 한다.
 const SCHOOLS = ['와우고', '봉담고', '화담고'];
-const SID_PATTERN = /^\d{4,5}$/;
+const SID_PATTERN = /^\d{5}$/;   // 학번 5자리 [사용자 2026-12-17]
 
 const LOG_SHEET = '기록';
 const ROSTER_SHEET = '명단';
