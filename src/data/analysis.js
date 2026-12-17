@@ -1,20 +1,28 @@
 // 교사용 "학생별 분석"의 설정(학생별 활동 분석 설계안 1단계).
-// - 교시(쪽)마다 대표 성취기준 하나: 그 일차의 첫 성취기준(course.js 의 DAY_STD, 「사물 일차별 성취기준 연결표」).
+// - 분석과 피드백은 교시(쪽) 단위. 교시마다 그 일차의 성취기준 모두(course.js 의 DAY_STD, 「사물 일차별 성취기준 연결표」)를 근거로 쓴다
+//   [사용자 2026-12-17: 성취기준별 표 대신 차시별로, 그 차시의 성취기준을 기준으로 피드백].
 // - 프로젝트 구간(12~16일차)은 채점 문항이 적고 활동지 중심이라 정답률을 참고용으로만 보여 준다(피드백 근거로 쓰지 않음)
 //   [사용자 2026-12-16: 연결표 가안대로].
 import { days, standards } from './course.js';
 import { pad } from '../lib/url.js';
 
+/** 교시(쪽) → 그 교시에 들어 있는 성취기준 목록(그 일차의 성취기준 모두) */
+export const LESSON_STDS = {};
+/** 교시 → 기록 서버 "요약" 시트의 성취기준 칸에 적는 값 */
 export const MAIN_STD = {};
 for (const d of days) {
-  for (const p of d.periods || []) MAIN_STD[`d${pad(d.n)}p${p.n}`] = (d.std || [])[0] || '';
+  for (const p of d.periods || []) {
+    const id = `d${pad(d.n)}p${p.n}`;
+    LESSON_STDS[id] = d.std || [];
+    MAIN_STD[id] = LESSON_STDS[id].join(',');
+  }
 }
 
 /** 참고용으로만 볼 교시: 12~16일차(프로젝트) */
 export const REF_PAGES = days.filter((d) => d.n >= 12).flatMap((d) => (d.periods || []).map((p) => `d${pad(d.n)}p${p.n}`));
 
 /** 성취기준 목록(차례대로, 참고용 교시만 걸린 것은 빼고)과 문장 */
-export const STD_LIST = Object.keys(standards).filter((s) => Object.entries(MAIN_STD).some(([id, v]) => v === s && !REF_PAGES.includes(id)));
+export const STD_LIST = Object.keys(standards).filter((s) => Object.entries(LESSON_STDS).some(([id, l]) => l.includes(s) && !REF_PAGES.includes(id)));
 export const stdText = (s) => standards[s] || '';
 /** 표의 머리에 쓰는 짧은 이름: '사자01-01-02' → '01-01-02' */
 export const stdShort = (s) => s.replace(/^사자/, '');

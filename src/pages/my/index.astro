@@ -1,25 +1,27 @@
 ---
 // 학생: 내 학습 현황(학생별 분석 2단계). 학번과 확인 코드(4자리)를 넣으면 기록 서버의 내 요약과 선생님이 공개한 피드백을 본다.
 // - 숫자 대신 단계 말("잘하고 있어요 / 조금 더 / 다시 보기")로 보여 준다 [사용자 2026-12-17]. 순위나 다른 학생의 것은 없다.
+// - 수업(차시) 순서대로, 차시마다 그 차시의 성취기준과 함께 보여 준다. 푼 문제가 없는 차시는 나오지 않는다 [사용자 2026-12-17].
 // - 서버(Code.gs 의 my-read)가 학번과 확인 코드를 확인하고 그 학생의 것만 돌려준다. 확인 코드는 이 기기에 저장하지 않는다.
 // 세 과목 사이트가 같은 파일을 쓰고, 과목마다 다른 것은 data/analysis.js 에 둔다.
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
-import { lessons } from '../../data/course.js';
+import { lessons, days } from '../../data/course.js';
 import { SCHOOLS } from '../../data/config.js';
-import { MAIN_STD, STD_LIST, REF_PAGES, stdText, stdLabel } from '../../data/analysis.js';
+import { LESSON_STDS, STD_LIST, STD_BRIEF, REF_PAGES, stdText, stdLabel } from '../../data/analysis.js';
 import { u, pad, periodUrl } from '../../lib/url.js';
 
 const pages = lessons.map((l) => {
   const id = `d${pad(l.day)}p${l.period}`;
-  return { id, label: l.label || `${l.day}일차 ${l.period}교시`, title: l.title, url: periodUrl(l.day, l.period), std: MAIN_STD[id] || '', ref: REF_PAGES.includes(id) };
+  const d = days.find((x) => x.n === l.day) || {};
+  return { id, label: l.label || `${l.day}일차 ${l.period}교시`, title: l.title, url: periodUrl(l.day, l.period), unit: d.code || `${l.day}일차`, unitTitle: d.title || '', stds: LESSON_STDS[id] || [], ref: REF_PAGES.includes(id) };
 });
-const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s) }));
+const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s), brief: STD_BRIEF[s] || '' }));
 ---
 <Base title="내 학습 현황" description="학번과 확인 코드로 내 학습 현황과 선생님의 피드백을 봐요." crumbs={[{ label: '내 학습 현황' }]}>
   <span class="eyebrow">나의 기록</span>
   <h1>내 학습 현황</h1>
-  <p class="lead">지금까지 푼 문제를 성취기준별로 모아 보고, 선생님이 남긴 피드백을 읽어요. 어느 기기에서든 볼 수 있어요.</p>
+  <p class="lead">지금까지 푼 문제를 수업(차시) 순서대로 모아 보고, 선생님이 남긴 피드백을 읽어요. 어느 기기에서든 볼 수 있어요.</p>
 
   <form class="mon-form" data-my-form>
     <label hidden={SCHOOLS.length < 2}>학교
@@ -32,7 +34,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
   <p class="mon-state" data-my-state aria-live="polite"></p>
 
   <div data-my-root data-pages={JSON.stringify(pages)} data-stds={JSON.stringify(stds)} data-questions={u('teacher/questions.json')} hidden>
-    <h2 id="std">성취기준별</h2>
+    <h2 id="std">수업별</h2>
     <p class="my-note" data-my-at></p>
     <ul class="my-stds" data-my-stds></ul>
     <h2 id="feedback">선생님의 피드백</h2>
@@ -44,7 +46,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
     <ul>
       <li>확인 코드는 선생님이 나눠 준 4자리예요. 다른 사람에게 알려 주지 마세요. 잊었으면 선생님께 물어보세요.</li>
       <li>이 화면은 선생님이 기록을 정리한 때까지의 내용이에요. 오늘 푼 문제는 다음 정리 때 더해져요.</li>
-      <li>단계는 <strong>처음 풀 때 맞힌 문제가 얼마나 되는지</strong>로 정해요. "다시 보기"나 "조금 더"는 잘못했다는 뜻이 아니라, 다시 보면 좋은 곳을 알려 주는 표시예요. 아직 배우지 않은 성취기준은 나오지 않아요.</li>
+      <li>단계는 <strong>처음 풀 때 맞힌 문제가 얼마나 되는지</strong>로 정해요. "다시 보기"나 "조금 더"는 잘못했다는 뜻이 아니라, 다시 보면 좋은 곳을 알려 주는 표시예요. 아직 푼 문제가 없는 차시는 나오지 않아요.</li>
       <li>학교 컴퓨터에서는 다 본 뒤 "다 봤어요"를 눌러 화면을 지워 주세요.</li>
     </ul>
   </Callout>
@@ -54,6 +56,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
   .mon-form label[hidden] { display: none; }
   .my-note { font-size: 0.88rem; color: var(--text-soft); }
   .my-stds { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+  .my-stds li.my-unit-li { background: none; border: 0; padding: 4px 0 0; }
   .my-stds li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
   .my-stds b { display: block; font-size: 0.92rem; }
   .my-stds p { margin: 4px 0 0; font-size: 0.9rem; color: var(--text-soft); }
@@ -64,6 +67,10 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
   .my-lv[data-lv='few'] { background: #ece8f3; color: #5b4d75; }
   .my-again { font-size: 0.88rem; margin-top: 6px; }
   .my-again a { margin-right: 8px; }
+  .my-unit { margin: 6px 0 0; font-size: 0.95rem; }
+  .my-unit small { font-weight: 400; color: var(--text-soft); }
+  .my-std { display: block; margin-top: 4px; font-size: 0.82rem; color: var(--text-soft); }
+  .my-stds li a { font-weight: 700; }
   .my-fb { background: var(--surface); border-left: 4px solid var(--teal); border-radius: 8px; padding: 10px 14px; margin: 0 0 12px; white-space: pre-line; font-size: 0.95rem; line-height: 1.7; }
   .my-fb small { display: block; color: var(--text-soft); margin-bottom: 4px; }
   @media (max-width: 480px) { .my-stds li { padding: 10px 12px; } }
@@ -106,22 +113,23 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
     root.querySelector('[data-my-at]').textContent = d.at
       ? `${new Date(d.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}에 선생님이 정리한 기록이에요.`
       : '아직 선생님이 기록을 정리하지 않았어요.';
-    const list = STDS.map((s) => {
-      const ps = PAGES.filter((p) => p.std === s.code && !p.ref);
-      let n = 0, first = 0;
-      ps.forEach((p) => { const r = rows[p.id]; if (r) { n += r.n; first += r.first; } });
-      if (!n) return null; // 아직 배우지 않은(푼 문제가 없는) 성취기준은 보이지 않는다 [사용자 2026-12-17]
-      const lv = levelOf(n, first); // 한 번에 맞힌 비율로 판단
+    const STD_BY = Object.fromEntries(STDS.map((x) => [x.code, x]));
+    // 수업 순서대로, 푼 문제가 있는 차시만(아직 배우지 않은 차시는 보이지 않는다 [사용자 2026-12-17])
+    const shown = [];
+    let unit = '';
+    PAGES.filter((p) => !p.ref && rows[p.id] && rows[p.id].n).forEach((p) => {
+      const r = rows[p.id];
+      if (p.unit !== unit) { unit = p.unit; shown.push(el('li', { class: 'my-unit-li' }, el('h3', { class: 'my-unit' }, p.unit, el('small', { text: ` ${p.unitTitle}` })))); }
+      const lv = levelOf(r.n, r.first); // 한 번에 맞힌 비율로 판단
       // 다시 볼 차시: 틀린 채 끝난 문제가 있거나, 한 번에 맞힌 비율이 낮거나, 덜 푼 차시
-      const again = ps.filter((p) => { const r = rows[p.id]; return r && r.n && (r.wrong.length || r.first / r.n < GOOD || (totals[p.id] && r.n < totals[p.id])); });
-      return el('li', {},
-        el('b', { text: s.label }), el('p', { text: s.text }),
+      const again = r.wrong.length || r.first / r.n < GOOD || (totals[p.id] && r.n < totals[p.id]);
+      const ss = p.stds.map((c) => STD_BY[c]).filter(Boolean);
+      shown.push(el('li', {},
+        el('a', { href: p.url, text: p.label }), ` ${p.title}`,
+        ss.length ? el('span', { class: 'my-std', title: ss.map((x) => x.text).join('\n') }, `이 차시의 성취기준: ${ss.map((x) => `${x.label} ${x.brief || x.text}`).join(' / ')}`) : null,
         el('span', { class: 'my-lv', 'data-lv': lv.key, text: lv.word }),
-        (lv.key === 'again' || lv.key === 'more') && again.length
-          ? el('div', { class: 'my-again' }, '다시 볼 차시: ', again.slice(0, 6).map((p) => el('a', { href: p.url, text: p.label, title: p.title })))
-          : null);
+        (lv.key === 'again' || lv.key === 'more') && again ? el('div', { class: 'my-again' }, el('a', { href: p.url, text: '이 차시 다시 보기' })) : null));
     });
-    const shown = list.filter(Boolean);
     root.querySelector('[data-my-stds]').replaceChildren(...(shown.length ? shown : [el('li', {}, el('p', { text: '아직 푼 문제가 없어요. 수업 쪽의 문제를 풀면 여기에 나와요.' }))]));
     const fb = root.querySelector('[data-my-feedback]');
     fb.replaceChildren(...(d.feedback.length
