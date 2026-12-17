@@ -5,7 +5,9 @@
 // - 코드 문제(코드 빈칸 판, 단답) 옆에 "구문 도움말" 단추를 붙인다. 누르면 "구문 도움"으로 기록되고 기본 다지기가 열린다.
 // - 심화 도전: 글·코드를 써서 내면 기록 서버의 "심화제출" 시트에 쌓인다. 다시 내면 새 줄로 쌓이고, 선생님은 가장 나중 것을 본다.
 // 기록은 scripts/widgets.js 가 받아 보낸다(extra-log, extra-submit 이벤트). 학번으로 접속하지 않았으면 보내지 않는다.
-import { SYNTAX, PAGE_SYNTAX, CHALLENGE } from '../data/extras.js';
+import * as EX from '../data/extras.js';
+const { SYNTAX, PAGE_SYNTAX, CHALLENGE } = EX;
+const CH_NOTE = EX.CH_NOTE || '실행해 본 코드와 결과를 붙여 넣어도 돼요.';
 import { pad } from '../lib/url.js';
 
 const { day, period } = Astro.props;
@@ -47,7 +49,7 @@ const ch = CHALLENGE[page];
           <summary><span class="extra__tag">심화 도전</span> {ch.title}</summary>
           <div class="extra__task" set:html={ch.task} />
           {ch.starter && <pre class="syn__code"><code>{ch.starter}</code></pre>}
-          <label class="extra__label" for={`ch-${page}`}>내 답(코드나 글). 코랩에서 실행해 본 코드와 결과를 붙여 넣어도 돼요.</label>
+          <label class="extra__label" for={`ch-${page}`}>내 답(코드나 글). {CH_NOTE}</label>
           <textarea id={`ch-${page}`} rows="9" spellcheck="false" maxlength="4000" data-ch-text></textarea>
           <div class="syn__row">
             <button type="button" class="btn" data-ch-submit>선생님께 내기</button>
