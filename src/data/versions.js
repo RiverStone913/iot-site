@@ -13,6 +13,17 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.15.1',
+    date: '2026-12-17',
+    title: "AI 초안이 안 만들어질 때 까닭을 보여 줌",
+    changes: [
+      ["고침", "AI 초안을 만들지 못하면 Claude가 알려 준 까닭을 할 일로 바꿔 보여 줘요(API 키가 맞지 않음, 크레딧 부족, 모델 이름, 잠시 뒤 다시). 스크립트 속성의 키와 모델 값의 앞뒤 빈칸·줄바꿈은 빼고 써요."],
+      ["교사용", "Apps Script 편집기에서 실행하는 연결 확인 함수 aiTest 를 더했어요(실행 로그에 응답 코드와 내용이 나와요)."],
+    ],
+    todo: "Code.gs 새 판 배포. 편집기에서 aiTest 를 한 번 실행해 연결을 확인해요.",
+    server: true,
+  },
+  {
     v: '1.15',
     date: '2026-12-17',
     title: "학생별 분석을 차시(수업) 순서로, 차시의 성취기준을 기준으로",

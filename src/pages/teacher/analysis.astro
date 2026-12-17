@@ -590,12 +590,24 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   const aiBtn = document.querySelector('[data-fb-ai]');
   const aiNote = document.querySelector('[data-fb-ai-note]');
   const AI_CHUNK = 5;
+  /** Claude API 가 알려 준 실패 까닭을 선생님이 할 일로 바꾼다 */
+  function aiWhy(f) {
+    const m = String(f.message || '');
+    const tail = m ? ` (Claude: ${m.slice(0, 120)})` : f.status ? ` (응답 코드 ${f.status})` : '';
+    if (f.error === 'authentication_error') return `API 키가 맞지 않아요. Apps Script 스크립트 속성 CLAUDE_API_KEY 값을 Console에서 새로 복사해 넣어 주세요.${tail}`;
+    if (f.error === 'permission_error') return `이 키로는 이 모델을 쓸 권한이 없어요.${tail}`;
+    if (f.error === 'not_found_error') return `모델 이름을 찾지 못했어요. 스크립트 속성 CLAUDE_MODEL 을 지우거나 claude-sonnet-5-5 로 고쳐 주세요.${tail}`;
+    if (/credit|balance|billing/i.test(m)) return `Claude Console의 크레딧(잔액)이 부족해요. Console의 Billing에서 충전해 주세요.${tail}`;
+    if (f.error === 'rate_limit_error' || f.error === 'overloaded_error' || f.status >= 500) return `Claude가 바빠서 받지 못했어요. 잠시 뒤 다시 눌러 주세요.${tail}`;
+    return `요청이 거절됐어요(${f.error}).${tail} 편집기에서 aiTest 를 실행해 로그를 확인해 주세요.`;
+  }
   aiBtn.addEventListener('click', async () => {
     const { items, what } = targets(true);
     if (!items.length) { sayFb('이 반에는 AI 초안을 만들 학생이 없어요(기록이 없음).', true); return; }
     if (!window.confirm(`${groupSel.value} 학생 ${items.length}명의 ${what} AI 피드백 초안을 Claude로 만들까요?\n학번·이름·학교는 보내지 않아요. 몇십 초에서 1~2분 걸리고, API 사용료가 조금 들어요.`)) return;
     aiBtn.disabled = true;
     let added = 0, inTok = 0, outTok = 0;
+    const reasons = {}; // 실패한 까닭(종류별 하나)
     const failed = [];
     try {
       for (let i = 0; i < items.length; i += AI_CHUNK) {
@@ -606,9 +618,11 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
         added += d.added;
         inTok += d.tokens?.input || 0; outTok += d.tokens?.output || 0;
         failed.push(...(d.failed || []).map((f) => f.sid));
+        (d.failed || []).forEach((f) => { reasons[f.error] = reasons[f.error] || f; });
       }
       const cost = Math.round((inTok * 2 + outTok * 10) / 1e6 * 1450);
-      await loadFeedback(`AI 초안 ${added}건을 쌓았어요${failed.length ? `. 만들지 못한 학생: ${failed.join(', ')}(다시 누르거나 규칙 초안을 쓰세요)` : ''}. 사용량 입력 ${inTok.toLocaleString()} · 출력 ${outTok.toLocaleString()} 토큰(Sonnet 5.5 기준 약 ${cost.toLocaleString()}원). 꼭 읽고 고친 뒤 승인해 주세요.`);
+      const why = Object.values(reasons).map(aiWhy).join(' ');
+      await loadFeedback(`AI 초안 ${added}건을 쌓았어요${failed.length ? `. 만들지 못한 학생: ${failed.join(', ')}. 까닭: ${why}` : ''}. 사용량 입력 ${inTok.toLocaleString()} · 출력 ${outTok.toLocaleString()} 토큰(Sonnet 5.5 기준 약 ${cost.toLocaleString()}원).${added ? ' 꼭 읽고 고친 뒤 승인해 주세요.' : ''}`);
     } finally { aiBtn.disabled = false; }
   });
   document.querySelector('[data-fb-openall]').addEventListener('click', () => {
