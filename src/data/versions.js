@@ -13,6 +13,16 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.15.4',
+    date: '2026-12-17',
+    title: "AI로 보내는 활동 기록에서 4자리 학번도 지움",
+    changes: [
+      ["고침", "활동 기록을 AI로 보낼 때 5자리 학번만 지우던 것을, 명단의 학번(4자리 포함)과 그 학생의 학번도 지우게 고쳤어요(인피·사물처럼 학번이 4자리인 과목에서 학번이 남을 수 있었어요)."],
+    ],
+    todo: "Code.gs 새 판 배포.",
+    server: true,
+  },
+  {
     v: '1.15.3',
     date: '2026-12-17',
     title: "차시 AI 피드백을 짧게",

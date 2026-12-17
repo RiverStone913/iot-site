@@ -834,8 +834,10 @@ function recordsLatest_(ss) {
 }
 
 /** AI 근거 글에서 학생을 알아볼 수 있는 것(학번, 명단의 이름)을 지운다. */
-function aiScrub_(text, names) {
+function aiScrub_(text, names, sids) {
   let t = String(text).replace(/\d{5}/g, '');
+  // 4자리 학번(인피·사물)도 지운다: 명단에 있는 학번과 이 학생의 학번만, 다른 숫자와 붙어 있지 않을 때
+  (sids || []).forEach(function (sd) { if (sd) t = t.replace(new RegExp('(^|\\D)' + sd + '(?!\\d)', 'g'), '$1'); });
   names.forEach(function (nm) { if (nm.length >= 2) t = t.split(nm).join('(이름)'); });
   return t;
 }
@@ -845,8 +847,10 @@ function aiAddRecords_(items) {
   if (!items.some(function (it) { return it.kind === 'lesson' && it.pages.length; })) return;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const rec = recordsLatest_(ss);
-  const names = roster_(ss).map(function (r) { return r.name; }).filter(function (x) { return x; })
+  const ros = roster_(ss);
+  const names = ros.map(function (r) { return r.name; }).filter(function (x) { return x; })
     .sort(function (a, b) { return b.length - a.length; });
+  const sids = ros.map(function (r) { return r.sid; });
   items.forEach(function (it) {
     if (it.kind !== 'lesson') return;
     const parts = [];
@@ -854,8 +858,8 @@ function aiAddRecords_(items) {
       const r = rec[it.school + '|' + it.sid + '|' + pg];
       if (r) parts.push(r.text);
     });
-    const body = parts.length ? aiScrub_(parts.join('\n\n'), names).slice(0, 3000) : '(이 차시의 활동 기록이 아직 오지 않았어요)';
-    it.facts = aiScrub_(it.facts, names) + '\n\n학생이 쓴 활동 기록(메모·활동지, PDF로 저장할 때 보낸 글):\n<<<\n' + body + '\n>>>';
+    const body = parts.length ? aiScrub_(parts.join('\n\n'), names, sids.concat([it.sid])).slice(0, 3000) : '(이 차시의 활동 기록이 아직 오지 않았어요)';
+    it.facts = aiScrub_(it.facts, names, sids.concat([it.sid])) + '\n\n학생이 쓴 활동 기록(메모·활동지, PDF로 저장할 때 보낸 글):\n<<<\n' + body + '\n>>>';
   });
 }
 
