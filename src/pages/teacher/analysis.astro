@@ -72,7 +72,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
         </label>
         <button type="button" class="btn btn--ghost" data-fb-openall>이 반의 승인된 것 모두 공개</button>
       </div>
-      <p class="an-legend" data-fb-ai-note hidden><b>AI 초안</b>은 학생마다 위의 규칙 피드백을 근거로 Claude가 더 따뜻한 말로 다시 쓴 초안이에요. Claude에는 규칙 피드백 글과 과목 이름만 보내고, <b>학번·이름·학교는 보내지 않아요</b>. 결과는 출처 "AI", 상태 "초안"으로 쌓이니, 근거에 없는 말이 들어가지 않았는지 꼭 읽고 고친 뒤 승인해 주세요. 한 반(25명)에 1~2분, 약 300원 안팎이 들어요.</p>
+      <p class="an-legend" data-fb-ai-note hidden><b>AI 초안</b>은 Claude가 근거를 읽고 따뜻한 말로 쓴 초안이에요. 차시를 고르면 그 차시의 <b>학습 목표·성취기준 도달, 이해하고 해결한 문제, 학생의 활동 기록(PDF로 저장할 때 보낸 메모·활동지 글), 다시 볼 것</b>을 다루고, 학기 전체는 규칙 피드백을 바탕으로 써요. <b>학번·이름·학교는 보내지 않아요</b>(활동 기록 속 학번과 명단의 이름도 지우고 보내요). 결과는 출처 "AI", 상태 "초안"으로 쌓이니, 근거에 없는 말이 들어가지 않았는지 꼭 읽고 고친 뒤 승인해 주세요. 한 반(25명)에 1~2분, 약 300원 안팎이 들어요.</p>
       <p class="mon-state" data-fb-state aria-live="polite"></p>
       <div data-fb-list></div>
     </section>
@@ -176,10 +176,12 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
   let totals = {}; // 쪽 → 채점 문항 수
+  let goalsOf = {}; // 쪽 → 학습 목표(questions.json)
   let kindsOf = {}; // 쪽 → [종류…]
   fetch(root.dataset.questions).then((r) => (r.ok ? r.json() : null)).then((q) => {
     if (!q) return;
     kindsOf = q.pages || {};
+    goalsOf = q.goals || {};
     totals = Object.fromEntries(Object.entries(kindsOf).map(([k, v]) => [k, v.length]));
   }).catch(() => { /* 미리보기(npm run dev)에는 없다: 전체 문항 수 없이 보여 준다 */ });
 
@@ -527,6 +529,29 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   });
   periodSel.addEventListener('change', () => { drawLesson(); renderFeedback(); });
   document.querySelector('[data-fb-load]').addEventListener('click', () => loadFeedback());
+  /** AI 차시 피드백의 근거: 학습 목표, 관련 성취기준, 문항별 결과, 규칙 요약(학번·이름 없음). 활동 기록은 서버가 붙인다. */
+  function lessonFacts(s, sc) {
+    const out = [`수업: ${sc.name}(${sc.title})`];
+    const goals = sc.ids.flatMap((id) => goalsOf[id] || []);
+    out.push('학습 목표:', ...(goals.length ? goals.map((g) => `- ${g}`) : ['- (적힌 학습 목표 없음)']));
+    const stds = [...new Set(sc.ids.map((id) => STD_OF[id]).filter(Boolean))];
+    out.push('관련 성취기준:', ...(stds.length ? stds.map((c) => { const d = STDS.find((x) => x.code === c); return `- ${d ? `${d.label} ${d.text}` : c}`; }) : ['- (없음)']));
+    out.push('문항별 풀이 결과:');
+    let solved = 0, total = 0;
+    sc.ids.forEach((id) => {
+      total += totals[id] || 0;
+      const r = s.rows[id];
+      (r?.watch || []).forEach(([, label, ok, tries, hints, first, kind]) => {
+        solved += 1;
+        const how = !ok ? '끝내 맞히지 못함' : first ? '한 번에 맞힘' : hints > 0 ? '힌트를 보고 고쳐 맞힘' : '여러 번 고쳐 맞힘';
+        out.push(`- 「${String(label).replace(/\s+/g, ' ').trim()}」${kind ? `(${kind})` : ''}: ${how}`);
+      });
+    });
+    if (!solved) out.push('- (이 수업에서 푼 문항 없음)');
+    if (total && solved < total) out.push(`- 아직 풀지 않은 문항이 있음`);
+    out.push('', '규칙으로 정리한 요약:', draftLesson(lessonOf(s, sc)));
+    return out.join('\n');
+  }
   /** 초안을 만들 학생과 학생마다의 규칙 초안. ai 이면 기록이 없는 학생은 늘 뺀다(AI로 쓸 근거가 없음). */
   function targets(ai) {
     const sc = scope();
@@ -536,15 +561,15 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
       : Object.keys(s.rows).length));
     const what = sc ? `"${sc.name} ${sc.title}" 수업` : '학기 전체';
     const items = list.map((s) => (sc
-      ? { school: s.school, sid: s.sid, scope: sc.name, kind: 'lesson', text: draftLesson(lessonOf(s, sc)) }
-      : { school: s.school, sid: s.sid, scope: `학기 전체 ~${today()}`, kind: 'term', text: draftText(analyze(s)) }));
+      ? { school: s.school, sid: s.sid, scope: sc.name, kind: 'lesson', text: draftLesson(lessonOf(s, sc)), facts: ai ? lessonFacts(s, sc) : '', pages: sc.ids }
+      : { school: s.school, sid: s.sid, scope: `학기 전체 ~${today()}`, kind: 'term', text: draftText(analyze(s)), facts: '', pages: [] }));
     return { items, what };
   }
   document.querySelector('[data-fb-make]').addEventListener('click', async () => {
     const { items, what } = targets(false);
     if (!items.length) { sayFb('이 반에는 만들 학생이 없어요(기록이 없음).', true); return; }
     if (!window.confirm(`${groupSel.value} 학생 ${items.length}명의 ${what} 피드백 초안을 만들어 쌓을까요? (학생에게는 승인·공개한 뒤에만 보여요)`)) return;
-    const d = await fbCall({ action: 'feedback-add', items: items.map(({ kind, ...x }) => x) }, '초안을 만드는 중…');
+    const d = await fbCall({ action: 'feedback-add', items: items.map(({ kind, facts, pages, ...x }) => x) }, '초안을 만드는 중…');
     if (d) await loadFeedback(`초안 ${d.added}건을 쌓았어요. 읽고 고친 뒤 승인·공개해 주세요.`);
   });
 
@@ -562,7 +587,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     try {
       for (let i = 0; i < items.length; i += AI_CHUNK) {
         const part = items.slice(i, i + AI_CHUNK);
-        const d = await fbCall({ action: 'ai-draft', subject: aiBtn.dataset.subject, items: part.map(({ text, ...x }) => ({ ...x, facts: text })) },
+        const d = await fbCall({ action: 'ai-draft', subject: aiBtn.dataset.subject, items: part.map(({ text, facts, ...x }) => ({ ...x, facts: facts || text })) },
           `AI 초안을 만드는 중… ${Math.min(i + AI_CHUNK, items.length)} / ${items.length}명`);
         if (!d) { failed.push(...part.map((x) => x.sid)); if (i === 0) return; continue; }
         added += d.added;
