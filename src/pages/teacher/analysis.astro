@@ -37,8 +37,8 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
 
   <div data-an-root data-pages={JSON.stringify(pages)} data-stds={JSON.stringify(stds)} data-stdof={JSON.stringify(stdOf)} data-units={JSON.stringify(units)} data-questions={u('teacher/questions.json')}>
     <section data-an-class hidden>
-      <h2 id="class">반 전체: 성취기준별 정답률</h2>
-      <p class="an-legend">칸의 수는 <b>정답률(%)</b> = 끝내 맞힌 문항 ÷ 푼 문항. 색: <span class="an-chip" data-lv="hi">80 이상</span> <span class="an-chip" data-lv="mid">60~79</span> <span class="an-chip" data-lv="lo">60 미만</span> <span class="an-chip" data-lv="none">·</span> 푼 문항 없음. <span class="an-chip an-chip--thin">점선</span>은 그 성취기준의 문항을 절반도 풀지 않은 칸이에요. 칸에 마우스를 올리면 푼 수가 보여요.</p>
+      <h2 id="class">반 전체: 성취기준별 한 번에 맞힌 비율</h2>
+      <p class="an-legend">칸의 수는 <b>한 번에 맞힌 비율(%)</b> = 첫 시도에 맞힌 문항 ÷ 푼 문항. 다시 풀어 맞힐 수 있어서 "끝내 맞힘"은 거의 모두 높게 나오므로, 판단은 한 번에 맞힌 비율로 해요(끝내 맞힘은 칸에 마우스를 올리면 보여요). 색: <span class="an-chip" data-lv="hi">75 이상</span> <span class="an-chip" data-lv="mid">50~74</span> <span class="an-chip" data-lv="lo">50 미만</span> <span class="an-chip" data-lv="none">·</span> 푼 문항 없음. <span class="an-chip an-chip--thin">점선</span>은 그 성취기준의 문항을 절반도 풀지 않은 칸이에요. 칸에 마우스를 올리면 푼 수가 보여요.</p>
       <div class="table-wrap"><table class="an-heat" data-an-heat></table></div>
     </section>
     <section data-an-student hidden></section>
@@ -90,7 +90,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   <Callout type="teacher" title="쓰는 법과 알아 둘 것">
     <ul>
       <li><strong>분석 갱신</strong>을 누르면 기록 서버가 지금까지의 "기록" 시트를 학생 × 차시로 줄여 <strong>"요약" 시트</strong>를 다시 만들어요(기록이 많으면 수십 초 걸려요). 그다음 <strong>불러오기</strong>는 요약만 읽어서 빨라요. 수업이 끝난 뒤 한 번씩 누르면 돼요.</li>
-      <li>문항마다 <strong>마지막 결과</strong>로 맞았는지 정해요. "한 번에 맞힘"은 첫 시도에 맞힌 문항, "평균 시도"는 문항당 시도 수예요. 힌트는 그 문항에서 연 단계 수예요(힌트 기록은 이 기능을 넣은 판부터 쌓여요).</li>
+      <li><strong>판단은 "한 번에 맞힌 비율"로 해요</strong>(75% 이상 잘함, 50~74% 조금 더, 50% 미만 보충 필요). 학생은 맞힐 때까지 다시 풀 수 있어서 "끝내 맞힘"은 거의 모두 높게 나와요(1학년 1·2반 50명 시험 데이터에서 93~100%). "평균 시도"는 문항당 시도 수, 힌트는 그 문항에서 연 단계 수예요. "힌트에 기댐"은 힌트가 있는 문항(빈칸·단답·코드 빈칸) 가운데 절반 이상을 힌트를 보고 푼 경우예요.</li>
       <li>차시마다 <strong>대표 성취기준 하나</strong>로 묶어요. 소단원에 성취기준이 여럿이면 그 차시의 활동과 가장 가까운 것을 골랐어요(<code>src/data/analysis.js</code>).</li>
       <li>"전체 문항"은 사이트에 있는 채점 문항 수예요. 코드의 빈칸 판도 들어가요(빈칸 판 코드는 처음부터 숨겨져 있어요).</li>
       <li>학생 간 순위는 보여 주지 않아요. 이 화면은 교사용이고, 학생에게는 보이지 않아요.</li>
@@ -138,7 +138,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
 <script>
   import { post, teacherKey, ERR } from '../../scripts/sitedata.js';
   import { groupOf, GROUP_BY_SCHOOL } from '../../data/analysis.js';
-  import { draftText, draftLesson } from '../../lib/feedback.js';
+  import { draftText, draftLesson, GOOD, MORE, HINT_KINDS, leanedOn } from '../../lib/feedback.js';
 
   const root = document.querySelector('[data-an-root]');
   const form = document.querySelector('[data-an-form]');
@@ -168,7 +168,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     return n;
   };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
-  const lv = (r) => (r == null ? 'none' : r >= 80 ? 'hi' : r >= 60 ? 'mid' : 'lo');
+  const lv = (r) => (r == null ? 'none' : r >= GOOD * 100 ? 'hi' : r >= MORE * 100 ? 'mid' : 'lo');
   const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
 
   let totals = {}; // 쪽 → 채점 문항 수
@@ -204,12 +204,13 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
 
   /** 학생 한 명의 쪽 묶음 집계 */
   function sum(s, ids) {
-    const a = { total: 0, n: 0, ok: 0, first: 0, tries: 0, hinted: 0, hints: 0, pages: ids.length };
+    const a = { total: 0, n: 0, ok: 0, first: 0, tries: 0, hinted: 0, hints: 0, hn: 0, pages: ids.length };
     ids.forEach((id) => {
       a.total += totals[id] || 0;
       const r = s.rows[id];
       if (!r) return;
       a.n += r.n; a.ok += r.ok; a.first += r.first; a.tries += r.tries; a.hinted += r.hinted; a.hints += r.hints;
+      HINT_KINDS.forEach((k) => { a.hn += (r.kinds?.[k] || [0])[0]; }); // 힌트가 있는 문항 수
     });
     return a;
   }
@@ -218,10 +219,10 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   const OTHER_IDS = PAGES.filter((p) => !p.std && !p.ref).map((p) => p.id);
 
   function cell(a, extraClass) {
-    const r = pct(a.ok, a.n);
+    const r = pct(a.first, a.n);
     const thin = a.total && a.n / a.total < 0.5 && a.n > 0;
     return el('td', { 'data-lv': lv(r), class: [thin ? 'is-thin' : '', extraClass || ''].join(' ').trim() || null,
-      title: `푼 문항 ${a.n}${a.total ? `/${a.total}` : ''} · 맞힘 ${a.ok} · 한 번에 ${a.first} · 힌트 쓴 문항 ${a.hinted}` }, r == null ? '·' : String(r));
+      title: `푼 문항 ${a.n}${a.total ? `/${a.total}` : ''} · 한 번에 ${a.first} · 끝내 맞힘 ${a.ok}(${pct(a.ok, a.n) ?? '·'}%) · 힌트 쓴 문항 ${a.hinted}` }, r == null ? '·' : String(r));
   }
 
   function drawClass() {
@@ -244,8 +245,8 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
         el('td', { text: when(last) || '—' }));
     });
     const avg = (ids) => {
-      const a = { total: 0, n: 0, ok: 0, first: 0, hinted: 0 };
-      list.forEach((s) => { const b = sum(s, ids); a.n += b.n; a.ok += b.ok; a.first += b.first; a.hinted += b.hinted; });
+      const a = { total: 0, n: 0, ok: 0, first: 0, hinted: 0, hn: 0 };
+      list.forEach((s) => { const b = sum(s, ids); a.n += b.n; a.ok += b.ok; a.first += b.first; a.hinted += b.hinted; a.hn += b.hn; });
       return a;
     };
     const foot = el('tr', {}, el('th', { text: '반 평균' }), STDS.map((d) => cell(avg(idsOfStd(d.code)))),
@@ -265,15 +266,15 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     // 성취기준별
     const stdRows = STDS.map((d) => {
       const a = sum(s, idsOfStd(d.code));
-      const r = pct(a.ok, a.n);
+      const r = pct(a.first, a.n);
       const flags = [];
-      if (a.n >= 3 && r != null && r < 60) flags.push(el('span', { class: 'an-flag', text: '보충 필요' }));
-      if (a.n >= 3 && a.hinted / a.n >= 0.5) flags.push(el('span', { class: 'an-flag an-flag--hint', text: '힌트에 기댐' }));
+      if (a.n >= 3 && r != null && r < MORE * 100) flags.push(el('span', { class: 'an-flag', text: '보충 필요' }));
+      if (leanedOn(a)) flags.push(el('span', { class: 'an-flag an-flag--hint', text: '힌트에 기댐' }));
       return el('tr', {},
         el('th', { title: d.text }, d.label, flags, el('small', { text: d.text })),
         el('td', { text: `${a.n}${a.total ? ` / ${a.total}` : ''}` }),
         el('td', { 'data-lv': lv(r), text: r == null ? '·' : `${r}%` }),
-        el('td', { text: a.n ? `${pct(a.first, a.n)}%` : '·' }),
+        el('td', { text: a.n ? `${pct(a.ok, a.n)}%` : '·' }),
         el('td', { text: a.n ? (a.tries / a.n).toFixed(1) : '·' }),
         el('td', { text: a.n ? String(a.hinted) : '·' }));
     });
@@ -281,10 +282,10 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     if (REF_IDS.length) extra.push(['프로젝트(참고용)', sum(s, REF_IDS), true]);
     if (OTHER_IDS.length) extra.push(['그 밖의 차시(시작·마무리 등)', sum(s, OTHER_IDS), false]);
     extra.forEach(([name, a, ref]) => {
-      const r = pct(a.ok, a.n);
+      const r = pct(a.first, a.n);
       stdRows.push(el('tr', {}, el('th', {}, name, ref ? el('span', { class: 'an-flag an-flag--ref', text: '피드백 근거로 쓰지 않음' }) : null),
         el('td', { text: `${a.n}${a.total ? ` / ${a.total}` : ''}` }), el('td', { 'data-lv': lv(r), text: r == null ? '·' : `${r}%` }),
-        el('td', { text: a.n ? `${pct(a.first, a.n)}%` : '·' }), el('td', { text: a.n ? (a.tries / a.n).toFixed(1) : '·' }), el('td', { text: a.n ? String(a.hinted) : '·' })));
+        el('td', { text: a.n ? `${pct(a.ok, a.n)}%` : '·' }), el('td', { text: a.n ? (a.tries / a.n).toFixed(1) : '·' }), el('td', { text: a.n ? String(a.hinted) : '·' })));
     });
 
     // 유형별
@@ -292,6 +293,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     Object.values(s.rows).forEach((r) => Object.entries(r.kinds || {}).forEach(([k, v]) => {
       const t = kinds[k] || (kinds[k] = [0, 0]); t[0] += v[0]; t[1] += v[1];
     }));
+    // 유형별 표는 요약 시트가 종류마다 끝내 맞힌 수만 남기므로 끝내 맞힌 비율로 보여 준다
     const kindRows = Object.entries(kinds).sort((a, b) => b[1][0] - a[1][0]).map(([k, [n, ok]]) => {
       const r = pct(ok, n);
       return el('tr', {}, el('th', { text: k }), el('td', { text: String(n) }), el('td', { text: String(ok) }), el('td', { 'data-lv': lv(r), text: `${r}%` }));
@@ -319,18 +321,18 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
       el('h2', { id: 'student' }, `${s.sid}${s.name ? ` ${s.name}` : ''}`, el('small', { text: ` · ${s.group}` })),
       el('ul', { class: 'mon-stats' },
         stat(`${all.n}${all.total ? ` / ${all.total}` : ''}`, '푼 문항 / 전체 문항'),
-        stat(all.n ? `${pct(all.ok, all.n)}%` : '·', '정답률(끝내 맞힘)'),
-        stat(all.n ? `${pct(all.first, all.n)}%` : '·', '한 번에 맞힌 비율'),
+        stat(all.n ? `${pct(all.first, all.n)}%` : '·', '한 번에 맞힌 비율(판단 기준)'),
+        stat(all.n ? `${pct(all.ok, all.n)}%` : '·', '끝내 맞힌 비율'),
         stat(all.n ? (all.tries / all.n).toFixed(1) : '·', '문항당 평균 시도'),
         stat(String(all.hinted), '힌트를 쓴 문항'),
         stat(when(last) || '—', '마지막 접속')),
       el('h3', { text: '성취기준별' }),
       el('div', { class: 'table-wrap' }, el('table', { class: 'mon-table' },
-        el('thead', {}, el('tr', {}, ['성취기준', '푼 / 전체', '정답률', '한 번에', '평균 시도', '힌트 쓴 문항'].map((t) => el('th', { text: t })))),
+        el('thead', {}, el('tr', {}, ['성취기준', '푼 / 전체', '한 번에 맞힘', '끝내 맞힘', '평균 시도', '힌트 쓴 문항'].map((t) => el('th', { text: t })))),
         el('tbody', {}, stdRows))),
       el('h3', { text: '문항 유형별' }),
       kindRows.length ? el('div', { class: 'table-wrap' }, el('table', { class: 'mon-table' },
-        el('thead', {}, el('tr', {}, ['유형', '푼 문항', '맞힘', '정답률'].map((t) => el('th', { text: t })))), el('tbody', {}, kindRows))) : el('p', { text: '아직 푼 문항이 없어요.' }),
+        el('thead', {}, el('tr', {}, ['유형', '푼 문항', '끝내 맞힘', '끝내 맞힌 비율'].map((t) => el('th', { text: t })))), el('tbody', {}, kindRows))) : el('p', { text: '아직 푼 문항이 없어요.' }),
       el('h3', { text: `틀린 채 끝난 문항 (${wrong.length})` }),
       wrong.length ? el('ul', { class: 'an-list' }, wrong.map(itemLi)) : el('p', { text: '없어요.' }),
       el('h3', { text: `힌트를 보고 맞힌 문항 (${leaned.length})` }),
@@ -383,12 +385,12 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   function analyze(s) {
     const mates = students.filter((x) => x.group === s.group);
     const busy = (id) => mates.filter((m) => m.rows[id]).length;
-    const wrongPages = new Set();
-    PAGES.forEach((p) => (s.rows[p.id]?.watch || []).forEach((w) => { if (!w[2]) wrongPages.add(p.id); }));
+    // 다시 볼 차시: 틀린 채 끝난 문제가 있거나, 그 차시에서 한 번에 맞힌 비율이 "잘함" 기준보다 낮은 차시
+    const againPage = (id) => { const r = s.rows[id]; return r && r.n && ((r.watch || []).some((w) => !w[2]) || r.first / r.n < GOOD); };
     const stds = STDS.map((d) => {
       const ids = idsOfStd(d.code);
       const a = sum(s, ids);
-      return { label: d.label, text: d.text, brief: d.brief, n: a.n, ok: a.ok, hinted: a.hinted, again: PAGES.filter((p) => ids.includes(p.id) && wrongPages.has(p.id)) };
+      return { label: d.label, text: d.text, brief: d.brief, n: a.n, ok: a.ok, first: a.first, hinted: a.hinted, hn: a.hn, again: PAGES.filter((p) => ids.includes(p.id) && againPage(p.id)) };
     });
     const absent = PAGES.filter((p) => !p.ref && !s.rows[p.id] && mates.length > 1 && busy(p.id) >= Math.ceil(mates.length / 2));
     const partial = PAGES.filter((p) => !p.ref && s.rows[p.id] && totals[p.id] && s.rows[p.id].n < totals[p.id]);
@@ -478,13 +480,13 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   }
   /** 학생 한 명의 그 수업 결과 */
   function lessonOf(s, sc) {
-    const a = { has: false, total: 0, n: 0, ok: 0, first: 0, hinted: 0, wrong: [], leaned: [] };
+    const a = { has: false, total: 0, n: 0, ok: 0, first: 0, hinted: 0, wrong: [], leaned: [], retried: [] };
     sc.ids.forEach((id) => {
       a.total += totals[id] || 0;
       const r = s.rows[id];
       if (!r) return;
       a.has = true; a.n += r.n; a.ok += r.ok; a.first += r.first; a.hinted += r.hinted;
-      (r.watch || []).forEach(([, label, ok, , hints]) => { if (!ok) a.wrong.push(label); else if (hints > 0) a.leaned.push(label); });
+      (r.watch || []).forEach(([, label, ok, tries, hints]) => { if (!ok) a.wrong.push(label); else if (hints > 0) a.leaned.push(label); else if (tries >= 3) a.retried.push(label); });
     });
     const briefs = [...new Set(sc.ids.map((id) => STD_BRIEF_OF[STD_OF[id]]).filter(Boolean))];
     return { ...a, name: `${sc.name}(${sc.title})`, brief: briefs.join(', ') };
@@ -500,13 +502,13 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
       return el('tr', { class: a.has ? null : 'is-absent' },
         el('th', {}, el('button', { type: 'button', onclick: () => drawStudent(s.key), class: 'an-link' }, s.sid), s.name ? ` ${s.name}` : ''),
         el('td', { text: a.has ? `${a.n}${a.total ? ` / ${a.total}` : ''}` : '기록 없음' }),
-        el('td', { 'data-lv': a.n ? lv(pct(a.ok, a.n)) : 'none', text: a.n ? `${a.ok}` : '·' }),
-        el('td', { text: a.n ? String(a.first) : '·' }),
+        el('td', { 'data-lv': a.n ? lv(pct(a.first, a.n)) : 'none', text: a.n ? String(a.first) : '·' }),
+        el('td', { text: a.n ? `${a.ok}` : '·' }),
         el('td', { text: a.n ? String(a.hinted) : '·' }),
         el('td', { class: 'an-wrong', title: a.wrong.join(' / '), text: a.wrong.length ? a.wrong.slice(0, 2).map((t) => t.slice(0, 18)).join(', ') + (a.wrong.length > 2 ? ` 외 ${a.wrong.length - 2}` : '') : '' }));
     });
     lessonBox.querySelector('[data-fb-lesson-table]').replaceChildren(
-      el('thead', {}, el('tr', {}, ['학번', '푼 / 전체', '끝내 맞힘', '한 번에', '힌트 쓴 문항', '다시 볼 문제'].map((t) => el('th', { text: t })))),
+      el('thead', {}, el('tr', {}, ['학번', '푼 / 전체', '한 번에 맞힘', '끝내 맞힘', '힌트 쓴 문항', '다시 볼 문제'].map((t) => el('th', { text: t })))),
       el('tbody', {}, rows));
   }
   unitSel.addEventListener('change', () => {

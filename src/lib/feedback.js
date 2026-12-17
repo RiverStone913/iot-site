@@ -4,14 +4,24 @@
 /** 푼 문항이 이보다 적으면 단계를 매기지 않는다 */
 export const MIN_N = 3;
 
-/** 성취기준 하나의 단계. n: 푼 문항, ok: 끝내 맞힌 문항 */
-export function levelOf(n, ok) {
+// 판단 기준은 "한 번에 맞힌 비율"이다 [사용자 2026-12-17, 50명 시험 데이터 검증 뒤].
+// 이 사이트는 맞힐 때까지 다시 풀 수 있어서 끝내 맞힌 비율은 거의 모두 90%를 넘어 약한 학생을 가려내지 못한다.
+export const GOOD = 0.75; // 이상이면 "잘하고 있어요"
+export const MORE = 0.5;  // 이상이면 "조금 더", 밑이면 "다시 보기"
+/** 힌트가 있는 문항의 종류(힌트에 기댄 정도는 이 문항들 가운데서 센다) */
+export const HINT_KINDS = ['빈칸', '단답', '코드 빈칸'];
+
+/** 성취기준 하나의 단계. n: 푼 문항, first: 한 번에 맞힌 문항 */
+export function levelOf(n, first) {
   if (n < MIN_N) return { key: 'few', word: '아직 푼 문제가 적어요' };
-  const r = ok / n;
-  if (r >= 0.8) return { key: 'good', word: '잘하고 있어요' };
-  if (r >= 0.6) return { key: 'more', word: '조금 더' };
+  const r = first / n;
+  if (r >= GOOD) return { key: 'good', word: '잘하고 있어요' };
+  if (r >= MORE) return { key: 'more', word: '조금 더' };
   return { key: 'again', word: '다시 보기' };
 }
+
+/** 힌트에 기댔는가: 힌트가 있는 문항(hn) 가운데 절반 이상을 힌트를 보고 풀었다 */
+export const leanedOn = (d) => (d.hn || 0) >= MIN_N && d.hinted / d.hn >= 0.5;
 
 /** 성취기준 문장을 피드백에 넣기 좋게 줄인다: 첫 쉼표나 '-하고' 앞까지, 끝의 '을/를'과 마침표를 떼고, 길면 자른다 */
 export function stdBrief(text) {
@@ -25,20 +35,19 @@ const pageList = (ps, max = 4) => ps.slice(0, max).map((p) => `${p.label}(${p.ti
 
 /**
  * 규칙 피드백 초안(해요체, 숫자 없이). 교사가 읽고 고친 뒤 승인·공개한다.
- * a: { stds: [{ label, text, brief, n, ok, hinted, again: [쪽] }], absent: [쪽], partial: [쪽] }  쪽 = { label, title }
+ * a: { stds: [{ label, text, brief, n, first, hinted, hn(힌트가 있는 문항 수), again: [쪽] }], absent: [쪽], partial: [쪽] }  쪽 = { label, title }
  * brief(성취기준의 짧은 이름, data/analysis.js 의 STD_BRIEF)가 있으면 쓰고, 없으면 성취기준 문장을 줄여 쓴다.
  */
 export function draftText(a) {
   const lines = [];
-  const lv = a.stds.map((d) => ({ ...d, lv: levelOf(d.n, d.ok) }));
-  const leanedOn = (d) => d.n >= MIN_N && d.hinted / d.n >= 0.5; // 맞힌 문항의 절반 이상을 힌트를 보고 풀었다
+  const lv = a.stds.map((d) => ({ ...d, lv: levelOf(d.n, d.first) }));
   const good = lv.filter((d) => d.lv.key === 'good' && !leanedOn(d)).sort((x, y) => y.n - x.n).slice(0, 2);
-  const weak = lv.filter((d) => d.lv.key === 'again' || d.lv.key === 'more').sort((x, y) => x.ok / x.n - y.ok / y.n).slice(0, 3);
+  const weak = lv.filter((d) => d.lv.key === 'again' || d.lv.key === 'more').sort((x, y) => x.first / x.n - y.first / y.n).slice(0, 3);
   const leaned = lv.filter((d) => leanedOn(d) && !weak.includes(d)).slice(0, 2);
-  if (good.length) lines.push(`■ 잘하고 있는 것: ${good.map((d) => `${nameOf(d)}`).join(' / ')}. 끝까지 맞힌 문제가 많아요.`);
+  if (good.length) lines.push(`■ 잘하고 있는 것: ${good.map((d) => `${nameOf(d)}`).join(' / ')}. 한 번에 맞힌 문제가 많아요.`);
   weak.forEach((d) => {
     const where = d.again.length ? ` 다시 볼 차시: ${pageList(d.again)}.` : '';
-    lines.push(`■ ${d.lv.key === 'again' ? '다시 보면 좋은 것' : '조금 더 연습할 것'}: ${nameOf(d)}.${where} 틀린 문제를 다시 풀어 보고, 해설을 읽어 봐요.`);
+    lines.push(`■ ${d.lv.key === 'again' ? '다시 보면 좋은 것' : '조금 더 연습할 것'}: ${nameOf(d)}.${where} 한 번에 맞히지 못한 문제를 다시 풀어 보고, 해설을 읽어 봐요.`);
   });
   leaned.forEach((d) => lines.push(`■ 힌트 없이 다시 풀어 보기: ${nameOf(d)}. 힌트를 보고 맞힌 문제가 많아요. 이번에는 힌트 없이 풀어 봐요.`));
   if (a.absent.length) lines.push(`■ 아직 하지 않은 차시: ${pageList(a.absent)}. 수업 쪽을 열어 문제를 풀어 봐요.`);
@@ -56,16 +65,17 @@ const quoteList = (list, max = 3) => list.slice(0, max).map(quote).join(', ') + 
 /**
  * 수업(차시) 하나의 피드백 초안(해요체, 숫자 없이). 매 수업 뒤에 쓴다 [사용자 2026-12-17].
  * a: { name: '이 수업의 이름', brief: '배운 것(성취기준 짧은 이름)', has: 기록이 있는가, total, n, ok, first,
- *      wrong: [틀린 채 끝난 문제의 내용], leaned: [힌트를 보고 맞힌 문제의 내용] }
+ *      wrong: [틀린 채 끝난 문제의 내용], leaned: [힌트를 보고 맞힌 문제의 내용], retried: [힌트 없이 여러 번 만에 맞힌 문제의 내용] }
  */
 export function draftLesson(a) {
   if (!a.has) return `■ ${a.name}: 이번 수업의 기록이 아직 없어요. 수업 쪽을 열어 문제를 풀어 봐요.`;
   const lines = [`■ ${a.name}${a.brief ? ` — 배운 것: ${a.brief}` : ''}`];
   const allDone = a.total ? a.n >= a.total : a.n > 0;
-  if (!a.wrong.length && allDone) lines.push(`모든 문제를 끝까지 맞혔어요.${a.n && a.first / a.n >= 0.7 && !a.leaned.length ? ' 한 번에 맞힌 문제가 많아요.' : ''}`);
+  if (!a.wrong.length && allDone) lines.push(`모든 문제를 끝까지 맞혔어요.${a.n && a.first / a.n >= GOOD && !a.leaned.length ? ' 한 번에 맞힌 문제가 많아요.' : ''}`);
   else if (!a.wrong.length && a.n) lines.push('푼 문제는 모두 맞혔어요.');
   if (a.wrong.length) lines.push(`■ 다시 풀어 볼 문제: ${quoteList(a.wrong)}. 해설을 읽고 다시 풀어 봐요.`);
   if (a.leaned.length) lines.push(`■ 힌트를 보고 맞힌 문제: ${quoteList(a.leaned)}. 다음에는 힌트 없이 풀어 봐요.`);
+  if ((a.retried || []).length) lines.push(`■ 여러 번 고쳐 맞힌 문제: ${quoteList(a.retried)}. 왜 그 답인지 해설로 확인해 봐요.`);
   if (a.total && a.n < a.total) lines.push('■ 아직 풀지 않은 문제가 있어요. 수업 쪽을 다시 열어 마저 풀어 봐요.');
   return lines.join('\n');
 }

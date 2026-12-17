@@ -44,7 +44,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
     <ul>
       <li>확인 코드는 선생님이 나눠 준 4자리예요. 다른 사람에게 알려 주지 마세요. 잊었으면 선생님께 물어보세요.</li>
       <li>이 화면은 선생님이 기록을 정리한 때까지의 내용이에요. 오늘 푼 문제는 다음 정리 때 더해져요.</li>
-      <li>"다시 보기"나 "조금 더"는 잘못했다는 뜻이 아니라, 다시 보면 좋은 곳을 알려 주는 표시예요.</li>
+      <li>단계는 <strong>처음 풀 때 맞힌 문제가 얼마나 되는지</strong>로 정해요. "다시 보기"나 "조금 더"는 잘못했다는 뜻이 아니라, 다시 보면 좋은 곳을 알려 주는 표시예요. 아직 배우지 않은 성취기준은 나오지 않아요.</li>
       <li>학교 컴퓨터에서는 다 본 뒤 "다 봤어요"를 눌러 화면을 지워 주세요.</li>
     </ul>
   </Callout>
@@ -72,7 +72,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
 <script>
   import { post } from '../../scripts/sitedata.js';
   import { STORE } from '../../data/analysis.js';
-  import { levelOf } from '../../lib/feedback.js';
+  import { levelOf, GOOD } from '../../lib/feedback.js';
 
   const form = document.querySelector('[data-my-form]');
   const stateEl = document.querySelector('[data-my-state]');
@@ -108,11 +108,12 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
       : '아직 선생님이 기록을 정리하지 않았어요.';
     const list = STDS.map((s) => {
       const ps = PAGES.filter((p) => p.std === s.code && !p.ref);
-      let n = 0, ok = 0;
-      ps.forEach((p) => { const r = rows[p.id]; if (r) { n += r.n; ok += r.ok; } });
-      const lv = levelOf(n, ok);
-      // 다시 볼 차시: 틀린 채 끝난 문제가 있거나, 덜 푼 차시
-      const again = ps.filter((p) => rows[p.id] && (rows[p.id].wrong.length || (totals[p.id] && rows[p.id].n < totals[p.id])));
+      let n = 0, first = 0;
+      ps.forEach((p) => { const r = rows[p.id]; if (r) { n += r.n; first += r.first; } });
+      if (!n) return null; // 아직 배우지 않은(푼 문제가 없는) 성취기준은 보이지 않는다 [사용자 2026-12-17]
+      const lv = levelOf(n, first); // 한 번에 맞힌 비율로 판단
+      // 다시 볼 차시: 틀린 채 끝난 문제가 있거나, 한 번에 맞힌 비율이 낮거나, 덜 푼 차시
+      const again = ps.filter((p) => { const r = rows[p.id]; return r && r.n && (r.wrong.length || r.first / r.n < GOOD || (totals[p.id] && r.n < totals[p.id])); });
       return el('li', {},
         el('b', { text: s.label }), el('p', { text: s.text }),
         el('span', { class: 'my-lv', 'data-lv': lv.key, text: lv.word }),
@@ -120,7 +121,8 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
           ? el('div', { class: 'my-again' }, '다시 볼 차시: ', again.slice(0, 6).map((p) => el('a', { href: p.url, text: p.label, title: p.title })))
           : null);
     });
-    root.querySelector('[data-my-stds]').replaceChildren(...list);
+    const shown = list.filter(Boolean);
+    root.querySelector('[data-my-stds]').replaceChildren(...(shown.length ? shown : [el('li', {}, el('p', { text: '아직 푼 문제가 없어요. 수업 쪽의 문제를 풀면 여기에 나와요.' }))]));
     const fb = root.querySelector('[data-my-feedback]');
     fb.replaceChildren(...(d.feedback.length
       ? d.feedback.map((f) => el('div', { class: 'my-fb' }, el('small', { text: `${f.date}${f.scope ? ` · ${f.scope} 기록으로` : ''}` }), f.text))

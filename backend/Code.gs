@@ -303,6 +303,13 @@ const FEEDBACK_SHEET = '피드백';
 const FEEDBACK_HEAD = ['번호', '만든 시각', '학교', '학번', '범위', '출처', '초안', '교사 수정본', '상태', '공개 날짜', '바꾼 시각'];
 const FEEDBACK_STATES = ['초안', '승인', '공개', '보관'];
 
+/** 여러 줄 글(피드백): 줄바꿈은 남기고 그 밖의 제어 문자만 지운다. 수식으로 실행되지 않게 앞 글자를 다듬는다. */
+function textLines_(v, max) {
+  let s = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, max);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+
 function todayKst_() {
   return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd');
 }
@@ -388,7 +395,7 @@ function feedbackAdd_(body) {
     if (!it || SCHOOLS.indexOf(it.school) < 0) return;
     const sid = String(it.sid || '');
     if (!SID_PATTERN.test(sid)) return;
-    const text = text_(it.text, 2000);
+    const text = textLines_(it.text, 2000);
     if (!text) return;
     rows.push(['f' + base + '-' + i, now, it.school, "'" + sid, text_(it.scope, 40), '규칙', text, '', '초안', '', now]);
   });
@@ -428,7 +435,7 @@ function feedbackSet_(body) {
       const i = rowOf[String(c && c.id)];
       if (i === undefined) return;
       const r = fr.values[i];
-      if (typeof c.text === 'string') r[7] = text_(c.text, 2000);
+      if (typeof c.text === 'string') r[7] = textLines_(c.text, 2000);
       if (FEEDBACK_STATES.indexOf(c.state) >= 0) r[8] = c.state;
       if (typeof c.openAt === 'string') r[9] = /^\d{4}-\d{2}-\d{2}$/.test(c.openAt) ? c.openAt : '';
       r[10] = now;
