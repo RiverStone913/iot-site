@@ -13,6 +13,16 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.13',
+    date: '2026-12-17',
+    title: "AI 피드백 초안(Claude)",
+    changes: [
+      ["교사용", "학생별 분석의 피드백 칸에 '이 반 AI 초안 만들기(Claude)'를 더했어요. 학생마다 규칙 피드백을 근거로 Claude가 따뜻한 말투로 6~8문장의 초안을 써서 '피드백' 시트에 출처 AI, 상태 초안으로 쌓아요. 수업(차시) 하나와 학기 전체 모두 돼요. 학번·이름·학교는 Claude로 보내지 않아요. 목록에 'AI' 표시, 만든 뒤 사용 토큰과 대략의 비용을 보여요."],
+    ],
+    todo: "Code.gs 새 판 배포 → 편집기에서 setup 을 한 번 실행해 외부 연결 권한 승인 → 스크립트 속성에 CLAUDE_API_KEY 넣기(backend/설치 안내.md 의 'AI 피드백 초안').",
+    server: true,
+  },
+  {
     v: '1.12',
     date: '2026-12-17',
     title: "판단 기준을 '한 번에 맞힌 비율'로, 피드백 줄바꿈",

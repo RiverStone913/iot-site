@@ -66,6 +66,7 @@ function doPost(e) {
     if (body.action === 'feedback-add') return out_(feedbackAdd_(body));
     if (body.action === 'feedback-list') return out_(feedbackList_(body));
     if (body.action === 'feedback-set') return out_(feedbackSet_(body));
+    if (body.action === 'ai-draft') return out_(aiDraft_(body));
     if (body.action === 'my-read') return out_(myRead_(body));
     if (body.action === 'schedule-set') return out_(scheduleSet_(body));
     if (body.action === 'forms-read') return out_(formsRead_(body));
@@ -289,7 +290,7 @@ function analysisRead_(body) {
     });
   }
   const at = Number(PropertiesService.getScriptProperties().getProperty('summary_at')) || 0;
-  return { ok: true, at: at, rows: rows, roster: roster_(ss) };
+  return { ok: true, at: at, rows: rows, roster: roster_(ss), ai: aiReady_() };
 }
 
 // ---------- 학생 확인 코드 · 피드백 · 학생 대시보드 (학생별 분석 2단계) ----------
@@ -643,4 +644,132 @@ function readLog_(body) {
 
   const roster = roster_(ss);
   return { ok: true, day: day, now: Date.now(), events: events, roster: roster };
+}
+
+/* ───────── AI 피드백 초안 (3단계) ─────────
+ * 교사가 "AI 초안 만들기"를 누르면 학생 몇 명씩 보내온다. 학생마다 규칙 피드백(숫자·이름·학번 없음)을 근거로
+ * Claude API 에 더 따뜻한 문장으로 다시 써 달라고 하고, 결과를 "피드백" 시트에 출처 "AI", 상태 "초안"으로 쌓는다.
+ * - API 로 보내는 것: 과목 이름, 범위의 종류(수업 하나 / 학기 전체), 규칙 피드백 글뿐. 학번·이름·학교는 보내지 않는다.
+ * - 키: 스크립트 속성 CLAUDE_API_KEY (사이트 코드와 저장소에는 넣지 않는다). 모델: 스크립트 속성 CLAUDE_MODEL (없으면 AI_MODEL).
+ */
+const AI_MODEL = 'claude-sonnet-5-5';
+const AI_BATCH = 6;        // 한 번에 받는 학생 수(Apps Script 실행 시간 6분 안에 들도록 화면이 나누어 보낸다)
+const AI_MAX_TOKENS = 900;
+
+function aiReady_() {
+  return !!PropertiesService.getScriptProperties().getProperty('CLAUDE_API_KEY');
+}
+
+function aiSystem_(subject) {
+  return [
+    '당신은 고등학교 「' + subject + '」 교사를 돕는 조수입니다. 교사가 학생 한 명에게 보낼 학습 피드백의 초안을 씁니다.',
+    '입력으로 규칙에 따라 정리한 "근거"가 옵니다. 이것을 바탕으로 학생에게 직접 말하는 피드백을 다시 써 주세요.',
+    '',
+    '지킬 것:',
+    '- 해요체로, 따뜻하고 격려하는 말투. 학생 이름이나 학번은 부르지 않는다(알 수도 없다).',
+    '- 6~8문장. 문단 2~3개로 나누고, 문단 사이에는 빈 줄을 하나 둔다. 머리 기호(■, -, 번호)와 제목은 쓰지 않는다.',
+    '- 첫 문단: 잘한 점이나 애쓴 점을 구체적으로 인정한다. 근거에 잘한 점이 없으면 꾸준히 참여한 것이나 시작한 것을 인정한다.',
+    '- 다음 문단: 다시 보면 좋은 것을 부드럽게 말하고, 학생이 바로 할 수 있는 행동(어느 차시를 열어 무엇을 해 볼지)을 한두 가지 권한다.',
+    '- 마지막 한 문장: 다음 수업이나 다음 도전을 기대하는 말.',
+    '- 근거에 있는 차시 이름(예: Ⅲ-02-1 1차시)과 「」로 인용한 문제 글은 그대로 옮긴다. 근거에 없는 사실, 점수, 퍼센트, 횟수 같은 숫자는 만들지 않는다.',
+    '- 다른 학생과 비교하지 않는다. 꾸짖거나 부담을 주는 말("왜 안 했나요", "반드시")은 쓰지 않는다.',
+    '- 피드백 글만 출력한다. 앞뒤 설명, 인사말 머리("피드백:" 등)는 쓰지 않는다.',
+  ].join('\n');
+}
+
+function aiUser_(kind, scope, facts) {
+  const what = kind === 'lesson'
+    ? '범위: 수업 한 번(' + scope + '). 이 수업에서 한 활동만 다룬다.'
+    : '범위: 학기 전체(지금까지의 모든 수업). 성취기준 이름은 근거에 적힌 말을 쓴다.';
+  return what + '\n\n근거:\n' + facts;
+}
+
+function aiRequest_(key, model, subject, it) {
+  return {
+    url: 'https://api.anthropic.com/v1/messages',
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      model: model,
+      max_tokens: AI_MAX_TOKENS,
+      system: aiSystem_(subject),
+      messages: [{ role: 'user', content: aiUser_(it.kind, it.scope, it.facts) }],
+    }),
+  };
+}
+
+/** API 답에서 글을 꺼낸다. 실패면 { error } */
+function aiText_(res) {
+  const code = res.getResponseCode();
+  let data = null;
+  try { data = JSON.parse(res.getContentText()); } catch (err) { data = null; }
+  if (code !== 200 || !data) {
+    const msg = data && data.error && data.error.type ? data.error.type : 'http-' + code;
+    return { error: msg, retry: code === 429 || code === 529 || code >= 500 };
+  }
+  const text = (data.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('').trim();
+  if (!text) return { error: 'empty' };
+  return { text: text, usage: data.usage || {} };
+}
+
+function aiDraft_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('CLAUDE_API_KEY');
+  if (!key) return { ok: false, error: 'no-api-key' };
+  const model = props.getProperty('CLAUDE_MODEL') || AI_MODEL;
+  const subject = text_(body.subject, 30) || '정보';
+  const items = [];
+  (Array.isArray(body.items) ? body.items.slice(0, AI_BATCH) : []).forEach(function (it) {
+    if (!it || SCHOOLS.indexOf(it.school) < 0) return;
+    const sid = String(it.sid || '');
+    if (!SID_PATTERN.test(sid)) return;
+    const facts = textLines_(it.facts, 2000);
+    if (!facts) return;
+    // 근거 글에 학번(5자리 숫자)이 섞여 있으면 지운다 — API 로는 학번을 보내지 않는다.
+    items.push({ school: it.school, sid: sid, scope: text_(it.scope, 40), kind: it.kind === 'lesson' ? 'lesson' : 'term', facts: facts.replace(/\d{5}/g, '') });
+  });
+  if (!items.length) return { ok: true, added: 0, failed: [] };
+
+  const results = items.map(function () { return null; });
+  let todo = items.map(function (_, i) { return i; });
+  for (let round = 0; round < 2 && todo.length; round++) {
+    if (round) Utilities.sleep(3000);
+    const res = UrlFetchApp.fetchAll(todo.map(function (i) { return aiRequest_(key, model, subject, items[i]); }));
+    const again = [];
+    res.forEach(function (r, j) {
+      const i = todo[j];
+      const t = aiText_(r);
+      results[i] = t;
+      if (t.error && t.retry) again.push(i);
+    });
+    todo = again;
+  }
+
+  const now = new Date();
+  const base = now.getTime().toString(36);
+  const rows = [];
+  const failed = [];
+  let inTok = 0, outTok = 0;
+  items.forEach(function (it, i) {
+    const t = results[i];
+    if (!t || t.error) { failed.push({ sid: it.sid, error: t ? t.error : 'none' }); return; }
+    inTok += t.usage.input_tokens || 0;
+    outTok += t.usage.output_tokens || 0;
+    rows.push(['f' + base + '-a' + i, now, it.school, "'" + it.sid, it.scope, 'AI', textLines_(t.text, 2000), '', '초안', '', now]);
+  });
+  if (rows.length) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const sh = sheet_(SpreadsheetApp.getActiveSpreadsheet(), FEEDBACK_SHEET, FEEDBACK_HEAD);
+      sh.getRange(sh.getLastRow() + 1, 1, rows.length, FEEDBACK_HEAD.length).setValues(rows);
+    } finally {
+      lock.releaseLock();
+    }
+  }
+  return { ok: true, added: rows.length, failed: failed, model: model, tokens: { input: inTok, output: outTok } };
 }
