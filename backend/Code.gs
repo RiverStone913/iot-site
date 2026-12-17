@@ -655,7 +655,10 @@ function readLog_(body) {
  */
 const AI_MODEL = 'claude-sonnet-5-5';
 const AI_BATCH = 6;        // 한 번에 받는 학생 수(Apps Script 실행 시간 6분 안에 들도록 화면이 나누어 보낸다)
-const AI_MAX_TOKENS = 1500;
+const AI_MAX_TOKENS = 4000; // 글은 1000토큰 안팎. 모델이 먼저 생각(thinking)하면 그것도 이 한도에서 쓰므로 넉넉히 둔다
+// Sonnet 5.5 는 기본으로 먼저 생각(adaptive thinking)을 하고, 생각만 하다 한도에 닿으면 글 없이 끝난다(2026-12-17 실제 서버에서 "empty").
+// 피드백 글쓰기에는 앞선 생각이 필요 없어 꺼 둔다. 이 값을 받지 않는 모델이면 서버가 빼고 한 번 더 보낸다.
+const AI_THINKING = { type: 'between_tools' };
 
 function aiReady_() {
   return !!PropertiesService.getScriptProperties().getProperty('CLAUDE_API_KEY');
@@ -687,18 +690,20 @@ function aiUser_(kind, scope, facts) {
 }
 
 function aiRequest_(key, model, subject, it) {
+  const body = {
+    model: model,
+    max_tokens: AI_MAX_TOKENS,
+    system: aiSystem_(subject, it.kind),
+    messages: [{ role: 'user', content: aiUser_(it.kind, it.scope, it.facts) }],
+  };
+  if (!it.noThink) body.thinking = AI_THINKING;
   return {
     url: 'https://api.anthropic.com/v1/messages',
     method: 'post',
     contentType: 'application/json',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     muteHttpExceptions: true,
-    payload: JSON.stringify({
-      model: model,
-      max_tokens: AI_MAX_TOKENS,
-      system: aiSystem_(subject, it.kind),
-      messages: [{ role: 'user', content: aiUser_(it.kind, it.scope, it.facts) }],
-    }),
+    payload: JSON.stringify(body),
   };
 }
 
@@ -713,7 +718,7 @@ function aiText_(res) {
     return { error: type, message: message, status: code, retry: code === 429 || code === 529 || code >= 500 };
   }
   const text = (data.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('').trim();
-  if (!text) return { error: 'empty' };
+  if (!text) return { error: 'empty', message: 'stop_reason=' + (data.stop_reason || '') + ', 블록=' + (data.content || []).map(function (c) { return c.type; }).join('/'), usage: data.usage || {} };
   return { text: text, usage: data.usage || {} };
 }
 
@@ -741,8 +746,8 @@ function aiDraft_(body) {
 
   const results = items.map(function () { return null; });
   let todo = items.map(function (_, i) { return i; });
-  for (let round = 0; round < 2 && todo.length; round++) {
-    if (round) Utilities.sleep(3000);
+  for (let round = 0; round < 3 && todo.length; round++) {
+    if (round) Utilities.sleep(2000);
     const res = UrlFetchApp.fetchAll(todo.map(function (i) { return aiRequest_(key, model, subject, items[i]); }));
     const again = [];
     res.forEach(function (r, j) {
@@ -750,6 +755,10 @@ function aiDraft_(body) {
       const t = aiText_(r);
       results[i] = t;
       if (t.error && t.retry) again.push(i);
+      // 이 모델이 thinking 값을 받지 않으면 빼고 다시 보낸다
+      else if (t.error === 'invalid_request_error' && /thinking/i.test(t.message || '') && !items[i].noThink) { items[i].noThink = true; again.push(i); }
+      // 생각만 하다 한도에 닿아 글이 없으면 한 번 더(생각을 끄고)
+      else if (t.error === 'empty' && !items[i].noThink && round === 0) { again.push(i); }
     });
     todo = again;
   }
@@ -761,9 +770,8 @@ function aiDraft_(body) {
   let inTok = 0, outTok = 0;
   items.forEach(function (it, i) {
     const t = results[i];
+    if (t && t.usage) { inTok += t.usage.input_tokens || 0; outTok += t.usage.output_tokens || 0; }
     if (!t || t.error) { failed.push({ sid: it.sid, error: t ? t.error : 'none', message: t ? t.message || '' : '', status: t ? t.status || 0 : 0 }); return; }
-    inTok += t.usage.input_tokens || 0;
-    outTok += t.usage.output_tokens || 0;
     rows.push(['f' + base + '-a' + i, now, it.school, "'" + it.sid, it.scope, 'AI', textLines_(t.text, 2000), '', '초안', '', now]);
   });
   if (rows.length) {
@@ -885,7 +893,7 @@ function aiTest() {
   const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    payload: JSON.stringify({ model: model, max_tokens: 30, messages: [{ role: 'user', content: '연결 확인입니다. "연결됐어요"라고만 답해 주세요.' }] }),
+    payload: JSON.stringify({ model: model, max_tokens: 200, thinking: AI_THINKING, messages: [{ role: 'user', content: '연결 확인입니다. "연결됐어요"라고만 답해 주세요.' }] }),
   });
   Logger.log('응답 코드: ' + res.getResponseCode());
   Logger.log(res.getContentText().slice(0, 600));

@@ -13,6 +13,16 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.15.2',
+    date: '2026-12-17',
+    title: "AI 초안이 글 없이 끝나던 것 고침",
+    changes: [
+      ["고침", "Claude Sonnet 5.5가 먼저 생각(thinking)하다 길이 한도에 닿아 글 없이 끝나는 일이 있었어요(실제 서버에서 5명 가운데 4명). 피드백 글에는 앞선 생각이 필요 없어 끄고(thinking: between_tools), 길이 한도를 4000토큰으로 늘렸어요. 그래도 글이 없으면 한 번 더 보내요. 실패한 요청에 쓴 토큰도 사용량에 넣어요."],
+    ],
+    todo: "Code.gs 새 판 배포.",
+    server: true,
+  },
+  {
     v: '1.15.1',
     date: '2026-12-17',
     title: "AI 초안이 안 만들어질 때 까닭을 보여 줌",

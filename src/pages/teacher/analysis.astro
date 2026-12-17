@@ -598,6 +598,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     if (f.error === 'permission_error') return `이 키로는 이 모델을 쓸 권한이 없어요.${tail}`;
     if (f.error === 'not_found_error') return `모델 이름을 찾지 못했어요. 스크립트 속성 CLAUDE_MODEL 을 지우거나 claude-sonnet-5-5 로 고쳐 주세요.${tail}`;
     if (/credit|balance|billing/i.test(m)) return `Claude Console의 크레딧(잔액)이 부족해요. Console의 Billing에서 충전해 주세요.${tail}`;
+    if (f.error === 'empty') return `Claude가 글을 돌려주지 않았어요(생각만 하다 길이 한도에 닿았을 수 있어요). 다시 눌러 보고, 계속되면 알려 주세요.${tail}`;
     if (f.error === 'rate_limit_error' || f.error === 'overloaded_error' || f.status >= 500) return `Claude가 바빠서 받지 못했어요. 잠시 뒤 다시 눌러 주세요.${tail}`;
     return `요청이 거절됐어요(${f.error}).${tail} 편집기에서 aiTest 를 실행해 로그를 확인해 주세요.`;
   }
