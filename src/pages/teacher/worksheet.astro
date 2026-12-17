@@ -1,0 +1,300 @@
+---
+// 교사용: 차시별 인쇄용 학습지(PDF) 만들기 [사용자 2026-12-17]. 세 과목 사이트가 같은 파일을 쓴다.
+// 고른 차시(또는 소단원·일차의 모든 차시)의 수업 쪽을 불러와 인쇄하기 좋은 모양으로 바꾼다.
+// - 학생용: 선택 문제는 ①②③, 빈칸은 (　　), 단답은 답 줄, 분류는 □, 순서는 ( ) 칸, 메모는 쓰는 칸. 정답과 해설은 넣지 않는다.
+// - 교사용: 같은 모양에 정답·해설·힌트를 빨간 글씨로 넣는다.
+// - 웹 시뮬레이션은 "사이트에서 해 봐요" 안내로, 한 줄씩 실행해 보기는 코드만, 빈칸 판 코드는 빈칸으로(교사용은 답) 바꾼다.
+// 인쇄 창에서 "PDF로 저장"을 고르면 PDF가 된다.
+import Base from '../../layouts/Base.astro';
+import { course, days, lessons } from '../../data/course.js';
+import { u, pad, periodUrl } from '../../lib/url.js';
+
+const units = days.filter((d) => (d.periods || []).length).map((d) => ({
+  day: d.n, code: d.code || `${d.n}일차`, title: d.title,
+  periods: d.periods.map((p) => {
+    const l = lessons.find((x) => x.day === d.n && x.period === p.n);
+    return { id: `d${pad(d.n)}p${p.n}`, n: p.n, label: (l && l.label) || `${d.n}일차 ${p.n}교시`, title: p.title, url: periodUrl(d.n, p.n) };
+  }),
+}));
+---
+<Base title="교사용 · 학습지 만들기" noindex={true} teacher={true} wide={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '학습지 만들기' }]}>
+  <div class="lw-screen">
+    <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
+    <h1>인쇄용 학습지 만들기</h1>
+    <p class="lead">수업 쪽의 내용(설명, 문제, 코드, 메모 칸)을 인쇄하기 좋은 학습지로 바꿔요. 차시 하나나 {units[0] && /일차/.test(units[0].code) ? '일차' : '소단원'} 전체를 한 번에 만들 수 있어요.</p>
+    <form class="mon-form lw-form" data-lw-form>
+      <label>{units[0] && /일차/.test(units[0].code) ? '일차' : '소단원'}
+        <select name="unit">{units.map((x) => <option value={String(x.day)}>{x.code} {x.title}</option>)}</select>
+      </label>
+      <label>{units[0] && /일차/.test(units[0].code) ? '교시' : '차시'} <select name="period"></select></label>
+      <fieldset class="lw-kind">
+        <legend>판</legend>
+        <label><input type="radio" name="kind" value="student" checked /> 학생용</label>
+        <label><input type="radio" name="kind" value="teacher" /> 교사용(정답·해설)</label>
+      </fieldset>
+      <label class="mon-check"><input type="checkbox" name="extras" /> 차시 끝 "더 해 보기"도 넣기</label>
+      <button type="submit" class="btn">학습지 만들기</button>
+      <button type="button" class="btn btn--ghost" data-lw-print disabled>인쇄 / PDF로 저장</button>
+    </form>
+    <p class="mon-state" data-lw-state aria-live="polite"></p>
+    <p class="lw-hint">인쇄 창의 "대상"에서 <b>PDF로 저장</b>을 고르면 PDF가 돼요. 용지는 A4, 여백은 "기본"을 권해요. 웹 시뮬레이션은 종이에 옮길 수 없어 "사이트에서 해 봐요" 안내로 바뀌어요.</p>
+  </div>
+  <div class="lw-out" data-lw-out data-units={JSON.stringify(units)} data-subject={course.title}></div>
+</Base>
+
+<style is:global>
+  .lw-kind { border: 0; padding: 0; margin: 0; display: flex; gap: 10px; align-items: center; }
+  .lw-kind legend { float: left; font-weight: 700; margin-right: 6px; font-size: 0.9rem; }
+  .lw-hint { font-size: 0.88rem; color: var(--text-soft); }
+  .lw-out { color: #111; }
+  .lw-sheet { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12mm 13mm; margin: 18px auto; max-width: 210mm; font-size: 10.5pt; line-height: 1.55; }
+  .lw-sheet + .lw-sheet { break-before: page; }
+  .lw-head { display: grid; grid-template-columns: 1fr auto; gap: 4mm; align-items: end; border-bottom: 2px solid #111; padding-bottom: 2mm; margin-bottom: 4mm; }
+  .lw-head p { margin: 0; font-size: 9pt; }
+  .lw-head h2 { margin: 1mm 0 0; font-size: 15pt; line-height: 1.3; }
+  .lw-who { border-collapse: collapse; font-size: 9.5pt; }
+  .lw-who td, .lw-who th { border: 1px solid #111; padding: 1.5mm 3mm; }
+  .lw-who td { min-width: 26mm; }
+  .lw-tag { display: inline-block; border: 1.5px solid #c00; color: #c00; font-weight: 700; padding: 0 2mm; border-radius: 2mm; font-size: 9pt; margin-left: 2mm; }
+  .lw-body h2 { font-size: 12.5pt; margin: 5mm 0 2mm; border-left: 3px solid #111; padding-left: 2mm; break-after: avoid; }
+  .lw-body h3 { font-size: 11pt; margin: 3mm 0 1.5mm; }
+  .lw-body p, .lw-body li { margin: 1mm 0; }
+  .lw-body .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2mm; font-size: 9pt; }
+  .lw-body .chip { border: 1px solid #999; border-radius: 2mm; padding: 0 2mm; }
+  .lw-body .goals { border: 1px solid #111; padding: 2mm 4mm; margin: 2mm 0 4mm; }
+  .lw-body .goals h2 { border: 0; padding: 0; margin: 0 0 1mm; font-size: 11pt; }
+  .lw-body pre, .lw-code { font-family: ui-monospace, Consolas, monospace; font-size: 9pt; line-height: 1.45; border: 1px solid #999; background: #f6f6f6 !important; color: #111 !important; padding: 2mm 3mm; white-space: pre-wrap; break-inside: avoid; margin: 2mm 0; }
+  .lw-body pre * { color: #111 !important; background: none !important; }
+  .lw-body code { font-family: ui-monospace, Consolas, monospace; font-size: 0.95em; }
+  .lw-q { border: 1px solid #bbb; border-radius: 2mm; padding: 2mm 3mm; margin: 2.5mm 0; break-inside: avoid; }
+  .lw-q > .lw-qt { font-weight: 700; margin: 0 0 1mm; }
+  .lw-q > .lw-qt::before { content: 'Q' counter(lwq) '. '; counter-increment: lwq; }
+  .lw-sheet { counter-reset: lwq; }
+  .lw-opts { list-style: none; padding: 0; margin: 1mm 0 0; }
+  .lw-opts li::before { content: attr(data-n) ' '; }
+  .lw-line { display: block; border-bottom: 1px solid #111; height: 8mm; margin-top: 2mm; }
+  .lw-blank { display: inline-block; min-width: 16mm; border-bottom: 1px solid #111; text-align: center; padding: 0 1mm; }
+  .lw-box { border: 1px solid #111; min-height: 18mm; margin: 1.5mm 0; padding: 1.5mm 2mm; color: #888; font-size: 9pt; white-space: pre-wrap; }
+  .lw-table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 1mm 0; }
+  .lw-table td, .lw-table th { border: 1px solid #999; padding: 1mm 2mm; }
+  .lw-body .lw-fill, .lw-body [data-codefill], .lw-body .code__blank { display: block !important; }
+  .lw-body pre { visibility: visible !important; animation: none !important; display: block; }
+  .lw-sim { border: 1.5px dashed #888; padding: 2mm 3mm; margin: 2mm 0; font-size: 9.5pt; break-inside: avoid; }
+  .lw-ans { color: #c00; font-weight: 700; }
+  .lw-note { font-size: 9pt; color: #444; margin: 0 0 1mm; }
+  .lw-exp { color: #c00; font-size: 9pt; margin: 1mm 0 0; }
+  .lw-body img { max-width: 100%; height: auto; break-inside: avoid; }
+  .lw-body .callout, .lw-body .activity { border: 1px solid #999; padding: 2mm 3mm; margin: 2mm 0; break-inside: avoid; background: none; }
+  .lw-body table:not(.lw-table) { border-collapse: collapse; font-size: 9.5pt; }
+  .lw-body table:not(.lw-table) td, .lw-body table:not(.lw-table) th { border: 1px solid #999; padding: 1mm 2mm; }
+  .lw-foot { margin-top: 5mm; border-top: 1px solid #999; padding-top: 1.5mm; font-size: 8pt; color: #555; display: flex; justify-content: space-between; }
+  @media print {
+    .lw-screen { display: none !important; }
+    .lw-sheet { border: 0; margin: 0; padding: 0; max-width: none; }
+    main, .content, .shell, .main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
+    @page { size: A4; margin: 14mm 13mm; }
+  }
+</style>
+
+<script>
+  const out = document.querySelector('[data-lw-out]');
+  const form = document.querySelector('[data-lw-form]');
+  const state = document.querySelector('[data-lw-state]');
+  const printBtn = document.querySelector('[data-lw-print]');
+  const UNITS = JSON.parse(out.dataset.units);
+  const SUBJECT = out.dataset.subject;
+  const say = (t, bad) => { state.textContent = t; state.dataset.state = bad ? 'no' : 'ok'; };
+  const isDay = /일차/.test(UNITS[0]?.code || '');
+  const unitOf = () => UNITS.find((x) => String(x.day) === form.unit.value);
+  function fillPeriods() {
+    const x = unitOf();
+    form.period.replaceChildren(...[
+      ...(x.periods.length > 1 ? [new Option(`${isDay ? '하루' : '소단원'} 전체(${x.periods.length}${isDay ? '교시' : '차시'})`, '')] : []),
+      ...x.periods.map((p) => new Option(`${p.label} ${p.title}`, p.id)),
+    ]);
+  }
+  form.unit.addEventListener('change', fillPeriods);
+  fillPeriods();
+
+  const T = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+  const first = (a) => String(a || '').split('|')[0];
+  const textOf = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+
+  /** 수업 쪽 본문(main)을 학습지 모양으로 바꾼다 */
+  function transform(main, base, teacher, withExtras) {
+    const doc = main.ownerDocument;
+    const ans = (t) => { const s = doc.createElement('span'); s.className = 'lw-ans'; s.textContent = t; return s; };
+    const exp = (t) => { const p = doc.createElement('p'); p.className = 'lw-exp'; p.textContent = `해설: ${t}`; return p; };
+    // 필요 없는 것 빼기
+    main.querySelectorAll('script, style, nav.pager, .toc, [data-mywork], .memo-save, .actlog, .eyebrow, .code-flag, [data-code-flag], .code-closed, [data-code-closed], .code__copy, .syn-help, dialog, noscript').forEach((x) => x.remove());
+    if (!withExtras) main.querySelectorAll('[data-extras]').forEach((x) => x.remove());
+    main.querySelectorAll('h1').forEach((x) => x.remove()); // 제목은 머리에 따로
+    // 링크·그림 주소를 원래 쪽 기준으로
+    main.querySelectorAll('img[src]').forEach((x) => { x.src = new URL(x.getAttribute('src'), base).href; x.removeAttribute('loading'); });
+    main.querySelectorAll('a[href]').forEach((x) => { x.href = new URL(x.getAttribute('href'), base).href; });
+
+    const box = (cls) => { const d = doc.createElement('div'); d.className = cls; return d; };
+    const question = (w) => { const q = box('lw-q'); const t = doc.createElement('p'); t.className = 'lw-qt'; t.textContent = textOf(w.querySelector('.widget__q')); q.append(t); return q; };
+
+    // 선택
+    main.querySelectorAll('[data-quiz]').forEach((w) => {
+      const q = question(w);
+      const right = Number(w.dataset.answer);
+      const ol = doc.createElement('ul'); ol.className = 'lw-opts';
+      [...w.querySelectorAll('.opt')].forEach((o, i) => { const li = doc.createElement('li'); li.dataset.n = NUM[i] || `${i + 1}.`; li.append(textOf(o)); if (teacher && i === right) { li.append(' '); li.append(ans('← 정답')); } ol.append(li); });
+      q.append(ol);
+      const ex = textOf(w.querySelector('.explain'));
+      if (teacher && ex) q.append(exp(ex));
+      w.replaceWith(q);
+    });
+    // 분류
+    main.querySelectorAll('[data-classify]').forEach((w) => {
+      const q = question(w);
+      const rows = [...w.querySelectorAll('[data-item]')];
+      const bins = rows[0] ? [...rows[0].querySelectorAll('.bin')].map(textOf) : [];
+      const t = doc.createElement('table'); t.className = 'lw-table';
+      const hr = doc.createElement('tr'); hr.append(T('th', null, '')); bins.forEach((b) => hr.append(T('th', null, b))); t.append(hr);
+      rows.forEach((r) => { const tr = doc.createElement('tr'); tr.append(T('td', null, textOf(r.querySelector('.classify__text')))); bins.forEach((_, i) => { const td = T('td', null, ''); td.style.textAlign = 'center'; if (teacher && String(i) === r.dataset.answer) td.append(ans('✓')); else td.textContent = '□'; tr.append(td); }); t.append(tr); });
+      q.append(t);
+      const ex = textOf(w.querySelector('.explain'));
+      if (teacher && ex) q.append(exp(ex));
+      w.replaceWith(q);
+    });
+    // 순서: 학생용은 섞어서 ( ) 칸, 교사용은 바른 순서 번호
+    main.querySelectorAll('[data-order]').forEach((w) => {
+      const q = question(w);
+      const items = [...w.querySelectorAll('li[data-idx]')].map((li) => ({ idx: Number(li.dataset.idx), text: textOf(li.querySelector('span') || li) }));
+      const shown = items.map((x, i) => ({ ...x, k: (x.idx * 7 + 3) % (items.length + 1) + i / 100 })).sort((a, b) => a.k - b.k);
+      const ul = doc.createElement('ul'); ul.className = 'lw-opts';
+      shown.forEach((x) => { const li = doc.createElement('li'); li.dataset.n = ''; li.append('(  '); if (teacher) li.append(ans(String(x.idx + 1))); else li.append('  '); li.append('  ) ' + x.text); ul.append(li); });
+      q.append(T('p', 'lw-note', '일어나는 차례대로 ( )에 번호를 적어요.'), ul);
+      const ex = textOf(w.querySelector('.explain'));
+      if (teacher && ex) q.append(exp(ex));
+      w.replaceWith(q);
+    });
+    // 빈칸(글 안의 빈칸, 코드 빈칸 판)
+    const blankOf = (inp) => {
+      const s = doc.createElement('span'); s.className = 'lw-blank';
+      if (teacher) s.append(ans(first(inp.dataset.answer))); else s.textContent = '\u00a0'.repeat(Math.max(6, Math.min(18, first(inp.dataset.answer).length * 2 + 4)));
+      return s;
+    };
+    main.querySelectorAll('[data-fill]').forEach((w) => {
+      const q = question(w);
+      w.querySelector('.widget__q')?.remove();
+      w.querySelectorAll('input.blank').forEach((inp) => inp.replaceWith(blankOf(inp)));
+      w.querySelectorAll('.btn-row, [data-check], .fb, [data-fb], [data-hints], .short__hints, button').forEach((x) => x.remove());
+      [...w.childNodes].forEach((c) => q.append(c));
+      w.replaceWith(q);
+    });
+    main.querySelectorAll('[data-codefill]').forEach((w) => {
+      w.querySelectorAll('input.blank').forEach((inp) => inp.replaceWith(blankOf(inp)));
+      w.querySelectorAll('.code__fill, .btn-row, [data-check], [data-reset], .fb, [data-fb], button').forEach((x) => x.remove());
+      const pre = w.querySelector('pre');
+      if (pre) { pre.removeAttribute('style'); pre.className = 'lw-code'; }
+    });
+    // 빈칸 판이 있는 코드: 전체 코드 대신 빈칸 판
+    main.querySelectorAll('[data-code-blanks]').forEach((b) => {
+      const fill = b.querySelector('[data-codefill]');
+      if (!fill) return;
+      [...b.querySelectorAll('pre')].forEach((p) => { if (!fill.contains(p)) p.remove(); });
+    });
+    // 단답
+    main.querySelectorAll('[data-short]').forEach((w) => {
+      const q = question(w);
+      const inp = w.querySelector('input');
+      if (teacher) { const p = doc.createElement('p'); p.append('답: '); p.append(ans(String(inp?.dataset.answer || '').split('|').join(' 또는 '))); q.append(p); } else q.append(T('span', 'lw-line', ''));
+      const hints = [...w.querySelectorAll('[data-hint]')].map((h) => textOf(h)).filter(Boolean);
+      if (teacher && hints.length) q.append(T('p', 'lw-exp', `힌트: ${hints.join(' / ')}`));
+      const ex = textOf(w.querySelector('.explain'));
+      if (teacher && ex) q.append(exp(ex));
+      w.replaceWith(q);
+    });
+    // 한 줄씩 실행해 보기: 코드만
+    main.querySelectorAll('.widget.trace').forEach((w) => {
+      const d = box('lw-trace');
+      d.append(T('p', null, textOf(w.querySelector('.widget__q'))));
+      const lines = [...w.querySelectorAll('ol.trace__code:not(.trace__skel) li')].map((li) => li.textContent);
+      d.append(T('pre', 'lw-code', lines.join('\n')));
+      w.replaceWith(d);
+    });
+    // 메모: 쓰는 칸
+    main.querySelectorAll('.widget.memo').forEach((w) => {
+      const d = box('lw-memo');
+      d.append(T('p', null, textOf(w.querySelector('label'))));
+      const ta = w.querySelector('textarea');
+      const b = T('div', 'lw-box', ta?.getAttribute('placeholder') || '');
+      b.style.minHeight = `${Math.max(3, Number(ta?.getAttribute('rows')) || 4) * 6}mm`;
+      d.append(b);
+      w.replaceWith(d);
+    });
+    // 더 해 보기(넣을 때): 카드는 펼친 모양, 연습은 답 줄
+    main.querySelectorAll('[data-extras] details').forEach((x) => { x.open = true; });
+    main.querySelectorAll('[data-syn-practice]').forEach((w) => {
+      const q = box('lw-q'); q.append(T('p', 'lw-qt', textOf(w.querySelector('.syn__q'))));
+      if (teacher) { const p = doc.createElement('p'); p.append('답: '); p.append(ans(String(w.dataset.answer).split('|').join(' 또는 '))); q.append(p); q.append(exp(textOf(w.querySelector('[data-syn-explain]')))); } else q.append(T('span', 'lw-line', ''));
+      w.replaceWith(q);
+    });
+    main.querySelectorAll('[data-extra-adv] textarea').forEach((t) => { const b = T('div', 'lw-box', ''); b.style.minHeight = '45mm'; t.replaceWith(b); });
+    main.querySelectorAll('[data-extras] label, [data-ch-state], [data-extras] .syn__row, [data-extras] .extra__note').forEach((x) => x.remove());
+    // 그 밖의 위젯(웹 시뮬레이션 등): 안내 상자
+    main.querySelectorAll('.widget').forEach((w) => {
+      const title = textOf(w.querySelector('.widget__q, h3, h4, strong, b, legend, label')) || '웹 시뮬레이션';
+      const d = box('lw-sim'); d.textContent = `[웹 시뮬레이션] ${title.slice(0, 60)}: 웹 교과서에서 직접 해 봐요.`;
+      w.replaceWith(d);
+    });
+    // 숨김·뼈대 장치 풀기: 사이트의 "코드 공개" 상태(학생 화면에서 코드 가리기)와 상관없이 학습지에는 코드가 보여야 한다
+    main.querySelectorAll('[data-code-skel], .code__skel').forEach((x) => x.remove());
+    main.querySelectorAll('[data-code-id]').forEach((x) => { x.removeAttribute('data-code-id'); x.removeAttribute('data-code-state'); });
+    main.querySelectorAll('[data-codefill], .code__blank').forEach((x) => { x.removeAttribute('hidden'); x.classList.add('lw-fill'); });
+    // 펼침(details)은 모두 펼치고, 남은 단추·숨김은 정리
+    main.querySelectorAll('details').forEach((x) => { x.open = true; });
+    main.querySelectorAll('button, input, select, textarea, canvas').forEach((x) => x.remove());
+    main.querySelectorAll('[hidden]').forEach((x) => { if (teacher && x.matches('.explain, [data-explain]')) x.hidden = false; else x.remove(); });
+    main.querySelectorAll('[style]').forEach((x) => { if (!x.matches('.lw-box')) x.removeAttribute('style'); });
+    return main;
+  }
+
+  async function sheetFor(p, unit, teacher, withExtras) {
+    const res = await fetch(p.url);
+    if (!res.ok) throw new Error(`${p.label}: ${res.status}`);
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const main = doc.querySelector('main');
+    if (!main) throw new Error(`${p.label}: 본문을 찾지 못함`);
+    const body = transform(main, new URL(p.url, location.href).href, teacher, withExtras);
+    const sheet = T('article', 'lw-sheet');
+    const head = T('header', 'lw-head');
+    const left = T('div');
+    const sub = T('p', null, `${SUBJECT} · ${unit.code} ${unit.title}`);
+    if (teacher) sub.append(T('span', 'lw-tag', '교사용 · 정답'));
+    left.append(sub, T('h2', null, `${p.label} ${p.title}`));
+    const who = T('table', 'lw-who');
+    const tr = T('tr'); tr.append(T('th', null, '학번'), T('td', null, ''), T('th', null, '이름'), T('td', null, ''));
+    who.append(tr);
+    head.append(left, who);
+    const wrap = T('div', 'lw-body');
+    [...body.childNodes].forEach((c) => wrap.append(document.importNode(c, true)));
+    const foot = T('footer', 'lw-foot');
+    foot.append(T('span', null, `${SUBJECT} 웹 교과서 · ${p.label}`), T('span', null, new URL(p.url, location.href).href));
+    sheet.append(head, wrap, foot);
+    return sheet;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const unit = unitOf();
+    const list = form.period.value ? unit.periods.filter((p) => p.id === form.period.value) : unit.periods;
+    const teacher = form.kind.value === 'teacher';
+    say(`${list.length}개 ${isDay ? '교시' : '차시'}의 학습지를 만드는 중…`);
+    printBtn.disabled = true;
+    try {
+      const sheets = [];
+      for (const p of list) sheets.push(await sheetFor(p, unit, teacher, form.extras.checked));
+      out.replaceChildren(...sheets);
+      document.title = `${unit.code} ${list.length === 1 ? list[0].label.replace(unit.code, '').trim() : ''} 학습지${teacher ? '(교사용)' : ''}`.replace(/\s+/g, ' ');
+      say(`학습지를 만들었어요(${list.length}쪽 묶음). 아래에서 확인하고 "인쇄 / PDF로 저장"을 눌러요.`);
+      printBtn.disabled = false;
+    } catch (err) { say(`만들지 못했어요. ${err.message}`, true); }
+  });
+  printBtn.addEventListener('click', () => window.print());
+</script>
