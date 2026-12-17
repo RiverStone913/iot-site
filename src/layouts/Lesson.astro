@@ -20,6 +20,7 @@ const rec = period === lastPeriod ? records.find((r) => r.day === day) : null;
 const memoHere = memosOf(day, period).length + sheetsOf(day, period).length;
 const dayRec = period === lastPeriod ? memosOf(day).length + sheetsOf(day).length : 0;
 const daySheets = period === lastPeriod ? sheetsOf(day).length : 0;
+import Extras from '../components/Extras.astro';
 ---
 <Base
   title={`${day}일차 ${period}교시 ${p.title}`}
@@ -51,6 +52,8 @@ const daySheets = period === lastPeriod ? sheetsOf(day).length : 0;
   </details>
 
   <slot />
+
+  <Extras day={day} period={period} />
 
   {memoHere > 0 && period !== lastPeriod && (
     <p class="memo-save">이 교시에 쓴 메모와 활동지는 이 기기에만 남아요. 학교 PC는 다시 켜면 지워져요. 3교시 끝에 하루치를 한 PDF로 모아 저장해요. 교시마다 다른 PC를 쓴다면 지금 <a href={u(`print/memo/?day=${day}&period=${period}`)} target="_blank" rel="noopener">이 교시의 기록만 PDF로 저장</a>해요.</p>

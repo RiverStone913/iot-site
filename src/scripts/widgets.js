@@ -63,6 +63,19 @@ function enqueue(ev) {
   flushTimer = setTimeout(() => flush(), 1200 + Math.random() * 1500);
 }
 
+// 차시 끝 "더 해 보기"(components/Extras.astro)의 기록 통로. 채점 문항이 아니어서 내 풀이(prog)에는 넣지 않는다.
+window.addEventListener('extra-log', (e) => { if (page && who && !isTeacher) enqueue({ ...e.detail, page }); });
+window.addEventListener('extra-submit', async (e) => {
+  const { title, text, done } = e.detail || {};
+  if (isTeacher) { done({ ok: false, error: 'teacher' }); return; }
+  if (!who) { done({ ok: false, error: 'no-who' }); return; }
+  if (!TRACK_URL) { done({ ok: false, error: 'no-url' }); return; }
+  try {
+    const res = await fetch(TRACK_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'challenge-submit', school: who.school, sid: String(who.sid), page, title, text }) });
+    done(await res.json());
+  } catch { done({ ok: false, error: 'network' }); }
+});
+
 async function flush(keepalive = false) {
   if (!TRACK_URL || sending || queue.length === 0) return;
   sending = true;

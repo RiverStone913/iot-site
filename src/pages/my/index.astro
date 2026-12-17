@@ -10,11 +10,12 @@ import { lessons, days } from '../../data/course.js';
 import { SCHOOLS } from '../../data/config.js';
 import { LESSON_STDS, STD_LIST, STD_BRIEF, REF_PAGES, stdText, stdLabel } from '../../data/analysis.js';
 import { u, pad, periodUrl } from '../../lib/url.js';
+import { PAGE_SYNTAX, CHALLENGE } from '../../data/extras.js';
 
 const pages = lessons.map((l) => {
   const id = `d${pad(l.day)}p${l.period}`;
   const d = days.find((x) => x.n === l.day) || {};
-  return { id, label: l.label || `${l.day}일차 ${l.period}교시`, title: l.title, url: periodUrl(l.day, l.period), unit: d.code || `${l.day}일차`, unitTitle: d.title || '', stds: LESSON_STDS[id] || [], ref: REF_PAGES.includes(id) };
+  return { id, label: l.label || `${l.day}일차 ${l.period}교시`, title: l.title, url: periodUrl(l.day, l.period), unit: d.code || `${l.day}일차`, unitTitle: d.title || '', stds: LESSON_STDS[id] || [], ref: REF_PAGES.includes(id), syn: (PAGE_SYNTAX[id] || []).length > 0, ch: CHALLENGE[id]?.title || '' };
 });
 const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s), brief: STD_BRIEF[s] || '' }));
 ---
@@ -65,6 +66,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
   .my-lv[data-lv='more'] { background: #fde7b8; color: #8a5a00; }
   .my-lv[data-lv='again'] { background: var(--red-soft); color: var(--red); }
   .my-lv[data-lv='few'] { background: #ece8f3; color: #5b4d75; }
+  .my-ch { background: #efe4fd; color: #6a32b8; margin-left: 6px; }
   .my-again { font-size: 0.88rem; margin-top: 6px; }
   .my-again a { margin-right: 8px; }
   .my-unit { margin: 6px 0 0; font-size: 0.95rem; }
@@ -114,6 +116,7 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
       ? `${new Date(d.at).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}에 선생님이 정리한 기록이에요.`
       : '아직 선생님이 기록을 정리하지 않았어요.';
     const STD_BY = Object.fromEntries(STDS.map((x) => [x.code, x]));
+    const chDone = new Set((d.challenges || []).map((c) => c.page));
     // 수업 순서대로, 푼 문제가 있는 차시만(아직 배우지 않은 차시는 보이지 않는다 [사용자 2026-12-17])
     const shown = [];
     let unit = '';
@@ -128,7 +131,9 @@ const stds = STD_LIST.map((s) => ({ code: s, label: stdLabel(s), text: stdText(s
         el('a', { href: p.url, text: p.label }), ` ${p.title}`,
         ss.length ? el('span', { class: 'my-std', title: ss.map((x) => x.text).join('\n') }, `이 차시의 성취기준: ${ss.map((x) => `${x.label} ${x.brief || x.text}`).join(' / ')}`) : null,
         el('span', { class: 'my-lv', 'data-lv': lv.key, text: lv.word }),
-        (lv.key === 'again' || lv.key === 'more') && again ? el('div', { class: 'my-again' }, el('a', { href: p.url, text: '이 차시 다시 보기' })) : null));
+        chDone.has(p.id) ? el('span', { class: 'my-lv my-ch', text: '심화 도전 냄' }) : null,
+        (lv.key === 'again' || lv.key === 'more') && again ? el('div', { class: 'my-again' }, el('a', { href: p.url, text: '이 차시 다시 보기' }), p.syn ? el('a', { href: `${p.url}#extras-h`, text: '기본 다지기(구문 카드)' }) : null) : null,
+        lv.key === 'good' && p.ch && !chDone.has(p.id) ? el('div', { class: 'my-again' }, el('a', { href: `${p.url}#extras-h`, text: `심화 도전해 보기: ${p.ch}` })) : null));
     });
     root.querySelector('[data-my-stds]').replaceChildren(...(shown.length ? shown : [el('li', {}, el('p', { text: '아직 푼 문제가 없어요. 수업 쪽의 문제를 풀면 여기에 나와요.' }))]));
     const fb = root.querySelector('[data-my-feedback]');

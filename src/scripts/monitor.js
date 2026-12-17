@@ -20,7 +20,10 @@ if (!TRACK_URL) {
 
 /** 기록을 학생 × 문항 표로 모은다. 같은 기록이 두 번 들어와도 결과가 달라지지 않게 '시도 번호'로 계산한다. */
 export function aggregate(data, { period = '', school = '' } = {}) {
-  const events = data.events.filter((e) => (!period || e.page.endsWith('p' + period)) && (!school || e.school === school));
+  const all = data.events.filter((e) => (!period || e.page.endsWith('p' + period)) && (!school || e.school === school));
+  // 차시 끝 "더 해 보기"(구문 카드·구문 연습·구문 도움말·심화 열기) 기록은 문항 표에 넣지 않고 학생마다 따로 센다
+  const isExtra = (e) => /-[sqh]-/.test(e.item);
+  const events = all.filter((e) => !isExtra(e));
   const pages = [...new Set(events.map((e) => e.page))].sort();
   const count = {};
   const labels = {};
@@ -40,7 +43,7 @@ export function aggregate(data, { period = '', school = '' } = {}) {
   const students = new Map();
   const get = (sc, sid) => {
     const k = `${sc}|${sid}`;
-    if (!students.has(k)) students.set(k, { school: sc, sid, name: '', inRoster: false, last: 0, visited: false, cells: {} });
+    if (!students.has(k)) students.set(k, { school: sc, sid, name: '', inRoster: false, last: 0, visited: false, cells: {}, ex: { cards: new Set(), pq: {}, help: 0, adv: false } });
     return students.get(k);
   };
   const hasRoster = data.roster.length > 0;
@@ -55,11 +58,21 @@ export function aggregate(data, { period = '', school = '' } = {}) {
     s.visited = true;
     s.last = Math.max(s.last, e.at || 0);
     if (e.item === '_visit') return;
-    const c = (s.cells[e.item] ||= { tries: 0, ok: false, okTry: 0, right: 0, total: 0 });
+    const c = (s.cells[e.item] ||= { tries: 0, ok: false, okTry: 0, right: 0, total: 0, hints: 0 });
     if (e.try >= c.tries) { c.tries = e.try; c.right = e.right; c.total = e.total; }
+    c.hints = Math.max(c.hints, e.hints || 0);
     if (e.ok && (!c.okTry || e.try < c.okTry)) { c.ok = true; c.okTry = e.try; }
   });
 
+  all.filter(isExtra).forEach((e) => {
+    const s = get(e.school, e.sid);
+    s.visited = true;
+    s.last = Math.max(s.last, e.at || 0);
+    if (e.kind === '구문 카드') s.ex.cards.add(e.item);
+    else if (e.kind === '구문 연습') s.ex.pq[e.item] = s.ex.pq[e.item] || e.ok;
+    else if (e.kind === '구문 도움') s.ex.help += 1;
+    else if (e.kind === '심화 열기') s.ex.adv = true;
+  });
   const status = (c) => (!c ? 'none' : c.ok ? (c.okTry === 1 ? 'first' : 'retry') : 'no');
   const rows = [...students.values()].sort((a, b) => SCHOOLS.indexOf(a.school) - SCHOOLS.indexOf(b.school) || a.sid.localeCompare(b.sid, 'ko', { numeric: true }));
   rows.forEach((s) => {
@@ -67,6 +80,9 @@ export function aggregate(data, { period = '', school = '' } = {}) {
     s.tried = s.st.filter((x) => x !== 'none').length;
     s.right = s.st.filter((x) => x === 'first' || x === 'retry').length;
     s.first = s.st.filter((x) => x === 'first').length;
+    s.hinted = cols.filter((col) => (s.cells[col.id]?.hints || 0) > 0).length;
+    const pq = Object.values(s.ex.pq);
+    s.syn = { cards: s.ex.cards.size, pq: pq.length, pok: pq.filter(Boolean).length, help: s.ex.help, adv: s.ex.adv };
   });
   const active = rows.filter((s) => s.visited);
   const colStats = cols.map((col, i) => {
@@ -76,6 +92,8 @@ export function aggregate(data, { period = '', school = '' } = {}) {
   });
   return { cols, rows, active, colStats, hasRoster };
 }
+
+const synText = (x) => [x.cards ? `카드 ${x.cards}` : '', x.pq ? `연습 ${x.pok}/${x.pq}` : '', x.help ? `도움말 ${x.help}` : '', x.adv ? '심화' : ''].filter(Boolean).join(' · ');
 
 const SYMBOL = { first: '●', retry: '◐', no: '✗', none: '·' };
 
@@ -99,7 +117,8 @@ function render(view) {
     let txt = SYMBOL[st];
     if (st === 'retry') txt += c.okTry;
     if (st === 'no') txt += c.tries;
-    const tip = st === 'none' ? '안 풂' : st === 'first' ? '한 번에 맞힘' : st === 'retry' ? `${c.okTry}번째 시도에 맞힘` : `${c.tries}번 시도, 아직 오답${c.total > 1 ? ` (마지막 ${c.right}/${c.total})` : ''}`;
+    if (c && c.hints) txt += '<sup class="mon-h">h</sup>';
+    const tip = (st === 'none' ? '안 풂' : st === 'first' ? '한 번에 맞힘' : st === 'retry' ? `${c.okTry}번째 시도에 맞힘` : `${c.tries}번 시도, 아직 오답${c.total > 1 ? ` (마지막 ${c.right}/${c.total})` : ''}`) + (c && c.hints ? ` · 힌트 ${c.hints}단계` : '');
     return `<td data-st="${st}" title="${esc(tip)}">${txt}</td>`;
   };
 
@@ -117,7 +136,7 @@ function render(view) {
           <tr>
             <th scope="col">학교 · 학번</th>
             ${cols.map((c) => `<th scope="col" title="${esc(c.label)}"><small>${c.period}교시</small>${c.n}</th>`).join('')}
-            <th scope="col">푼 문항</th><th scope="col">정답</th><th scope="col">한 번에</th><th scope="col">마지막 활동</th>
+            <th scope="col">푼 문항</th><th scope="col">정답</th><th scope="col">한 번에</th><th scope="col" title="단계별 힌트를 연 문항 수">힌트</th><th scope="col" title="차시 끝 기본 다지기: 구문 카드를 편 수 · 구문 연습 맞힘/함 · 코드 문제에서 구문 도움말을 연 수">구문 도움</th><th scope="col">마지막 활동</th>
           </tr>
         </thead>
         <tbody>
@@ -125,7 +144,7 @@ function render(view) {
             <tr class="${!s.visited ? 'is-absent' : hasRoster && !s.inRoster ? 'is-unknown' : ''}">
               <th scope="row">${esc(s.school)} ${esc(s.sid)}${s.name ? ` <small>${esc(s.name)}</small>` : ''}${hasRoster && !s.inRoster ? ' <small>명단에 없음</small>' : ''}${!s.visited ? ' <small>미접속</small>' : ''}</th>
               ${cols.map((col, i) => cell(s, col, i)).join('')}
-              <td>${s.tried}/${cols.length}</td><td>${s.right}</td><td>${s.first}</td>
+              <td>${s.tried}/${cols.length}</td><td>${s.right}</td><td>${s.first}</td><td>${s.hinted || ''}</td><td class="mon-syn">${synText(s.syn)}</td>
               <td>${s.last ? new Date(s.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '–'}</td>
             </tr>`).join('')}
         </tbody>
@@ -133,12 +152,12 @@ function render(view) {
           <tr>
             <th scope="row">첫 시도 정답률</th>
             ${colStats.map((c) => `<td title="푼 학생 ${c.tried}명 중 ${c.first}명">${c.rate === null ? '–' : c.rate + '%'}</td>`).join('')}
-            <td colspan="4"></td>
+            <td colspan="6"></td>
           </tr>
         </tfoot>
       </table>
     </div>
-    <p class="mon-legend">● 한 번에 맞힘 &nbsp; ◐<i>n</i> n번째 시도에 맞힘 &nbsp; ✗<i>n</i> n번 시도, 아직 오답 &nbsp; · 안 풂. 칸에 마우스를 올리면 자세한 내용이 보여요.</p>
+    <p class="mon-legend">● 한 번에 맞힘 &nbsp; ◐<i>n</i> n번째 시도에 맞힘 &nbsp; ✗<i>n</i> n번 시도, 아직 오답 &nbsp; · 안 풂 &nbsp; <sup>h</sup> 단계별 힌트를 열고 푼 문항. "구문 도움"은 차시 끝 기본 다지기(카드: 편 구문 카드 수, 연습: 맞힘/함, 도움말: 코드 문제 옆 단추), "심화"는 심화 도전을 열어 본 것이에요(낸 글은 학생별 분석에서 봐요). 칸에 마우스를 올리면 자세한 내용이 보여요.</p>
     <h2 id="items">문항 목록</h2>
     <ol class="mon-items" style="list-style:none;padding:0">
       ${cols.map((c, i) => `<li><b>${c.period}교시 ${c.n}번</b> ${esc(c.label || '(아직 푼 학생이 없어 내용을 알 수 없음)')}${colStats[i].rate === null ? '' : ` — ${colStats[i].rate}%`}</li>`).join('')}

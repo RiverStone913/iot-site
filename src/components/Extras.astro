@@ -1,0 +1,173 @@
+---
+// 차시 끝 "더 해 보기": 학생이 스스로 고르는 기본 다지기(구문 카드)와 심화 도전(과제 제출) [사용자 2026-12-17].
+// 세 과목 사이트가 같은 파일을 쓰고, 내용은 과목마다 src/data/extras.js 에 둔다(없는 차시는 아무것도 보이지 않는다).
+// - 기본 다지기: 구문 카드를 열면 "구문 카드", 작은 연습을 확인하면 "구문 연습"으로 기록된다(채점 문항 수에는 들어가지 않는다).
+// - 코드 문제(코드 빈칸 판, 단답) 옆에 "구문 도움말" 단추를 붙인다. 누르면 "구문 도움"으로 기록되고 기본 다지기가 열린다.
+// - 심화 도전: 글·코드를 써서 내면 기록 서버의 "심화제출" 시트에 쌓인다. 다시 내면 새 줄로 쌓이고, 선생님은 가장 나중 것을 본다.
+// 기록은 scripts/widgets.js 가 받아 보낸다(extra-log, extra-submit 이벤트). 학번으로 접속하지 않았으면 보내지 않는다.
+import { SYNTAX, PAGE_SYNTAX, CHALLENGE } from '../data/extras.js';
+import { pad } from '../lib/url.js';
+
+const { day, period } = Astro.props;
+const page = `d${pad(day)}p${period}`;
+const cards = (PAGE_SYNTAX[page] || []).map((id) => ({ id, ...SYNTAX[id] })).filter((c) => c.title);
+const ch = CHALLENGE[page];
+---
+{(cards.length > 0 || ch) && (
+  <section class="extras" data-extras data-extras-page={page} aria-labelledby="extras-h">
+    <h2 id="extras-h">더 해 보기: 나에게 맞는 것을 골라요</h2>
+    <p class="extras__lead">오늘 수업이 어려웠다면 <b>기본 다지기</b>로 문법을 다시 익히고, 쉬웠다면 <b>심화 도전</b>에 도전해요. 둘 다 해도 좋아요. 선생님이 피드백할 때 참고해요.</p>
+    <div class="extras__grid">
+      {cards.length > 0 && (
+        <details class="extra extra--basic" data-extra-basic>
+          <summary><span class="extra__tag">기본 다지기</span> 구문 카드 {cards.length}장으로 다시 익히기</summary>
+          <p class="extra__note">카드를 펼쳐 설명과 예시를 읽고, 아래 작은 문제로 바로 확인해요. 코드 문제 옆의 <b>구문 도움말</b> 단추로도 여기를 열 수 있어요.</p>
+          {cards.map((c) => (
+            <details class="syn" data-syn={c.id} data-syn-title={c.title}>
+              <summary>{c.title}</summary>
+              <div class="syn__body"><p set:html={c.body} /></div>
+              {c.code && <pre class="syn__code"><code>{c.code}</code></pre>}
+              {c.q && (
+                <div class="syn__practice" data-syn-practice data-answer={c.answer}>
+                  <p class="syn__q"><b>바로 해 보기</b> {c.q}</p>
+                  <div class="syn__row">
+                    <input type="text" autocomplete="off" spellcheck="false" aria-label={`${c.title} 연습 답`} />
+                    <button type="button" class="btn btn--ghost" data-syn-check>확인</button>
+                  </div>
+                  <p class="syn__fb" data-syn-fb aria-live="polite" hidden></p>
+                  <p class="syn__explain" data-syn-explain hidden>{c.explain}</p>
+                </div>
+              )}
+            </details>
+          ))}
+        </details>
+      )}
+      {ch && (
+        <details class="extra extra--adv" data-extra-adv data-ch-title={ch.title}>
+          <summary><span class="extra__tag">심화 도전</span> {ch.title}</summary>
+          <div class="extra__task" set:html={ch.task} />
+          {ch.starter && <pre class="syn__code"><code>{ch.starter}</code></pre>}
+          <label class="extra__label" for={`ch-${page}`}>내 답(코드나 글). 코랩에서 실행해 본 코드와 결과를 붙여 넣어도 돼요.</label>
+          <textarea id={`ch-${page}`} rows="9" spellcheck="false" maxlength="4000" data-ch-text></textarea>
+          <div class="syn__row">
+            <button type="button" class="btn" data-ch-submit>선생님께 내기</button>
+            <span class="extra__state" data-ch-state aria-live="polite"></span>
+          </div>
+          <p class="extra__note">낸 뒤에도 고쳐서 다시 낼 수 있어요. 선생님은 가장 나중에 낸 것을 봐요. 이름이나 연락처는 적지 않아요.</p>
+        </details>
+      )}
+    </div>
+  </section>
+)}
+
+<style is:global>
+  .extras { margin: 28px 0 8px; padding: 16px 18px; border: 1.5px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  .extras h2 { margin-top: 0; }
+  .extras__lead { font-size: 0.94rem; color: var(--text-soft); }
+  .extras__grid { display: grid; gap: 12px; }
+  .extra { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--bg); }
+  .extra > summary { cursor: pointer; font-weight: 700; }
+  .extra__tag { display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 999px; font-size: 0.8rem; color: #fff; }
+  .extra--basic .extra__tag { background: #2f8a5b; }
+  .extra--adv .extra__tag { background: #8a4fd8; }
+  .extra__note, .extra__label { font-size: 0.86rem; color: var(--text-soft); display: block; margin: 8px 0 4px; }
+  .extra textarea { width: 100%; box-sizing: border-box; font-family: var(--mono, ui-monospace, monospace); font-size: 0.88rem; padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 8px; }
+  .extra__state { font-size: 0.88rem; font-weight: 700; }
+  .extra__state[data-state='ok'] { color: var(--green); }
+  .extra__state[data-state='no'] { color: var(--red); }
+  .syn { border-top: 1px dashed var(--line); padding: 8px 0; }
+  .syn > summary { cursor: pointer; font-weight: 600; }
+  .syn__code { font-size: 0.86rem; background: #1f1a2e; color: #f3eefc; padding: 10px 12px; border-radius: 8px; overflow-x: auto; }
+  .extras .syn__code code { background: none; color: inherit; padding: 0; border: 0; font-size: inherit; white-space: pre; box-shadow: none; }
+  .syn__q { font-size: 0.92rem; margin: 8px 0 4px; }
+  .syn__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+  .syn__row input { flex: 1 1 12em; font: inherit; padding: 5px 8px; border: 1.5px solid var(--line); border-radius: 8px; }
+  .syn__fb { font-weight: 700; font-size: 0.9rem; margin: 6px 0 0; }
+  .syn__fb[data-state='ok'] { color: var(--green); }
+  .syn__fb[data-state='no'] { color: var(--red); }
+  .syn__explain { font-size: 0.88rem; color: var(--text-soft); margin: 4px 0 0; }
+  .syn-help { margin: 6px 0 0; font: inherit; font-size: 0.82rem; padding: 2px 10px; border-radius: 999px; border: 1.5px solid #2f8a5b; background: #fff; color: #2f8a5b; font-weight: 700; cursor: pointer; }
+</style>
+
+<script>
+  const box = document.querySelector('[data-extras]');
+  if (box) {
+    const page = box.dataset.extrasPage;
+    const log = (detail) => window.dispatchEvent(new CustomEvent('extra-log', { detail: { page, label: '', ok: true, right: 0, total: 0, try: 1, hints: 0, ...detail } }));
+    const basic = box.querySelector('[data-extra-basic]');
+
+    // 구문 카드: 펼칠 때 한 번 기록
+    const opened = new Set();
+    box.querySelectorAll('[data-syn]').forEach((card) => {
+      card.addEventListener('toggle', () => {
+        if (!card.open || opened.has(card.dataset.syn)) return;
+        opened.add(card.dataset.syn);
+        log({ item: `${page}-s-${card.dataset.syn}`, kind: '구문 카드', label: card.dataset.synTitle });
+      });
+    });
+
+    // 작은 연습: 빈칸·따옴표·대소문자를 가리지 않고 견준다
+    const norm = (t) => String(t).replace(/\s+/g, '').replace(/^["']|["']$/g, '').toLowerCase();
+    box.querySelectorAll('[data-syn-practice]').forEach((pr) => {
+      const card = pr.closest('[data-syn]');
+      const input = pr.querySelector('input');
+      const fb = pr.querySelector('[data-syn-fb]');
+      const ex = pr.querySelector('[data-syn-explain]');
+      const answers = pr.dataset.answer.split('|').map(norm);
+      let tries = 0, done = false;
+      const check = () => {
+        if (!input.value.trim()) return;
+        tries += 1;
+        const ok = answers.includes(norm(input.value));
+        fb.hidden = false; fb.dataset.state = ok ? 'ok' : 'no';
+        fb.textContent = ok ? '맞았어요!' : '아직 아니에요. 예시 코드를 한 줄씩 따라가 보고 다시 해 봐요.';
+        if (ok || tries >= 2) ex.hidden = false;
+        if (!done) log({ item: `${page}-q-${card.dataset.syn}`, kind: '구문 연습', label: card.dataset.synTitle, ok, right: ok ? 1 : 0, total: 1, try: tries });
+        if (ok) done = true;
+      };
+      pr.querySelector('[data-syn-check]').addEventListener('click', check);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+    });
+
+    // 코드 문제 옆 "구문 도움말": 기본 다지기를 열고 그리로 옮겨 간다
+    if (basic) {
+      document.querySelectorAll('[data-codefill], [data-short]').forEach((w) => {
+        if (w.closest('[data-extras]')) return;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'syn-help'; b.textContent = '구문 도움말';
+        b.title = '이 차시의 문법(구문 카드)을 열어 봐요';
+        b.addEventListener('click', () => {
+          const n = (w.dataset.qid || '').split('-')[1] || '0';
+          log({ item: `${page}-h-${n}`, kind: '구문 도움', label: (w.querySelector('.widget__q')?.textContent || w.closest('[data-code-id]')?.dataset.codeTitle || '').replace(/\s+/g, ' ').trim().slice(0, 60) });
+          basic.open = true;
+          basic.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        (w.querySelector('.widget__q') || w).insertAdjacentElement('afterend', b);
+      });
+    }
+
+    // 심화 도전 제출
+    const adv = box.querySelector('[data-extra-adv]');
+    if (adv) {
+      const ta = adv.querySelector('[data-ch-text]');
+      const st = adv.querySelector('[data-ch-state]');
+      const say = (t, bad) => { st.textContent = t; st.dataset.state = bad ? 'no' : 'ok'; };
+      const KEY = `extra-ch:${page}`;
+      try { const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) { ta.value = saved.text || ''; } } catch { /* 무시 */ }
+      ta.addEventListener('input', () => { try { sessionStorage.setItem(KEY, JSON.stringify({ text: ta.value })); } catch { /* 무시 */ } });
+      let openedAdv = false;
+      adv.addEventListener('toggle', () => { if (adv.open && !openedAdv) { openedAdv = true; log({ item: `${page}-s-challenge`, kind: '심화 열기', label: adv.dataset.chTitle }); } });
+      adv.querySelector('[data-ch-submit]').addEventListener('click', () => {
+        const text = ta.value.trim();
+        if (text.length < 5) { say('내용을 조금 더 써 주세요.', true); return; }
+        say('보내는 중…');
+        window.dispatchEvent(new CustomEvent('extra-submit', { detail: { page, title: adv.dataset.chTitle, text, done: (d) => {
+          if (d && d.ok) say(`냈어요(${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}). 고쳐서 다시 내도 돼요.`);
+          else if (d && d.error === 'no-who') say('먼저 이 쪽 위에서 학번으로 접속해 주세요.', true);
+          else if (d && d.error === 'teacher') say('교사용 기기에서는 내지 않아요.', true);
+          else say('보내지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', true);
+        } } }));
+      });
+    }
+  }
+</script>

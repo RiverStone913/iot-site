@@ -68,6 +68,8 @@ function doPost(e) {
     if (body.action === 'feedback-set') return out_(feedbackSet_(body));
     if (body.action === 'ai-draft') return out_(aiDraft_(body));
     if (body.action === 'record-save') return out_(recordSave_(body));
+    if (body.action === 'challenge-submit') return out_(challengeSubmit_(body));
+    if (body.action === 'challenge-list') return out_(challengeList_(body));
     if (body.action === 'my-read') return out_(myRead_(body));
     if (body.action === 'schedule-set') return out_(scheduleSet_(body));
     if (body.action === 'forms-read') return out_(formsRead_(body));
@@ -109,7 +111,8 @@ function saveLog_(body) {
     const sid = String(ev.sid || '');
     if (!SID_PATTERN.test(sid)) return;
     if (!/^d\d{2}p\d$/.test(String(ev.page || ''))) return;
-    if (!/^(_visit|d\d{2}p\d-\d{1,2})$/.test(String(ev.item || ''))) return;
+    // 채점 문항(d01p1-3), 접속(_visit), 더 해 보기(d01p1-s-카드 펼침 · -q-구문 연습 · -h-구문 도움말)
+    if (!/^(_visit|d\d{2}p\d-\d{1,2}|d\d{2}p\d-[sqh]-[a-z0-9-]{1,30})$/.test(String(ev.item || ''))) return;
     rows.push([
       now,
       ev.school,
@@ -208,10 +211,12 @@ function summarize_(values, stdOf, now) {
     if (!school || !sid || !/^d\d{2}p\d$/.test(page)) return;
     const at = r[0] instanceof Date ? r[0].getTime() : Number(r[0]) || 0;
     const key = school + '|' + sid + '|' + page;
-    const g = byKey[key] || (byKey[key] = { school: school, sid: sid, page: page, items: {}, last: 0 });
+    const g = byKey[key] || (byKey[key] = { school: school, sid: sid, page: page, items: {}, extra: {}, last: 0 });
     if (at > g.last) g.last = at;
     if (item === '_visit') return;
     const ok = r[7] === true || r[7] === 'TRUE';
+    // 더 해 보기(구문 카드·연습·도움말, 심화 열기)는 채점 문항이 아니다: 종류별로 몇 개(맞힌 것 몇 개)인지만 센다
+    if (/-[sqh]-/.test(item)) { const x = g.extra[item] || (g.extra[item] = { kind: String(r[5]), ok: false }); if (ok) x.ok = true; return; }
     const t = Number(r[10]) || 0, h = Number(r[12]) || 0;
     const it = g.items[item];
     if (!it) {
@@ -228,6 +233,7 @@ function summarize_(values, stdOf, now) {
     const g = byKey[key];
     let n = 0, right = 0, first = 0, tries = 0, hinted = 0, hints = 0;
     const kinds = {}, watch = [];
+    Object.keys(g.extra).forEach(function (id) { const x = g.extra[id]; const k = kinds[x.kind] || (kinds[x.kind] = [0, 0]); k[0] += 1; if (x.ok) k[1] += 1; });
     Object.keys(g.items).sort(function (a, b) { return Number(a.split('-')[1]) - Number(b.split('-')[1]); }).forEach(function (id) {
       const it = g.items[id];
       n += 1; tries += it.tries; hints += it.hints;
@@ -291,7 +297,7 @@ function analysisRead_(body) {
     });
   }
   const at = Number(PropertiesService.getScriptProperties().getProperty('summary_at')) || 0;
-  return { ok: true, at: at, rows: rows, roster: roster_(ss), ai: aiReady_() };
+  return { ok: true, at: at, rows: rows, roster: roster_(ss), ai: aiReady_(), challenges: challengeList_({ key: body.key }).challenges || [] };
 }
 
 // ---------- 학생 확인 코드 · 피드백 · 학생 대시보드 (학생별 분석 2단계) ----------
@@ -478,7 +484,10 @@ function myRead_(body) {
     .map(function (f) { return { date: f.state === '승인' ? f.openAt : Utilities.formatDate(new Date(f.changed || f.at), 'Asia/Seoul', 'yyyy-MM-dd'), scope: f.scope, text: f.text || f.draft }; })
     .sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   const at = Number(PropertiesService.getScriptProperties().getProperty('summary_at')) || 0;
-  return { ok: true, at: at, name: me.name, rows: rows, feedback: feedback };
+  const ch = challengesLatest_(SpreadsheetApp.getActiveSpreadsheet());
+  const mine = Object.keys(ch).filter(function (k) { return k.indexOf(school + '|' + sid + '|') === 0; })
+    .map(function (k) { return { page: k.split('|')[2], at: ch[k].at }; });
+  return { ok: true, at: at, name: me.name, rows: rows, feedback: feedback, challenges: mine };
 }
 
 // ---------- 예제 코드 공개 ----------
@@ -639,6 +648,7 @@ function readLog_(body) {
         right: Number(r[8]) || 0,
         total: Number(r[9]) || 0,
         try: Number(r[10]) || 0,
+        hints: Number(r[12]) || 0,
       });
     });
   }
@@ -847,6 +857,7 @@ function aiAddRecords_(items) {
   if (!items.some(function (it) { return it.kind === 'lesson' && it.pages.length; })) return;
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const rec = recordsLatest_(ss);
+  const chl = challengesLatest_(ss);
   const ros = roster_(ss);
   const names = ros.map(function (r) { return r.name; }).filter(function (x) { return x; })
     .sort(function (a, b) { return b.length - a.length; });
@@ -860,6 +871,8 @@ function aiAddRecords_(items) {
     });
     const body = parts.length ? aiScrub_(parts.join('\n\n'), names, sids.concat([it.sid])).slice(0, 3000) : '(이 차시의 활동 기록이 아직 오지 않았어요)';
     it.facts = aiScrub_(it.facts, names, sids.concat([it.sid])) + '\n\n학생이 쓴 활동 기록(메모·활동지, PDF로 저장할 때 보낸 글):\n<<<\n' + body + '\n>>>';
+    const chs = it.pages.map(function (pg) { return chl[it.school + '|' + it.sid + '|' + pg]; }).filter(function (x) { return x; });
+    if (chs.length) it.facts += '\n\n학생이 낸 심화 도전 「' + chs[0].title + '」(학생이 스스로 고른 과제):\n<<<\n' + aiScrub_(chs.map(function (c) { return c.text; }).join('\n\n'), names, sids.concat([it.sid])).slice(0, 2500) + '\n>>>';
   });
 }
 
@@ -874,6 +887,8 @@ function aiSystemLesson_(subject) {
     '2) 이해하고 해결한 문제: 가장 잘한 점 하나를 「」로 문제 글을 짧게 인용해 인정한다(고쳐서 해결했으면 끈기를 칭찬).',
     '3) 활동 기록: 학생이 쓴 메모·활동지가 있으면 그 내용 하나를 짚어 짧게 반응한다. 없으면 이 문장은 쓰지 않는다.',
     '4) 다음 행동: 다시 볼 문제나 할 일 하나를 권하며 끝낸다. 다시 볼 것이 없으면 다음 수업을 기대하는 말.',
+    '+) 근거에 "기본 다지기"(학생이 스스로 구문 카드를 펴 보거나 연습함)나 "심화 도전 제출"이 있으면, 스스로 고른 그 노력을 한 문장(또는 위 문장 안에서 짧게) 인정한다. 심화 제출이 있으면 그 글의 한 가지를 짚는다. 이때는 5문장까지 써도 된다.',
+    '+) 근거에 "심화 도전이 있음(내지 않음)"이 있고 학생이 목표에 도달했으면, 4)에서 심화 도전을 권할 수 있다. 어려워했으면 기본 다지기(구문 카드)를 권한다.',
     '',
     '지킬 것:',
     '- 해요체로, 따뜻하고 격려하는 말투. 학생 이름이나 학번은 부르지 않는다.',
@@ -902,4 +917,64 @@ function aiTest() {
   });
   Logger.log('응답 코드: ' + res.getResponseCode());
   Logger.log(res.getContentText().slice(0, 600));
+}
+
+/* ───────── 심화 도전 제출 ─────────
+ * 차시 끝 "더 해 보기"의 심화 도전(components/Extras.astro)에서 학생이 글·코드를 내면 "심화제출" 시트에 한 줄씩 쌓는다.
+ * 다시 내면 새 줄로 쌓이고, 교사 화면과 AI 근거는 그 학생·차시의 가장 나중 것을 쓴다. 학생 쪽은 학번만으로 보낸다(풀이 기록과 같다).
+ */
+const CHALLENGE_SHEET = '심화제출';
+const CHALLENGE_HEAD = ['받은 시각', '학교', '학번', '쪽', '과제', '글'];
+
+function challengeSubmit_(body) {
+  if (SCHOOLS.indexOf(body.school) < 0) return { ok: false, error: 'bad-school' };
+  const sid = String(body.sid || '');
+  if (!SID_PATTERN.test(sid)) return { ok: false, error: 'bad-sid' };
+  const page = String(body.page || '');
+  if (!/^d\d{2}p\d$/.test(page)) return { ok: false, error: 'bad-page' };
+  const text = textLines_(body.text, 4000).trim();
+  if (text.length < 5) return { ok: false, error: 'empty' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = sheet_(SpreadsheetApp.getActiveSpreadsheet(), CHALLENGE_SHEET, CHALLENGE_HEAD);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, CHALLENGE_HEAD.length).setValues([[new Date(), body.school, "'" + sid, page, text_(body.title, 80), text]]);
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
+}
+
+/** 학교|학번|쪽 → { at, title, text, count } (가장 나중 것, 낸 횟수) */
+function challengesLatest_(ss) {
+  const sh = ss.getSheetByName(CHALLENGE_SHEET);
+  const out = {};
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, CHALLENGE_HEAD.length).getValues().forEach(function (r) {
+    const key = String(r[1]) + '|' + String(r[2]).replace(/^'/, '') + '|' + String(r[3]);
+    const at = r[0] instanceof Date ? r[0].getTime() : 0;
+    const prev = out[key];
+    const count = (prev ? prev.count : 0) + 1;
+    if (!prev || at >= prev.at) out[key] = { at: at, title: String(r[4]), text: String(r[5]), count: count };
+    else prev.count = count;
+  });
+  return out;
+}
+
+/** 교사: 심화 제출 목록(가장 나중 것). pages 를 주면 그 차시만, withText 이면 글까지 */
+function challengeList_(body) {
+  const bad = keyError_(body);
+  if (bad) return { ok: false, error: bad };
+  const pages = Array.isArray(body.pages) ? body.pages.map(String) : null;
+  const all = challengesLatest_(SpreadsheetApp.getActiveSpreadsheet());
+  const list = [];
+  Object.keys(all).forEach(function (key) {
+    const k = key.split('|');
+    if (pages && pages.indexOf(k[2]) < 0) return;
+    const c = all[key];
+    const one = { school: k[0], sid: k[1], page: k[2], at: c.at, title: c.title, count: c.count };
+    if (body.withText) one.text = c.text;
+    list.push(one);
+  });
+  return { ok: true, challenges: list };
 }
