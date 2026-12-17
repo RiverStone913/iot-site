@@ -5,7 +5,7 @@
 // - 문항 수(전체)는 빌드할 때 만든 teacher/questions.json 에서 읽는다.
 import Base from '../../layouts/Base.astro';
 import Callout from '../../components/Callout.astro';
-import { lessons } from '../../data/course.js';
+import { lessons, days } from '../../data/course.js';
 import { MAIN_STD, STD_LIST, REF_PAGES, STD_BRIEF, stdText, stdShort, stdLabel } from '../../data/analysis.js';
 import { u, pad, periodUrl } from '../../lib/url.js';
 
@@ -15,6 +15,11 @@ const pages = lessons.map((l) => {
 });
 const stds = STD_LIST.map((s) => ({ code: s, short: stdShort(s), label: stdLabel(s), text: stdText(s), brief: STD_BRIEF[s] || '' }));
 const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.std]));
+// 수업 단위 피드백의 범위: 소단원(일차)과 그 안의 차시(교시)
+const units = days.filter((d) => (d.periods || []).length).map((d) => ({
+  day: d.n, code: d.code || `${d.n}일차`, title: d.title,
+  periods: d.periods.map((p) => pages.find((x) => x.id === `d${pad(d.n)}p${p.n}`)).filter(Boolean).map((x) => ({ id: x.id, label: x.label, title: x.title })),
+}));
 ---
 <Base title="교사용 · 학생별 분석" noindex={true} teacher={true} wide={true} crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '학생별 분석' }]}>
   <span class="eyebrow">교사용 · 목차에 나오지 않는 쪽</span>
@@ -30,7 +35,7 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
   </form>
   <p class="mon-state" data-an-state aria-live="polite"></p>
 
-  <div data-an-root data-pages={JSON.stringify(pages)} data-stds={JSON.stringify(stds)} data-stdof={JSON.stringify(stdOf)} data-questions={u('teacher/questions.json')}>
+  <div data-an-root data-pages={JSON.stringify(pages)} data-stds={JSON.stringify(stds)} data-stdof={JSON.stringify(stdOf)} data-units={JSON.stringify(units)} data-questions={u('teacher/questions.json')}>
     <section data-an-class hidden>
       <h2 id="class">반 전체: 성취기준별 정답률</h2>
       <p class="an-legend">칸의 수는 <b>정답률(%)</b> = 끝내 맞힌 문항 ÷ 푼 문항. 색: <span class="an-chip" data-lv="hi">80 이상</span> <span class="an-chip" data-lv="mid">60~79</span> <span class="an-chip" data-lv="lo">60 미만</span> <span class="an-chip" data-lv="none">·</span> 푼 문항 없음. <span class="an-chip an-chip--thin">점선</span>은 그 성취기준의 문항을 절반도 풀지 않은 칸이에요. 칸에 마우스를 올리면 푼 수가 보여요.</p>
@@ -40,13 +45,28 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
 
     <section data-an-fb hidden>
       <h2 id="feedback">피드백</h2>
-      <p class="an-legend">"초안 만들기"를 누르면 이 반 학생마다 지금까지의 요약으로 <b>규칙 피드백 초안</b>이 한 건씩 쌓여요. 읽고 고친 뒤 <b>승인</b>하고, <b>공개</b>하면 학생의 "내 학습 현황"에 보여요. 승인할 때 공개 날짜를 넣으면 그날부터 저절로 보여요. <b>보관</b>은 지우지 않고 숨겨요.</p>
+      <p class="an-legend"><b>범위</b>에서 수업(소단원·차시)을 고르면 그 수업의 결과와, 그 수업만 다루는 짧은 피드백을 만들어요(매 수업 뒤에 쓰기 좋아요). "학기 전체"는 지금까지의 기록 전체로 만들어요. 수업이 끝난 뒤 위의 <b>분석 갱신</b>을 먼저 눌러 주세요.</p>
       <div class="mon-form">
-        <button type="button" class="btn" data-fb-make>이 반 규칙 피드백 초안 만들기</button>
+        <label>범위
+          <select data-fb-unit>
+            <option value="">학기 전체(지금까지)</option>
+            {units.map((x) => <option value={String(x.day)}>{x.code} {x.title}</option>)}
+          </select>
+        </label>
+        <label data-fb-period-box hidden>차시 <select data-fb-period></select></label>
+        <label class="mon-check"><input type="checkbox" data-fb-absent checked /> 이 수업의 기록이 없는 학생에게도 만들기</label>
+      </div>
+      <div data-fb-lesson hidden>
+        <h3 data-fb-lesson-h></h3>
+        <div class="table-wrap"><table class="mon-table" data-fb-lesson-table></table></div>
+      </div>
+      <p class="an-legend">"초안 만들기"를 누르면 이 반 학생마다 고른 범위의 요약으로 <b>규칙 피드백 초안</b>이 한 건씩 쌓여요. 읽고 고친 뒤 <b>승인</b>하고, <b>공개</b>하면 학생의 "내 학습 현황"에 보여요. 승인할 때 공개 날짜를 넣으면 그날부터 저절로 보여요. <b>보관</b>은 지우지 않고 숨겨요.</p>
+      <div class="mon-form">
+        <button type="button" class="btn" data-fb-make>이 반 피드백 초안 만들기</button>
         <button type="button" class="btn btn--ghost" data-fb-load>피드백 불러오기</button>
         <label>보기
           <select data-fb-filter>
-            <option value="">보관 빼고 모두</option><option value="초안">초안</option><option value="승인">승인</option><option value="공개">공개</option><option value="보관">보관</option>
+            <option value="">보관 빼고 모두(고른 범위)</option><option value="초안">초안</option><option value="승인">승인</option><option value="공개">공개</option><option value="보관">보관</option>
           </select>
         </label>
         <button type="button" class="btn btn--ghost" data-fb-openall>이 반의 승인된 것 모두 공개</button>
@@ -110,13 +130,15 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
   .fb-state[data-s='승인'] { background: #fde7b8; color: #8a5a00; }
   .fb-state[data-s='공개'] { background: var(--green-soft); color: var(--green); }
   .fb-seen { font-size: 0.78rem; font-weight: 700; color: var(--green); }
+  .an-link { font: inherit; background: none; border: 0; padding: 0; color: var(--teal); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .an-wrong { text-align: left !important; white-space: normal !important; font-size: 0.8rem; color: var(--red); max-width: 22em; }
   .fb-preview { white-space: pre-line; background: var(--bg); border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; }
 </style>
 
 <script>
   import { post, teacherKey, ERR } from '../../scripts/sitedata.js';
   import { groupOf, GROUP_BY_SCHOOL } from '../../data/analysis.js';
-  import { draftText } from '../../lib/feedback.js';
+  import { draftText, draftLesson } from '../../lib/feedback.js';
 
   const root = document.querySelector('[data-an-root]');
   const form = document.querySelector('[data-an-form]');
@@ -130,6 +152,8 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
   const PAGES = JSON.parse(root.dataset.pages);
   const STDS = JSON.parse(root.dataset.stds);
   const STD_OF = JSON.parse(root.dataset.stdof);
+  const UNITS = JSON.parse(root.dataset.units);
+  const STD_BRIEF_OF = Object.fromEntries(STDS.map((d) => [d.code, d.brief || '']));
   const pageById = Object.fromEntries(PAGES.map((p) => [p.id, p]));
   const OLD = '기록 서버의 스크립트가 예전 판이에요. backend/Code.gs 를 새 판으로 바꾸고 새 버전으로 배포해 주세요(학생별 분석 기능).';
 
@@ -206,6 +230,7 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
     fbBox.hidden = false;
     codesBox.hidden = false;
     renderFeedback();
+    if (typeof drawLesson === 'function' && document.querySelector('[data-fb-unit]').value) drawLesson();
     const head = el('tr', {}, el('th', { text: '학번' }), STDS.map((d) => el('th', { title: `${d.label} ${d.text}` }, d.short, el('small', { text: `${idsOfStd(d.code).length}차시` }))),
       REF_IDS.length ? el('th', { class: 'an-ref', title: '프로젝트 차시: 참고용' }, '프로젝트', el('small', { text: '참고' })) : null,
       el('th', { text: '전체' }), el('th', { text: '마지막 접속' }));
@@ -409,9 +434,10 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
     if (!fbList) { fbListBox.replaceChildren(el('p', { class: 'an-legend', text: '"피드백 불러오기"를 누르면 이 반의 피드백이 보여요.' })); return; }
     const keys = inGroup();
     const want = fbFilter.value;
-    const list = fbList.filter((f) => keys.has(`${f.school}|${f.sid}`) && (want ? f.state === want : f.state !== '보관'))
+    const sc = typeof scope === 'function' ? scope() : null;
+    const list = fbList.filter((f) => keys.has(`${f.school}|${f.sid}`) && (want ? f.state === want : f.state !== '보관') && (!sc || f.scope === sc.name))
       .sort((a, b) => a.sid.localeCompare(b.sid) || b.at - a.at);
-    if (!list.length) { fbListBox.replaceChildren(el('p', { text: '이 반에 보여 줄 피드백이 없어요.' })); return; }
+    if (!list.length) { fbListBox.replaceChildren(el('p', { text: sc ? `이 반에 "${sc.name}" 피드백이 없어요.` : '이 반에 보여 줄 피드백이 없어요.' })); return; }
     fbListBox.replaceChildren(...list.map((f) => {
       const ta = el('textarea', { 'aria-label': `${f.sid} 피드백` });
       ta.value = f.text || f.draft;
@@ -434,13 +460,76 @@ const stdOf = Object.fromEntries(pages.filter((p) => p.std).map((p) => [p.id, p.
     }));
   }
   fbFilter.addEventListener('change', renderFeedback);
+
+  // ----- 수업(차시) 단위 -----
+  const unitSel = document.querySelector('[data-fb-unit]');
+  const periodSel = document.querySelector('[data-fb-period]');
+  const periodBox = document.querySelector('[data-fb-period-box]');
+  const lessonBox = document.querySelector('[data-fb-lesson]');
+  const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+  /** 고른 범위: { ids: [쪽], name: 피드백과 목록에 쓰는 이름, title } 또는 null(학기 전체) */
+  function scope() {
+    const u = UNITS.find((x) => String(x.day) === unitSel.value);
+    if (!u) return null;
+    const one = u.periods.find((p) => p.id === periodSel.value);
+    if (one) return { ids: [one.id], name: one.label, title: one.title };
+    if (u.periods.length === 1) return { ids: [u.periods[0].id], name: u.periods[0].label, title: u.periods[0].title };
+    return { ids: u.periods.map((p) => p.id), name: `${u.code} 전체`, title: u.title };
+  }
+  /** 학생 한 명의 그 수업 결과 */
+  function lessonOf(s, sc) {
+    const a = { has: false, total: 0, n: 0, ok: 0, first: 0, hinted: 0, wrong: [], leaned: [] };
+    sc.ids.forEach((id) => {
+      a.total += totals[id] || 0;
+      const r = s.rows[id];
+      if (!r) return;
+      a.has = true; a.n += r.n; a.ok += r.ok; a.first += r.first; a.hinted += r.hinted;
+      (r.watch || []).forEach(([, label, ok, , hints]) => { if (!ok) a.wrong.push(label); else if (hints > 0) a.leaned.push(label); });
+    });
+    const briefs = [...new Set(sc.ids.map((id) => STD_BRIEF_OF[STD_OF[id]]).filter(Boolean))];
+    return { ...a, name: `${sc.name}(${sc.title})`, brief: briefs.join(', ') };
+  }
+  function drawLesson() {
+    const sc = scope();
+    lessonBox.hidden = !sc;
+    if (!sc) return;
+    const list = students.filter((s) => s.group === groupSel.value);
+    lessonBox.querySelector('[data-fb-lesson-h]').textContent = `이 수업 결과: ${sc.name} ${sc.title}`;
+    const rows = list.map((s) => {
+      const a = lessonOf(s, sc);
+      return el('tr', { class: a.has ? null : 'is-absent' },
+        el('th', {}, el('button', { type: 'button', onclick: () => drawStudent(s.key), class: 'an-link' }, s.sid), s.name ? ` ${s.name}` : ''),
+        el('td', { text: a.has ? `${a.n}${a.total ? ` / ${a.total}` : ''}` : '기록 없음' }),
+        el('td', { 'data-lv': a.n ? lv(pct(a.ok, a.n)) : 'none', text: a.n ? `${a.ok}` : '·' }),
+        el('td', { text: a.n ? String(a.first) : '·' }),
+        el('td', { text: a.n ? String(a.hinted) : '·' }),
+        el('td', { class: 'an-wrong', title: a.wrong.join(' / '), text: a.wrong.length ? a.wrong.slice(0, 2).map((t) => t.slice(0, 18)).join(', ') + (a.wrong.length > 2 ? ` 외 ${a.wrong.length - 2}` : '') : '' }));
+    });
+    lessonBox.querySelector('[data-fb-lesson-table]').replaceChildren(
+      el('thead', {}, el('tr', {}, ['학번', '푼 / 전체', '끝내 맞힘', '한 번에', '힌트 쓴 문항', '다시 볼 문제'].map((t) => el('th', { text: t })))),
+      el('tbody', {}, rows));
+  }
+  unitSel.addEventListener('change', () => {
+    const u = UNITS.find((x) => String(x.day) === unitSel.value);
+    periodBox.hidden = !u || u.periods.length < 2;
+    periodSel.replaceChildren(el('option', { value: '', text: '전체' }), ...(u ? u.periods.map((p) => el('option', { value: p.id, text: `${p.label} ${p.title}` })) : []));
+    if (u && u.periods.length > 1) periodSel.value = u.periods[0].id;
+    drawLesson(); renderFeedback();
+  });
+  periodSel.addEventListener('change', () => { drawLesson(); renderFeedback(); });
   document.querySelector('[data-fb-load]').addEventListener('click', () => loadFeedback());
   document.querySelector('[data-fb-make]').addEventListener('click', async () => {
-    const list = students.filter((s) => s.group === groupSel.value && Object.keys(s.rows).length);
-    if (!list.length) { sayFb('이 반에는 아직 기록이 있는 학생이 없어요.', true); return; }
-    if (!window.confirm(`${groupSel.value} 학생 ${list.length}명의 규칙 피드백 초안을 만들어 쌓을까요? (학생에게는 승인·공개한 뒤에만 보여요)`)) return;
-    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
-    const items = list.map((s) => ({ school: s.school, sid: s.sid, scope: `~${today}`, text: draftText(analyze(s)) }));
+    const sc = scope();
+    const absentToo = document.querySelector('[data-fb-absent]').checked;
+    const list = students.filter((s) => s.group === groupSel.value && (sc
+      ? (absentToo || sc.ids.some((id) => s.rows[id]))
+      : Object.keys(s.rows).length));
+    if (!list.length) { sayFb('이 반에는 만들 학생이 없어요(기록이 없음).', true); return; }
+    const what = sc ? `"${sc.name} ${sc.title}" 수업` : '학기 전체';
+    if (!window.confirm(`${groupSel.value} 학생 ${list.length}명의 ${what} 피드백 초안을 만들어 쌓을까요? (학생에게는 승인·공개한 뒤에만 보여요)`)) return;
+    const items = list.map((s) => (sc
+      ? { school: s.school, sid: s.sid, scope: sc.name, text: draftLesson(lessonOf(s, sc)) }
+      : { school: s.school, sid: s.sid, scope: `학기 전체 ~${today()}`, text: draftText(analyze(s)) }));
     const d = await fbCall({ action: 'feedback-add', items }, '초안을 만드는 중…');
     if (d) await loadFeedback(`초안 ${d.added}건을 쌓았어요. 읽고 고친 뒤 승인·공개해 주세요.`);
   });

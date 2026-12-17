@@ -6,8 +6,9 @@
 export const changelog = [
   {
     date: '2026-12-17',
-    title: '규칙 피드백, 학생 확인 코드, 학생 "내 학습 현황"',
+    title: '규칙 피드백(교시 단위·학기 전체), 학생 확인 코드, 학생 "내 학습 현황"',
     items: [
+      { kind: 'new', text: '교시 단위 피드백: 피드백 칸의 범위에서 일차와 교시를 고르면 그 수업의 결과 표와 그 수업만 다루는 짧은 피드백 초안을 만든다. 목록도 고른 범위의 것만. 기록 서버 변경 없음.', href: 'teacher/analysis/' },
       { kind: 'new', text: '교사용 학생별 분석에서 학생마다 규칙 피드백 초안을 만들어 "피드백" 시트에 쌓는다. 초안 → 승인(공개 날짜 선택) → 공개. 보관은 숨기기.', href: 'teacher/analysis/', server: true },
       { kind: 'new', text: '학생 확인 코드(4자리): 버튼으로 "명단" 시트의 빈 칸을 채우고 표를 인쇄한다.', href: 'teacher/analysis/', server: true },
       { kind: 'new', text: '학생 쪽 "내 학습 현황": 학번과 확인 코드로 성취기준별 단계 말, 다시 볼 교시, 공개된 피드백을 본다. 교시 쪽 아래에 링크.', href: 'my/', server: true },

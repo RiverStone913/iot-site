@@ -46,3 +46,26 @@ export function draftText(a) {
   if (!weak.length && !leaned.length && !a.absent.length && !a.partial.length) lines.push(good.length ? '■ 지금처럼 꾸준히 해 봐요.' : '■ 아직 푼 문제가 적어요. 수업 쪽의 문제를 풀어 봐요.');
   return lines.join('\n');
 }
+
+const quote = (t) => {
+  const x = String(t || '').replace(/\s+/g, ' ').trim();
+  return `「${x.length > 26 ? `${x.slice(0, 25)}…` : x}」`;
+};
+const quoteList = (list, max = 3) => list.slice(0, max).map(quote).join(', ') + (list.length > max ? ` 외 ${list.length - max}개` : '');
+
+/**
+ * 수업(차시) 하나의 피드백 초안(해요체, 숫자 없이). 매 수업 뒤에 쓴다 [사용자 2026-12-17].
+ * a: { name: '이 수업의 이름', brief: '배운 것(성취기준 짧은 이름)', has: 기록이 있는가, total, n, ok, first,
+ *      wrong: [틀린 채 끝난 문제의 내용], leaned: [힌트를 보고 맞힌 문제의 내용] }
+ */
+export function draftLesson(a) {
+  if (!a.has) return `■ ${a.name}: 이번 수업의 기록이 아직 없어요. 수업 쪽을 열어 문제를 풀어 봐요.`;
+  const lines = [`■ ${a.name}${a.brief ? ` — 배운 것: ${a.brief}` : ''}`];
+  const allDone = a.total ? a.n >= a.total : a.n > 0;
+  if (!a.wrong.length && allDone) lines.push(`모든 문제를 끝까지 맞혔어요.${a.n && a.first / a.n >= 0.7 && !a.leaned.length ? ' 한 번에 맞힌 문제가 많아요.' : ''}`);
+  else if (!a.wrong.length && a.n) lines.push('푼 문제는 모두 맞혔어요.');
+  if (a.wrong.length) lines.push(`■ 다시 풀어 볼 문제: ${quoteList(a.wrong)}. 해설을 읽고 다시 풀어 봐요.`);
+  if (a.leaned.length) lines.push(`■ 힌트를 보고 맞힌 문제: ${quoteList(a.leaned)}. 다음에는 힌트 없이 풀어 봐요.`);
+  if (a.total && a.n < a.total) lines.push('■ 아직 풀지 않은 문제가 있어요. 수업 쪽을 다시 열어 마저 풀어 봐요.');
+  return lines.join('\n');
+}
