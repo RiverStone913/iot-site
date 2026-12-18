@@ -1,0 +1,94 @@
+---
+// 12~16일차 교시 맨 위의 "내 프로젝트 진행판" 띠. 그날의 단계가 펼쳐진다 [사용자 2026-12-18].
+// 체크는 이 기기에 저장하고, 학번으로 접속해 있으면 기록 서버(시트 "프로젝트")에도 보낸다(scripts/project.js).
+import { stepOfDay } from '../data/project.js';
+import { u, periodUrl } from '../lib/url.js';
+const { day, period } = Astro.props;
+const s = stepOfDay(day);
+---
+{s && (
+  <details class="pbar" data-pbar data-step={s.n} data-total={s.checks.length} open={period === 1}>
+    <summary>
+      <span class="pbar__tag">내 프로젝트 진행판</span>
+      <strong>{s.n}단계 · {s.title}</strong>
+      <span class="pbar__count" data-pbar-count></span>
+    </summary>
+    <div class="pbar__body">
+      <div class="pbar__cols">
+        <div>
+          <h3>오늘 할 일</h3>
+          <ul>{s.todo.map((t) => <li>{t}</li>)}</ul>
+          <p class="pbar__submit"><b>낼 것</b> {s.submit}</p>
+        </div>
+        <div>
+          <h3>다 됐는지 확인</h3>
+          <ul class="pbar__checks">
+            {s.checks.map((c, i) => <li><label><input type="checkbox" data-pbar-check={i} /> {c}</label></li>)}
+          </ul>
+        </div>
+      </div>
+      <details class="pbar__stuck">
+        <summary>막혔을 때</summary>
+        <ul>{s.stuck.map((t) => <li>{t}</li>)}</ul>
+      </details>
+      <p class="pbar__assess">⏱ {s.assess}</p>
+      <p class="pbar__links">
+        <a href={u('project/')}>내 프로젝트 쪽(6단계 전체, AI 코치, 선생님께 묻기)</a>
+        <span data-pbar-state aria-live="polite"></span>
+      </p>
+    </div>
+  </details>
+)}
+
+<style is:global>
+  .pbar { margin: 0 0 20px; border: 2px solid var(--teal); border-radius: var(--radius); background: var(--surface); }
+  .pbar > summary { cursor: pointer; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; list-style: none; }
+  .pbar > summary::-webkit-details-marker { display: none; }
+  .pbar > summary::before { content: '▸'; color: var(--teal); }
+  .pbar[open] > summary::before { content: '▾'; }
+  .pbar__tag { font-size: 0.78rem; font-weight: 700; color: #fff; background: var(--teal); border-radius: 999px; padding: 2px 10px; }
+  .pbar__count { font-size: 0.85rem; color: var(--text-soft); }
+  .pbar__body { padding: 0 16px 12px; }
+  .pbar__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
+  .pbar h3 { font-size: 0.92rem; margin: 6px 0 4px; }
+  .pbar ul { margin: 0; padding-left: 1.1em; font-size: 0.92rem; }
+  .pbar__checks { list-style: none; padding-left: 0 !important; }
+  .pbar__checks label { display: flex; gap: 6px; align-items: flex-start; cursor: pointer; }
+  .pbar__checks input { margin-top: 4px; }
+  .pbar__submit, .pbar__assess, .pbar__links { font-size: 0.88rem; margin: 8px 0 0; }
+  .pbar__assess { color: var(--orange-deep); }
+  .pbar__stuck { margin-top: 8px; font-size: 0.9rem; }
+  .pbar__stuck summary { cursor: pointer; font-weight: 700; }
+  .pbar__links span { margin-left: 10px; color: var(--text-soft); }
+  @media (max-width: 640px) { .pbar__cols { grid-template-columns: 1fr; } }
+  @media print { .pbar { display: none; } }
+</style>
+
+<script>
+  import { loadProject, saveProject, countChecks } from '../scripts/project.js';
+  document.querySelectorAll('[data-pbar]').forEach((bar) => {
+    const n = Number(bar.dataset.step), total = Number(bar.dataset.total);
+    const boxes = [...bar.querySelectorAll('[data-pbar-check]')];
+    const countEl = bar.querySelector('[data-pbar-count]');
+    const stateEl = bar.querySelector('[data-pbar-state]');
+    const draw = () => {
+      const p = loadProject();
+      const mine = p.checks[String(n)] || [];
+      boxes.forEach((b, i) => { b.checked = !!mine[i]; });
+      countEl.textContent = `확인 ${countChecks(p, n, total)}/${total}`;
+    };
+    draw();
+    boxes.forEach((b, i) => b.addEventListener('change', () => {
+      const p = loadProject();
+      const list = (p.checks[String(n)] || []).slice(0, total);
+      while (list.length < total) list.push(false);
+      list[i] = b.checked;
+      p.checks[String(n)] = list;
+      p.step = Math.max(p.step || 1, n);
+      const how = saveProject(p, (ok) => { stateEl.textContent = ok ? '선생님 화면에도 저장했어요.' : '이 기기에만 저장했어요(서버에 닿지 못함).'; });
+      stateEl.textContent = how === 'local' ? '이 기기에 저장했어요.' : '저장하는 중…';
+      countEl.textContent = `확인 ${countChecks(p, n, total)}/${total}`;
+    }));
+    window.addEventListener('storage', (e) => { if (e.key === 'iot:project') draw(); });
+  });
+</script>

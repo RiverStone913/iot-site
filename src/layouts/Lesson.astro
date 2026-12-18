@@ -21,6 +21,7 @@ const memoHere = memosOf(day, period).length + sheetsOf(day, period).length;
 const dayRec = period === lastPeriod ? memosOf(day).length + sheetsOf(day).length : 0;
 const daySheets = period === lastPeriod ? sheetsOf(day).length : 0;
 import Extras from '../components/Extras.astro';
+import ProjectBar from '../components/ProjectBar.astro';
 ---
 <Base
   title={`${day}일차 ${period}교시 ${p.title}`}
@@ -45,6 +46,8 @@ import Extras from '../components/Extras.astro';
       <ul>{goals.map((g) => <li>{g}</li>)}</ul>
     </section>
   )}
+
+  {day >= 12 && day <= 16 && <ProjectBar day={day} period={period} />}
 
   <details class="toc" open>
     <summary>이 페이지의 목차</summary>

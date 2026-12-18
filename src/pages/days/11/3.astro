@@ -1,5 +1,6 @@
 ---
 import Lesson from '../../../layouts/Lesson.astro';
+import { u } from '../../../lib/url.js';
 import Callout from '../../../components/Callout.astro';
 import Activity from '../../../components/Activity.astro';
 import Quiz from '../../../components/Quiz.astro';
@@ -105,6 +106,7 @@ const partItems = [
       </tbody>
     </table>
   </div>
+  <p class="pj-link">관찰할 곳이 막막하면 <a href={u('project/ideas/')}>아이디어 갤러리</a>에서 불편이 숨어 있는 장면과 물어볼 질문을 봐요. 관찰 계획과 메모는 <a href={u('project/')}>내 프로젝트 쪽</a>의 AI 코치로 점검받을 수 있어요(선생님이 허락한 학생만).</p>
   <Activity title="사전 과제: 관찰하거나 인터뷰해 오기" time="다음 수업 전까지" kind="과제">
     <p>다음 주(6월 1주)에는 수업이 없어요. 그동안 <strong>주변 사람 한 명 이상</strong>을 관찰하거나 인터뷰해서 불편한 점을 메모해 와요. 12일차의 첫 활동에 그대로 써요.</p>
     <ol class="steps">

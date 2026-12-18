@@ -1,0 +1,59 @@
+---
+// 학생: 학기말 프로젝트 아이디어 갤러리. 주제 목록이 아니라 "불편이 숨어 있는 장면의 유형" [설계안 3-A].
+// 카드의 예는 그대로 내 주제로 고르지 않고, 내가 관찰한 사람의 불편과 이어야 한다(12일차 1교시와 같은 원칙).
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { IDEAS, KIT } from '../../data/project.js';
+import { u, periodUrl } from '../../lib/url.js';
+---
+<Base title="프로젝트 아이디어 갤러리" description="불편이 숨어 있는 장면의 유형과 관찰 요령, 물어볼 질문, 키트로 잴 수 있는 것." crumbs={[{ label: '내 프로젝트', href: u('project/') }, { label: '아이디어 갤러리' }]}>
+  <span class="eyebrow">학기말 프로젝트</span>
+  <h1>아이디어 갤러리: 어디에서 불편을 찾을까</h1>
+  <p class="lead">주제를 고르는 곳이 아니에요. <strong>어떤 장면을 보면 불편이 보이는지</strong>, 관찰하거나 인터뷰할 때 무엇을 물어보면 좋은지 모아 두었어요.</p>
+
+  <Callout title="먼저 읽어요">
+    <ul>
+      <li>여기 나온 예는 그대로 내 주제로 고를 수 없어요. <strong>내가 관찰하고 인터뷰한 사람</strong>이 겪는 불편이어야 해요(<a href={periodUrl(12, 1)}>12일차 1교시</a>).</li>
+      <li>장치를 먼저 떠올리지 말고 <strong>사람이 겪는 장면</strong>을 먼저 적어요. "~장치가 없다"는 문제가 아니라 답이에요.</li>
+      <li>사람 이름, 사진, 녹음은 남기지 않아요. "1학년 친구", "교문을 여시는 분"처럼 적어요.</li>
+      <li>관찰 계획이나 메모를 다 적었다면 <a href={u('project/')}>내 프로젝트 쪽</a>의 AI 코치로 점검받을 수 있어요(선생님이 허락한 학생만).</li>
+    </ul>
+  </Callout>
+
+  <div class="idea-grid">
+    {IDEAS.map((c) => (
+      <article class="idea" id={c.id}>
+        <h2>{c.title}</h2>
+        <h3>이런 장면을 보세요</h3>
+        <ul>{c.look.map((t) => <li>{t}</li>)}</ul>
+        <h3>물어볼 질문</h3>
+        <ul>{c.ask.map((t) => <li>{t}</li>)}</ul>
+        <h3>키트로 잴 수 있는 것</h3>
+        <ul>{c.sense.map((t) => <li>{t}</li>)}</ul>
+        <h3>알리는 방법</h3>
+        <p>{c.show.join(' · ')}</p>
+        <p class="idea__care">조심: {c.care}</p>
+      </article>
+    ))}
+  </div>
+
+  <h2 id="kit">키트 부품 한눈에</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>부품</th><th>수업에서 쓴 핀</th><th>잴 수 있는 것·하는 일</th><th>배운 날</th></tr></thead>
+      <tbody>{KIT.map((k) => <tr><th>{k.name}</th><td>{k.pin}</td><td>{k.what}</td><td>{k.day}일차</td></tr>)}</tbody>
+    </table>
+  </div>
+  <p class="idea-note">블루투스(BLE)를 쓰면 4번·5번 핀에는 다른 부품을 꽂지 않아요. 콘센트(220V)에 꽂는 기기를 켜고 끄는 회로는 만들지 않아요.</p>
+</Base>
+
+<style>
+  .idea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 18px 0 26px; }
+  .idea { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+  .idea h2 { font-size: 1.08rem; margin: 0 0 6px; color: var(--teal); }
+  .idea h3 { font-size: 0.85rem; margin: 10px 0 2px; color: var(--text-soft); }
+  .idea ul { margin: 0; padding-left: 1.1em; font-size: 0.92rem; }
+  .idea p { margin: 2px 0 0; font-size: 0.92rem; }
+  .idea__care { margin-top: 10px !important; font-size: 0.86rem !important; color: var(--orange-deep); }
+  .idea-note { font-size: 0.9rem; color: var(--text-soft); }
+</style>

@@ -1,0 +1,328 @@
+---
+// 학생: 내 프로젝트(12~16일차, 수행평가 ④) [사용자 2026-12-18].
+// - 6단계 진행판: 체크와 문제 문장 한 줄. 이 기기에 저장하고, 학번으로 접속해 있으면 기록 서버에도 보낸다(scripts/project.js).
+// - AI 코치(관찰 계획 점검 / 관찰 메모 → 문제 찾기 / 지금 단계 점검): 학번과 확인 코드를 넣어야 쓴다.
+//   선생님이 켜 두었고(평가 시간에는 끔), 보호자 안내를 받아 명단의 "AI동의"가 O 인 학생만. 하루 횟수 제한.
+// - 선생님께 묻기: 질문을 보내면 선생님이 답한다(선생님은 AI 초안을 골라 고쳐 쓸 수 있다).
+// 확인 코드는 이 기기에 저장하지 않는다. 쪽을 닫으면 다시 넣어야 한다.
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { STEPS, COACHES, AI_NOTICE } from '../../data/project.js';
+import { SCHOOLS } from '../../data/config.js';
+import { u, periodUrl } from '../../lib/url.js';
+const steps = STEPS.map((s) => ({ n: s.n, total: s.checks.length }));
+---
+<Base title="내 프로젝트" description="학기말 프로젝트의 6단계 진행판, AI 코치, 선생님께 묻기." crumbs={[{ label: '내 프로젝트' }]}>
+  <span class="eyebrow">학기말 프로젝트 · 수행평가 ④</span>
+  <h1>내 프로젝트</h1>
+  <p class="lead">12~16일차의 프로젝트를 6단계로 나눠 지금 어디쯤인지, 다음에 무엇을 낼지 확인해요. 막히면 AI 코치에게 점검받거나 선생님께 물어요.</p>
+  <p><a href={u('project/ideas/')}>아이디어 갤러리: 어디에서 불편을 찾을까</a> · <a href={periodUrl(11, 3)}>11일차 3교시: 프로젝트 안내와 사전 과제</a></p>
+
+  <h2 id="sentence">내 문제 문장</h2>
+  <div class="pj-sentence">
+    <input type="text" maxlength="200" data-pj-sentence placeholder="누가 / 언제·어디서 / 무엇 때문에 … (12일차 1교시에 정해요)" aria-label="내 문제 문장" />
+    <button type="button" class="btn btn--ghost" data-pj-sentence-save>저장</button>
+  </div>
+  <p class="pj-small" data-pj-sentence-state aria-live="polite"></p>
+
+  <h2 id="steps">6단계 진행판</h2>
+  <ol class="pj-steps" data-pj-steps data-steps={JSON.stringify(steps)}>
+    {STEPS.map((s) => (
+      <li class="pj-step" data-pj-step={s.n}>
+        <details>
+          <summary><b>{s.n}단계 · {s.title}</b> <small>{s.periods.join(', ')}</small> <span class="pj-count" data-pj-count></span></summary>
+          <div class="pj-step__body">
+            <h3>할 일</h3>
+            <ul>{s.todo.map((t) => <li>{t}</li>)}</ul>
+            <h3>다 됐는지 확인</h3>
+            <ul class="pj-checks">{s.checks.map((c, i) => <li><label><input type="checkbox" data-pj-check={i} /> {c}</label></li>)}</ul>
+            <p><b>낼 것</b> {s.submit} · <a href={periodUrl(s.link.day, s.link.period)}>{s.link.day}일차 {s.link.period}교시로</a></p>
+            <p class="pj-assess">⏱ {s.assess}</p>
+            <details class="pj-stuck"><summary>막혔을 때</summary><ul>{s.stuck.map((t) => <li>{t}</li>)}</ul></details>
+          </div>
+        </details>
+      </li>
+    ))}
+  </ol>
+  <p class="pj-small" data-pj-save-state aria-live="polite"></p>
+
+  <h2 id="ai">AI 코치와 선생님께 묻기</h2>
+  <p>학번과 확인 코드(4자리)를 넣으면 AI 코치를 쓰고, 선생님께 질문하고, 받은 답을 볼 수 있어요.</p>
+  <form class="mon-form" data-pj-form>
+    <label hidden={SCHOOLS.length < 2}>학교 <select name="school">{SCHOOLS.map((s) => <option value={s}>{s}</option>)}</select></label>
+    <label>학번 <input type="text" name="sid" inputmode="numeric" autocomplete="off" maxlength="5" required /></label>
+    <label>확인 코드(4자리) <input type="password" name="code" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" required /></label>
+    <button type="submit" class="btn">열기</button>
+  </form>
+  <p class="mon-state" data-pj-state aria-live="polite"></p>
+
+  <div data-pj-open hidden>
+    <section class="pj-ai" aria-labelledby="coach-h">
+      <h3 id="coach-h">AI 코치</h3>
+      <ul class="pj-notice">{AI_NOTICE.map((t) => <li>{t}</li>)}</ul>
+      <p class="pj-ai-state" data-pj-ai-state></p>
+      <div data-pj-coach hidden>
+        <fieldset class="pj-kinds">
+          <legend>무엇을 점검받을까요?</legend>
+          {COACHES.map((c, i) => (
+            <label><input type="radio" name="coach" value={c.key} checked={i === 0} data-input={c.input} data-ph={c.placeholder} data-max={c.max} /> <b>{c.title}</b> <small>{c.when}</small> <small class="pj-left" data-pj-left={c.key}></small></label>
+          ))}
+        </fieldset>
+        <p class="pj-small" data-pj-coach-input></p>
+        <textarea rows="6" data-pj-coach-text aria-label="코치에게 보낼 글"></textarea>
+        <p class="pj-small"><span data-pj-coach-len>0</span>자 · 사람 이름, 전화번호는 쓰지 않아요.</p>
+        <button type="button" class="btn" data-pj-coach-send>AI 코치에게 보내기</button>
+        <div class="pj-reply" data-pj-reply hidden></div>
+      </div>
+    </section>
+
+    <section class="pj-ask" aria-labelledby="ask-h">
+      <h3 id="ask-h">선생님께 묻기</h3>
+      <p class="pj-small">프로젝트에서 막힌 것을 선생님께 물어요. 선생님이 답을 쓰면 여기에 나와요(다음 날까지 걸릴 수 있어요). 선생님은 AI가 쓴 초안을 참고해 답할 수도 있어요.</p>
+      <textarea rows="4" maxlength="800" data-pj-ask-text aria-label="선생님께 보낼 질문" placeholder="예: 조도 센서 값이 낮에는 200, 흐린 날에는 600이라 기준값을 하나로 정하기 어려워요. 어떻게 하면 좋을까요?"></textarea>
+      <button type="button" class="btn btn--ghost" data-pj-ask-send>선생님께 보내기</button>
+      <p class="pj-small" data-pj-ask-state aria-live="polite"></p>
+      <ul class="pj-asks" data-pj-asks></ul>
+    </section>
+    <p><button type="button" class="btn btn--ghost" data-pj-close>다 봤어요(화면 지우기)</button></p>
+  </div>
+
+  <Callout title="알아 두기">
+    <ul>
+      <li>진행판의 체크와 문제 문장은 이 기기에 저장되고, 학번으로 접속해 있으면 선생님 화면에도 보여요. 체크는 스스로 하는 확인이에요(점수에 들어가지 않아요).</li>
+      <li>문제 정의서, 설계서, 제작 기록, 사용자 테스트 기록은 지금처럼 프로젝트 기록장에 써요. 이 쪽에 쓰지 않아요.</li>
+      <li>학교 컴퓨터에서는 다 본 뒤 "다 봤어요"를 눌러 주세요.</li>
+    </ul>
+  </Callout>
+</Base>
+
+<style is:global>
+  .mon-form label[hidden] { display: none; }
+  .pj-small { font-size: 0.86rem; color: var(--text-soft); margin: 4px 0; }
+  .pj-sentence { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pj-sentence input { flex: 1 1 320px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .pj-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .pj-step > details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .pj-step > details > summary { cursor: pointer; padding: 10px 14px; }
+  .pj-step small { color: var(--text-soft); }
+  .pj-step[data-now] > details { border: 2px solid var(--teal); }
+  .pj-count { float: right; font-size: 0.85rem; color: var(--text-soft); }
+  .pj-count[data-full] { color: var(--green); font-weight: 700; }
+  .pj-step__body { padding: 0 16px 12px; font-size: 0.93rem; }
+  .pj-step__body h3 { font-size: 0.9rem; margin: 8px 0 2px; }
+  .pj-step__body ul { margin: 0; padding-left: 1.1em; }
+  .pj-checks { list-style: none; padding-left: 0 !important; }
+  .pj-checks label { display: flex; gap: 6px; cursor: pointer; }
+  .pj-checks input { margin-top: 4px; }
+  .pj-assess { color: var(--orange-deep); font-size: 0.88rem; }
+  .pj-stuck summary { cursor: pointer; font-weight: 700; }
+  .pj-ai, .pj-ask { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 16px; }
+  .pj-ai h3, .pj-ask h3 { margin-top: 0; }
+  .pj-notice { font-size: 0.86rem; background: #eef6f7; border-left: 4px solid var(--teal); border-radius: 8px; padding: 8px 12px 8px 28px; margin: 0 0 10px; }
+  .pj-ai-state { font-weight: 700; }
+  .pj-ai-state[data-state='no'] { color: var(--red); }
+  .pj-kinds { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+  .pj-kinds legend { font-weight: 700; margin-bottom: 4px; }
+  .pj-kinds small { color: var(--text-soft); }
+  .pj-left { margin-left: 6px; }
+  .pj-ai textarea, .pj-ask textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; line-height: 1.6; }
+  .pj-reply { margin-top: 12px; border: 2px dashed var(--teal); border-radius: 10px; padding: 10px 14px; }
+  .pj-reply__tag { display: inline-block; font-size: 0.78rem; font-weight: 700; background: var(--teal); color: #fff; border-radius: 999px; padding: 1px 10px; }
+  .pj-reply h4 { font-size: 0.9rem; margin: 10px 0 2px; }
+  .pj-reply ul { margin: 0; padding-left: 1.1em; }
+  .pj-reply .pj-caution { color: var(--red); font-weight: 700; }
+  .pj-asks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .pj-asks li { border-left: 4px solid var(--line); padding: 6px 12px; font-size: 0.92rem; white-space: pre-line; }
+  .pj-asks li[data-done] { border-left-color: var(--teal); }
+  .pj-asks small { display: block; color: var(--text-soft); }
+  .pj-asks .pj-answer { margin-top: 6px; background: #eef6f7; border-radius: 8px; padding: 6px 10px; }
+</style>
+
+<script>
+  import { post, whoAmI } from '../../scripts/sitedata.js';
+  import { loadProject, saveProject, mergeProject, countChecks } from '../../scripts/project.js';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) { if (v == null) continue; if (k === 'text') n.textContent = v; else n.setAttribute(k, v); }
+    kids.flat().forEach((c) => { if (c != null) n.append(c instanceof Node ? c : String(c)); });
+    return n;
+  };
+  const STEPS = JSON.parse($('[data-pj-steps]').dataset.steps);
+
+  // ---------- 진행판 ----------
+  const saveState = $('[data-pj-save-state]');
+  const sentIn = $('[data-pj-sentence]');
+  const sentState = $('[data-pj-sentence-state]');
+  function drawSteps() {
+    const p = loadProject();
+    STEPS.forEach(({ n, total }) => {
+      const li = $(`[data-pj-step="${n}"]`);
+      const mine = p.checks[String(n)] || [];
+      $$('[data-pj-check]', li).forEach((b, i) => { b.checked = !!mine[i]; });
+      const c = countChecks(p, n, total);
+      const cnt = $('[data-pj-count]', li);
+      cnt.textContent = `확인 ${c}/${total}`;
+      cnt.toggleAttribute('data-full', c === total);
+      li.toggleAttribute('data-now', n === p.step);
+      if (n === p.step) li.querySelector('details').open = true;
+    });
+    if (document.activeElement !== sentIn) sentIn.value = p.sentence;
+  }
+  const sentMsg = (ok) => (ok ? '선생님 화면에도 저장했어요.' : '이 기기에만 저장했어요(서버에 닿지 못함).');
+  STEPS.forEach(({ n, total }) => {
+    $$(`[data-pj-step="${n}"] [data-pj-check]`).forEach((b, i) => b.addEventListener('change', () => {
+      const p = loadProject();
+      const list = (p.checks[String(n)] || []).slice(0, total);
+      while (list.length < total) list.push(false);
+      list[i] = b.checked;
+      p.checks[String(n)] = list;
+      p.step = Math.max(p.step || 1, n);
+      saveState.textContent = saveProject(p, (ok) => { saveState.textContent = sentMsg(ok); }) === 'local' ? '이 기기에 저장했어요. 학번으로 접속하면 선생님 화면에도 보여요.' : '저장하는 중…';
+      drawSteps();
+    }));
+  });
+  $('[data-pj-sentence-save]').addEventListener('click', () => {
+    const p = loadProject();
+    p.sentence = sentIn.value.trim().slice(0, 200);
+    sentState.textContent = saveProject(p, (ok) => { sentState.textContent = sentMsg(ok); }) === 'local' ? '이 기기에 저장했어요.' : '저장하는 중…';
+  });
+  drawSteps();
+
+  // ---------- 확인 코드로 열기 ----------
+  const form = $('[data-pj-form]');
+  const stateEl = $('[data-pj-state]');
+  const open = $('[data-pj-open]');
+  const say = (t, bad) => { stateEl.textContent = t; stateEl.dataset.state = bad ? 'no' : 'ok'; };
+  let cred = null; // { school, sid, code } — 이 쪽을 닫으면 사라진다
+  const who = whoAmI();
+  if (who) {
+    form.sid.value = who.sid;
+    if (form.school && [...form.school.options].some((o) => o.value === who.school)) form.school.value = who.school;
+  }
+  const ERR = {
+    'bad-code': '학번이나 확인 코드가 맞지 않아요. 다시 확인해 보세요.',
+    'ai-off': '지금은 AI 코치를 쉬는 시간이에요(평가 시간이거나 선생님이 꺼 두었어요).',
+    'no-api-key': 'AI 코치가 아직 준비되지 않았어요. 선생님께 알려 주세요.',
+    'no-consent': 'AI 코치는 보호자 안내를 받고 선생님이 허락한 학생만 쓸 수 있어요. 선생님께 여쭤 보세요. "선생님께 묻기"는 쓸 수 있어요.',
+    'too-short': '조금 더 자세히 적어 주세요(10자 이상).',
+    limit: '오늘 이 코치는 다 썼어요. 내일 다시 쓰거나 "선생님께 묻기"를 써요.',
+    'class-limit': '오늘은 모두가 쓸 수 있는 횟수가 다 찼어요. 내일 다시 써요.',
+    blocked: '쓸 수 없는 말이 들어 있어서 보내지 않았어요. 고쳐서 다시 보내요.',
+    'ai-error': 'AI가 답을 만들지 못했어요. 잠시 뒤 다시 해 보세요.',
+    'too-many': '답을 기다리는 질문이 많아요. 선생님이 답한 뒤에 더 보내요.',
+    'unknown-action': '아직 준비 중이에요. 선생님께 알려 주세요.',
+  };
+  const CARE = '이 내용은 AI 코치가 다루지 않아요. 힘든 일이 있거나 누군가의 안전이 걱정되면 담임 선생님, 상담 선생님, 보호자에게 꼭 이야기해 주세요. 이 수업 선생님도 확인할 수 있어요.';
+
+  function drawAi(ai) {
+    const st = $('[data-pj-ai-state]');
+    const coach = $('[data-pj-coach]');
+    const ok = ai.on && ai.consent;
+    st.textContent = !ai.on ? ERR['ai-off'] : !ai.consent ? ERR['no-consent'] : ai.classFull ? ERR['class-limit'] : '지금 쓸 수 있어요.';
+    st.dataset.state = ok && !ai.classFull ? 'ok' : 'no';
+    coach.hidden = !ok;
+    Object.entries(ai.left || {}).forEach(([k, v]) => { const x = $(`[data-pj-left="${k}"]`); if (x) x.textContent = `오늘 ${v}번 남음`; });
+  }
+  function drawAsks(asks) {
+    $('[data-pj-asks]').replaceChildren(...(asks.length ? asks.map((a) => el('li', { 'data-done': a.answer ? '' : null },
+      el('small', { text: `${new Date(a.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ${a.step}단계 · ${a.answer ? '답이 왔어요' : '답을 기다리는 중'}` }),
+      a.q,
+      a.answer ? el('div', { class: 'pj-answer' }, el('b', { text: '선생님: ' }), a.answer) : null)) : [el('li', { text: '아직 보낸 질문이 없어요.' })]));
+  }
+  async function refresh() {
+    const d = await post({ action: 'project-mine', ...cred });
+    if (!d.ok) { say(ERR[d.error] || `불러오지 못했어요. (${d.error})`, true); return false; }
+    if (d.progress) { mergeProject(d.progress); drawSteps(); }
+    drawAi(d.ai);
+    drawAsks(d.asks || []);
+    return d;
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const code = form.code.value.trim();
+    if (!/^\d{4}$/.test(code)) { say('확인 코드는 숫자 4자리예요.', true); return; }
+    cred = { school: form.school ? form.school.value : '', sid: form.sid.value.trim(), code };
+    say('불러오는 중…');
+    try {
+      const d = await refresh();
+      if (!d) { cred = null; return; }
+      form.code.value = '';
+      say(`${cred.sid}${d.name ? ` ${d.name}` : ''}의 프로젝트예요.`);
+      open.hidden = false;
+    } catch { cred = null; say('기록 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.', true); }
+  });
+
+  // ---------- AI 코치 ----------
+  const text = $('[data-pj-coach-text]');
+  const lenEl = $('[data-pj-coach-len]');
+  const kindNow = () => $('[name=coach]:checked');
+  const pickKind = () => {
+    const r = kindNow();
+    $('[data-pj-coach-input]').textContent = r.dataset.input;
+    text.placeholder = r.dataset.ph;
+    text.maxLength = Number(r.dataset.max);
+  };
+  $$('[name=coach]').forEach((r) => r.addEventListener('change', pickKind));
+  pickKind();
+  text.addEventListener('input', () => { lenEl.textContent = String(text.value.length); });
+  const reply = $('[data-pj-reply]');
+  function drawReply(r) {
+    const part = (title, items) => (items && items.length ? [el('h4', { text: title }), el('ul', {}, items.map((t) => el('li', { text: t })))] : []);
+    const line = (title, t, cls) => (t ? [el('h4', { text: title }), el('p', { class: cls || null, text: t })] : []);
+    reply.replaceChildren(
+      el('span', { class: 'pj-reply__tag', text: 'AI가 만든 답이에요 · 틀릴 수 있어요' }),
+      ...line('조심할 점', r.caution, 'pj-caution'),
+      ...part('메모 속 사실(본 것·들은 말)', r.facts),
+      ...part('확인이 필요한 생각', r.guesses),
+      ...part('생각해 볼 질문', r.questions),
+      ...line('키트로 잴 수 있을 것', r.kit_hint),
+      ...line('다음 수업 전에 해 볼 것', r.next),
+    );
+    reply.hidden = false;
+  }
+  $('[data-pj-coach-send]').addEventListener('click', async (e) => {
+    if (!cred) return;
+    const btn = e.currentTarget;
+    const t = text.value.trim();
+    if (t.length < 10) { reply.hidden = false; reply.textContent = ERR['too-short']; return; }
+    btn.disabled = true;
+    reply.hidden = false; reply.textContent = 'AI 코치가 읽는 중이에요(10~30초)…';
+    try {
+      const d = await post({ action: 'project-coach', ...cred, coach: kindNow().value, step: loadProject().step, text: t });
+      if (d.ok) drawReply(d.reply);
+      else reply.textContent = d.error === 'care' ? CARE : ERR[d.error] || `하지 못했어요. (${d.error})`;
+      if (d.left != null) { const x = $(`[data-pj-left="${kindNow().value}"]`); if (x) x.textContent = `오늘 ${Math.max(0, d.left)}번 남음`; }
+    } catch { reply.textContent = '기록 서버에 연결하지 못했어요.'; }
+    btn.disabled = false;
+  });
+
+  // ---------- 선생님께 묻기 ----------
+  $('[data-pj-ask-send]').addEventListener('click', async (e) => {
+    if (!cred) return;
+    const btn = e.currentTarget;
+    const ta = $('[data-pj-ask-text]');
+    const st = $('[data-pj-ask-state]');
+    const q = ta.value.trim();
+    if (q.length < 5) { st.textContent = '질문을 조금 더 적어 주세요.'; return; }
+    btn.disabled = true;
+    st.textContent = '보내는 중…';
+    try {
+      const d = await post({ action: 'project-ask', ...cred, step: loadProject().step, q });
+      if (d.ok) { ta.value = ''; st.textContent = '보냈어요. 선생님이 답하면 여기에 나와요.'; await refresh(); }
+      else st.textContent = ERR[d.error] || `보내지 못했어요. (${d.error})`;
+    } catch { st.textContent = '기록 서버에 연결하지 못했어요.'; }
+    btn.disabled = false;
+  });
+
+  $('[data-pj-close]').addEventListener('click', () => {
+    cred = null;
+    open.hidden = true;
+    reply.hidden = true; reply.replaceChildren();
+    text.value = '';
+    $('[data-pj-asks]').replaceChildren();
+    say('화면을 지웠어요.');
+  });
+</script>

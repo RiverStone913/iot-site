@@ -1,0 +1,289 @@
+---
+// 교사용: 학기말 프로젝트 관리 [사용자 2026-12-18].
+// ① AI 코치 켜기·끄기(평가 시간에는 끈다), 학생당 하루 횟수, 전체 하루 상한, AI 기록을 지우는 날(학년말)
+// ② 반 진행 현황(단계, 체크, 문제 문장, 오늘 AI 사용, 살펴볼 표시) + 학생마다 AI 동의(명단의 "AI동의" 칸)
+// ③ 학생 질문: AI 초안 만들기(동의한 학생만) → 고쳐서 답 보내기
+// ④ 반 아이디어 요약(AI, 문제 문장만 보냄) ⑤ AI 코치 기록 보기 ⑥ 기록 손으로 지우기
+import Base from '../../layouts/Base.astro';
+import Callout from '../../components/Callout.astro';
+import { STEPS } from '../../data/project.js';
+import { u } from '../../lib/url.js';
+const steps = STEPS.map((s) => ({ n: s.n, title: s.title, total: s.checks.length }));
+---
+<Base title="학기말 프로젝트 관리" teacher crumbs={[{ label: '교사용', href: u('teacher/') }, { label: '학기말 프로젝트' }]} wide>
+  <span class="eyebrow">교사용</span>
+  <h1>학기말 프로젝트 관리</h1>
+  <p class="lead">12~16일차 프로젝트의 진행 현황을 보고, 학생 AI 코치를 켜고 끄며, 학생 질문에 답해요. 학생 쪽은 <a href={u('project/')}>내 프로젝트</a>와 <a href={u('project/ideas/')}>아이디어 갤러리</a>예요.</p>
+
+  <form class="mon-form" data-tp-form>
+    <label>교사용 열쇠 <input type="password" name="key" autocomplete="off" /></label>
+    <button type="submit" class="btn">불러오기</button>
+  </form>
+  <p class="mon-state" data-tp-state aria-live="polite"></p>
+
+  <div data-tp-root data-steps={JSON.stringify(steps)} hidden>
+    <section class="tp-box" aria-labelledby="ai-h">
+      <h2 id="ai-h">① 학생 AI 코치</h2>
+      <p class="tp-big">지금: <strong data-tp-ai-now></strong> <span class="tp-note" data-tp-ai-ready></span></p>
+      <p>
+        <button type="button" class="btn" data-tp-ai="on">켜기</button>
+        <button type="button" class="btn btn--ghost" data-tp-ai="off">끄기</button>
+        <span class="tp-note">수행평가 시간(12-1·12-2 끝, 13-3 끝, 14일차 회로 점검·14-3 끝, 15-1·15-2, 16일차)에는 끄세요.</span>
+      </p>
+      <div class="tp-row">
+        <label>학생당 코치별 하루 <input type="number" min="1" max="20" data-tp-daily /> 번</label>
+        <label>전체 하루 상한 <input type="number" min="10" max="2000" data-tp-class /> 번</label>
+        <label>AI 기록을 지우는 날 <input type="date" data-tp-purge /></label>
+        <button type="button" class="btn btn--ghost" data-tp-save-set>저장</button>
+      </div>
+      <p class="tp-note" data-tp-today></p>
+    </section>
+
+    <section class="tp-box" aria-labelledby="st-h">
+      <h2 id="st-h">② 반 진행 현황</h2>
+      <p class="tp-note">"AI 동의"는 명단 시트의 "AI동의" 칸이에요(보호자 안내를 받은 학생만 O). 여기서 바꿔도 명단에 적혀요. <span data-tp-consent-col></span></p>
+      <div class="tp-row"><label>학번 앞자리로 거르기 <input type="text" maxlength="5" data-tp-filter placeholder="예: 201" /></label></div>
+      <div class="table-wrap">
+        <table class="tp-table">
+          <thead><tr><th>학번</th><th>이름</th><th>AI 동의</th><th>단계</th><th>확인</th><th>문제 문장</th><th>마지막 저장</th><th>오늘 AI</th><th>살펴볼 것</th></tr></thead>
+          <tbody data-tp-students></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="tp-box" aria-labelledby="ask-h">
+      <h2 id="ask-h">③ 학생 질문</h2>
+      <p class="tp-note">"AI 초안"을 누르면 AI가 답 초안을 써요(AI 동의한 학생만, 학번·이름은 보내지 않아요). 초안을 고쳐서 "답 보내기"를 누르면 학생의 내 프로젝트 쪽에 나와요.</p>
+      <p><label><input type="checkbox" data-tp-ask-all /> 답한 질문과 숨긴 질문도 보기</label></p>
+      <div data-tp-asks></div>
+    </section>
+
+    <section class="tp-box" aria-labelledby="sum-h">
+      <h2 id="sum-h">④ 반 아이디어 요약(AI)</h2>
+      <p class="tp-note">학생들이 저장한 문제 문장만(학번·이름 없이) 보내서 비슷한 주제, 많이 쓰일 부품, 살펴볼 계획(안전·개인 정보), 답부터 정한 문장을 정리해요.</p>
+      <button type="button" class="btn btn--ghost" data-tp-summary>요약 만들기</button>
+      <div class="tp-summary" data-tp-summary-out hidden></div>
+    </section>
+
+    <section class="tp-box" aria-labelledby="log-h">
+      <h2 id="log-h">⑤ AI 코치 기록</h2>
+      <div class="tp-row">
+        <label>학번(비우면 모두) <input type="text" maxlength="5" data-tp-log-sid /></label>
+        <button type="button" class="btn btn--ghost" data-tp-log>불러오기</button>
+      </div>
+      <div class="table-wrap"><table class="tp-table tp-log"><thead><tr><th>시각</th><th>학번</th><th>코치</th><th>결과</th><th>보낸 글(지운 뒤)</th><th>답</th><th>토큰</th></tr></thead><tbody data-tp-log-rows></tbody></table></div>
+    </section>
+
+    <section class="tp-box" aria-labelledby="clr-h">
+      <h2 id="clr-h">⑥ 기록 지우기</h2>
+      <p class="tp-note">정한 날(학년말)이 지나면 이 쪽을 처음 불러올 때 "AI코치"와 "프로젝트질문" 시트의 내용을 저절로 지워요. 언제든 손으로 지울 수도 있어요. 지운 것은 되살릴 수 없어요.</p>
+      <div class="tp-row">
+        <label><input type="checkbox" value="coach" data-tp-clr checked /> AI 코치 기록</label>
+        <label><input type="checkbox" value="ask" data-tp-clr /> 학생 질문과 답</label>
+        <label><input type="checkbox" value="progress" data-tp-clr /> 진행판 기록</label>
+      </div>
+      <div class="tp-row">
+        <label>확인을 위해 <b>지우기</b>라고 적어요 <input type="text" data-tp-clr-confirm /></label>
+        <button type="button" class="btn btn--ghost" data-tp-clear>지우기</button>
+      </div>
+    </section>
+  </div>
+
+  <Callout title="처음 쓸 때">
+    <ol>
+      <li>기록 서버(Apps Script)에 새 <code>Code.gs</code>를 붙여 새 버전으로 배포해요(설치 안내의 "학기말 프로젝트").</li>
+      <li>학교 지침을 확인하고 보호자 안내문을 보내요. 동의한 학생은 위 ②에서 "AI 동의"를 켜거나 명단 시트의 "AI동의" 칸에 O를 적어요.</li>
+      <li>11일차 3교시에 학생에게 AI 코치 쓰는 법과 약속(사람 이름 쓰지 않기, 평가 시간에는 쓰지 않기)을 안내하고 ①에서 켜요.</li>
+      <li>"살펴볼 것"에 <b>도움 필요</b>가 뜨면 학생 글에 자신이나 다른 사람의 안전이 걱정되는 말이 있었다는 뜻이에요. AI에는 보내지 않았어요. ⑤에서 글을 보고 학생과 직접 이야기해 주세요.</li>
+    </ol>
+  </Callout>
+</Base>
+
+<style is:global>
+  .tp-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; margin: 0 0 16px; }
+  .tp-box h2 { margin-top: 0; font-size: 1.1rem; }
+  .tp-big { font-size: 1.05rem; }
+  .tp-big strong[data-on] { color: var(--green); }
+  .tp-big strong[data-off] { color: var(--red); }
+  .tp-note { font-size: 0.86rem; color: var(--text-soft); }
+  .tp-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 6px 0; }
+  .tp-row input[type='number'] { width: 5em; }
+  .tp-table { font-size: 0.88rem; }
+  .tp-table td, .tp-table th { vertical-align: top; }
+  .tp-table .tp-sent { max-width: 340px; }
+  .tp-flag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin: 0 4px 2px 0; }
+  .tp-flag[data-k='care'] { background: var(--red-soft); color: var(--red); }
+  .tp-flag[data-k='bad'] { background: #fde7b8; color: #8a5a00; }
+  .tp-flag[data-k='stay'] { background: #ece8f3; color: #5b4d75; }
+  .tp-ask { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 10px; }
+  .tp-ask[data-state='답함'] { border-left: 4px solid var(--teal); }
+  .tp-ask[data-state='숨김'] { opacity: 0.6; }
+  .tp-ask small { color: var(--text-soft); }
+  .tp-ask__q { white-space: pre-line; margin: 4px 0 8px; }
+  .tp-ask textarea { width: 100%; box-sizing: border-box; font: inherit; line-height: 1.6; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .tp-summary { white-space: pre-line; margin-top: 10px; background: #eef6f7; border-radius: 8px; padding: 10px 14px; font-size: 0.93rem; line-height: 1.7; }
+  .tp-log td { max-width: 320px; white-space: pre-wrap; word-break: break-word; }
+</style>
+
+<script>
+  import { post, teacherKey } from '../../scripts/sitedata.js';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const el = (tag, attrs = {}, ...kids) => {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? '' : v);
+    }
+    kids.flat().forEach((c) => { if (c != null) n.append(c instanceof Node ? c : String(c)); });
+    return n;
+  };
+  const root = $('[data-tp-root]');
+  const STEPS = JSON.parse(root.dataset.steps);
+  const form = $('[data-tp-form]');
+  const stateEl = $('[data-tp-state]');
+  const say = (t, bad) => { stateEl.textContent = t; stateEl.dataset.state = bad ? 'no' : 'ok'; };
+  const when = (t) => (t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
+  const ERR = { 'bad-key': '교사용 열쇠가 맞지 않아요.', 'key-not-set': '기록 서버의 TEACHER_KEY가 아직 정해지지 않았어요.', 'unknown-action': '기록 서버가 예전 판이에요. 새 Code.gs를 배포해 주세요.', 'no-api-key': '스크립트 속성 CLAUDE_API_KEY가 없어요.', 'no-sentence': '저장된 문제 문장이 아직 없어요.', 'no-confirm': '"지우기"라고 적어야 지워요.', 'empty-answer': '답을 적어 주세요.', 'ai-error': 'AI가 답을 만들지 못했어요.' };
+
+  const keyIn = form.querySelector('[name=key]');
+  keyIn.value = teacherKey();
+  async function call(body, doing) {
+    const key = keyIn.value;
+    if (!key) { say('교사용 열쇠를 입력해 주세요.', true); keyIn.focus(); return null; }
+    if (doing) say(doing);
+    try {
+      const d = await post({ ...body, key });
+      if (!d.ok) { say(ERR[d.error] || `하지 못했어요. (${d.error}${d.detail ? `: ${d.detail}` : ''})`, true); return null; }
+      teacherKey(key);
+      return d;
+    } catch { say('기록 서버에 연결하지 못했어요.', true); return null; }
+  }
+
+  let data = null;
+  function drawAi(ai) {
+    const now = $('[data-tp-ai-now]');
+    now.textContent = ai.on ? '켜짐' : '꺼짐';
+    now.toggleAttribute('data-on', ai.on); now.toggleAttribute('data-off', !ai.on);
+    $('[data-tp-ai-ready]').textContent = ai.ready ? '' : '(CLAUDE_API_KEY가 없어 켜도 쓸 수 없어요)';
+    $('[data-tp-daily]').value = ai.daily;
+    $('[data-tp-class]').value = ai.classMax;
+    $('[data-tp-purge]').value = ai.purgeAt;
+    if (ai.todayAll != null) $('[data-tp-today]').textContent = `오늘 학생들이 쓴 횟수: ${ai.todayAll} / ${ai.classMax}`;
+  }
+  function stepTitle(n) { const s = STEPS.find((x) => x.n === n); return s ? `${n} ${s.title}` : ''; }
+  function drawStudents() {
+    const f = $('[data-tp-filter]').value.trim();
+    const day = 86400000;
+    const rows = data.students.filter((s) => !f || s.sid.startsWith(f)).map((s) => {
+      const p = s.progress;
+      const total = p ? (STEPS.find((x) => x.n === p.step)?.total || 0) : 0;
+      const got = p ? (p.checks[String(p.step)] || []).filter(Boolean).length : 0;
+      const care = s.flags.filter((x) => x.result === '도움 필요').length;
+      const bad = s.flags.filter((x) => x.result === '거름').length;
+      const stay = p && Date.now() - p.at > 2 * day;
+      const box = el('input', { type: 'checkbox', checked: s.consent, 'aria-label': `${s.sid} AI 동의`, onchange: async (e) => {
+        const d = await call({ action: 'project-consent-set', school: s.school, sid: s.sid, ok: e.target.checked }, '명단에 적는 중…');
+        if (d) { s.consent = e.target.checked; say(`${s.sid}의 AI 동의를 ${s.consent ? '켰' : '껐'}어요.`); $('[data-tp-consent-col]').textContent = ''; } else e.target.checked = !e.target.checked;
+      } });
+      return el('tr', {},
+        el('th', { text: s.sid }), el('td', { text: s.name }), el('td', {}, box),
+        el('td', { text: p ? stepTitle(p.step) : '-' }), el('td', { text: p ? `${got}/${total}` : '-' }),
+        el('td', { class: 'tp-sent', text: p?.sentence || '' }), el('td', { text: p ? when(p.at) : '' }), el('td', { text: String(s.today || 0) }),
+        el('td', {},
+          care ? el('span', { class: 'tp-flag', 'data-k': 'care', text: `도움 필요 ${care}` }) : null,
+          bad ? el('span', { class: 'tp-flag', 'data-k': 'bad', text: `거름 ${bad}` }) : null,
+          stay ? el('span', { class: 'tp-flag', 'data-k': 'stay', text: '이틀 넘게 그대로' }) : null));
+    });
+    $('[data-tp-students]').replaceChildren(...(rows.length ? rows : [el('tr', {}, el('td', { colspan: '9', text: '명단에 학생이 없어요.' }))]));
+  }
+  function drawAsks() {
+    const all = $('[data-tp-ask-all]').checked;
+    const byKey = Object.fromEntries(data.students.map((s) => [`${s.school}|${s.sid}`, s]));
+    const list = data.asks.filter((a) => all || a.state === '대기')
+      .sort((a, b) => ((b.state === '대기') - (a.state === '대기')) || (b.at - a.at));
+    $('[data-tp-asks]').replaceChildren(...(list.length ? list.map((a) => {
+      const s = byKey[`${a.school}|${a.sid}`] || {};
+      const ta = el('textarea', { rows: '4', 'aria-label': `${a.sid}에게 보낼 답` });
+      ta.value = a.answer || a.draft || '';
+      const msg = el('small', {});
+      const draftBtn = el('button', { type: 'button', class: 'btn btn--ghost', disabled: !s.consent, title: s.consent ? null : 'AI 동의하지 않은 학생이에요. 직접 써 주세요.', onclick: async () => {
+        draftBtn.disabled = true; msg.textContent = ' AI 초안을 쓰는 중…';
+        const d = await call({ action: 'project-draft', ids: [a.id] });
+        const r = d?.results?.[0];
+        if (r?.draft) { ta.value = r.draft; a.draft = r.draft; msg.textContent = ' AI 초안이에요. 고쳐서 보내세요.'; }
+        else msg.textContent = r?.error === 'care' ? ' 안전이 걱정되는 내용이라 AI에 보내지 않았어요. 학생과 직접 이야기해 주세요.' : r?.error === 'no-consent' ? ' AI 동의하지 않은 학생이에요.' : ` 초안을 만들지 못했어요(${r?.error || '오류'}).`;
+        draftBtn.disabled = false;
+      } }, 'AI 초안');
+      const sendBtn = el('button', { type: 'button', class: 'btn', onclick: async () => {
+        const d = await call({ action: 'project-answer', id: a.id, answer: ta.value, state: '답함' }, '답을 보내는 중…');
+        if (d) { a.answer = ta.value; a.state = '답함'; a.answeredAt = Date.now(); say(`${a.sid}에게 답을 보냈어요.`); drawAsks(); }
+      } }, a.state === '답함' ? '답 고쳐 보내기' : '답 보내기');
+      const hideBtn = el('button', { type: 'button', class: 'btn btn--ghost', onclick: async () => {
+        const st = a.state === '숨김' ? '대기' : '숨김';
+        const d = await call({ action: 'project-answer', id: a.id, state: st });
+        if (d) { a.state = st; drawAsks(); }
+      } }, a.state === '숨김' ? '다시 보이기' : '숨기기');
+      return el('div', { class: 'tp-ask', 'data-state': a.state },
+        el('small', { text: `${when(a.at)} · ${a.sid}${s.name ? ` ${s.name}` : ''} · ${a.step}단계 · ${a.state}${s.consent ? '' : ' · AI 동의 안 함'}` }),
+        el('p', { class: 'tp-ask__q', text: a.q }), ta,
+        el('p', {}, draftBtn, ' ', sendBtn, ' ', hideBtn, msg));
+    }) : [el('p', { text: all ? '질문이 없어요.' : '답을 기다리는 질문이 없어요.' })]));
+  }
+  async function load() {
+    const d = await call({ action: 'project-status' }, '불러오는 중…');
+    if (!d) return;
+    data = d;
+    drawAi(d.ai);
+    $('[data-tp-consent-col]').textContent = d.ai.consentColumn ? '' : '(명단에 아직 "AI동의" 칸이 없어요. 처음 켜면 맨 뒤에 만들어요.)';
+    drawStudents(); drawAsks();
+    root.hidden = false;
+    const waiting = d.asks.filter((a) => a.state === '대기').length;
+    say(`학생 ${d.students.length}명, 답을 기다리는 질문 ${waiting}개.${d.purged ? ` 정한 날이 지나 AI 기록을 지웠어요(AI 코치 ${d.purged.coach || 0}줄, 질문 ${d.purged.ask || 0}줄).` : ''}`);
+  }
+  form.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+  $('[data-tp-filter]').addEventListener('input', () => data && drawStudents());
+  $('[data-tp-ask-all]').addEventListener('change', () => data && drawAsks());
+
+  $$('[data-tp-ai]').forEach((b) => b.addEventListener('click', async () => {
+    const d = await call({ action: 'project-ai-set', on: b.dataset.tpAi === 'on' }, '바꾸는 중…');
+    if (d) { drawAi({ ...data.ai, ...d.ai }); data.ai = { ...data.ai, ...d.ai }; say(`AI 코치를 ${d.ai.on ? '켰' : '껐'}어요.`); }
+  }));
+  $('[data-tp-save-set]').addEventListener('click', async () => {
+    const d = await call({ action: 'project-ai-set', daily: Number($('[data-tp-daily]').value), classMax: Number($('[data-tp-class]').value), purgeAt: $('[data-tp-purge]').value }, '저장하는 중…');
+    if (d) { data.ai = { ...data.ai, ...d.ai }; drawAi(data.ai); say('저장했어요.'); }
+  });
+
+  $('[data-tp-summary]').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const d = await call({ action: 'project-summary' }, '요약을 만드는 중이에요(30초쯤)…');
+    btn.disabled = false;
+    if (!d) return;
+    const out = $('[data-tp-summary-out]');
+    out.textContent = `문제 문장 ${d.count}개를 보고 AI가 쓴 요약이에요(틀릴 수 있어요).\n\n${d.text}`;
+    out.hidden = false;
+    say('요약을 만들었어요.');
+  });
+
+  $('[data-tp-log]').addEventListener('click', async () => {
+    const d = await call({ action: 'project-log', sid: $('[data-tp-log-sid]').value.trim() }, '불러오는 중…');
+    if (!d) return;
+    const pretty = (r) => { try { const j = JSON.parse(r); return Object.entries(j).filter(([, v]) => v && (!Array.isArray(v) || v.length)).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' / ') : v}`).join('\n'); } catch { return r; } };
+    $('[data-tp-log-rows]').replaceChildren(...(d.rows.length ? d.rows.map((r) => el('tr', {},
+      el('td', { text: when(r.at) }), el('td', { text: r.sid }), el('td', { text: `${r.coach} · ${r.step}단계` }),
+      el('td', {}, el('span', { class: 'tp-flag', 'data-k': r.result === '도움 필요' ? 'care' : r.result === 'ok' ? null : 'bad', text: r.result })),
+      el('td', { text: r.text }), el('td', { text: pretty(r.reply) }), el('td', { text: `${r.tin}/${r.tout}` }))) : [el('tr', {}, el('td', { colspan: '7', text: '기록이 없어요.' }))]));
+    say(`AI 코치 기록 ${d.rows.length}줄(최근 300줄까지).`);
+  });
+
+  $('[data-tp-clear]').addEventListener('click', async () => {
+    const what = $$('[data-tp-clr]:checked').map((x) => x.value);
+    if (!what.length) { say('지울 것을 골라 주세요.', true); return; }
+    const d = await call({ action: 'project-clear', what, confirm: $('[data-tp-clr-confirm]').value.trim() }, '지우는 중…');
+    if (!d) return;
+    $('[data-tp-clr-confirm]').value = '';
+    say(`지웠어요: ${Object.entries(d.cleared).map(([k, v]) => `${{ coach: 'AI 코치 기록', ask: '학생 질문', progress: '진행판' }[k]} ${v}줄`).join(', ')}.`);
+    load();
+  });
+</script>
