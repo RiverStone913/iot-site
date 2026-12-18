@@ -1,5 +1,6 @@
 // 모든 페이지에서 쓰는 작은 상호 작용 모음. 외부 라이브러리 없이 동작한다.
 import { TRACK_URL, SID_PATTERN } from '../data/config.js';
+import { authConfig } from './tauth.js';
 
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -193,7 +194,9 @@ if (whoBtn && isTeacher && tgate) {
     if (same) location.reload();
   };
   const fail = (text) => { err.textContent = text; err.hidden = false; submit.disabled = false; submit.textContent = '열기'; };
-  whoBtn.addEventListener('click', () => {
+  whoBtn.addEventListener('click', async () => {
+    // 구글 모드: 열쇠를 묻지 않고 교사용 쪽으로 간다(그 쪽에서 구글 로그인).
+    if ((await authConfig())?.mode === 'google') { go(); return; }
     let known = '';
     try { known = sessionStorage.getItem(KEY) || ''; } catch { /* 무시 */ }
     if (known) { go(); return; }
@@ -216,6 +219,7 @@ if (whoBtn && isTeacher && tgate) {
       const data = await res.json();
       if (!data.ok) {
         fail(data.error === 'bad-key' ? '열쇠가 맞지 않아요.'
+          : data.error === 'google-only' ? '이 기록 서버는 구글 로그인으로만 열려요. 쪽을 새로 고친 뒤 다시 눌러 주세요.'
           : data.error === 'key-not-set' ? '기록 서버의 스크립트에 교사용 열쇠(TEACHER_KEY)가 아직 정해지지 않았어요.'
           : `열쇠를 확인하지 못했어요. (${data.error})`);
         input.select();

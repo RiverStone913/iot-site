@@ -55,6 +55,10 @@ function doPost(e) {
   }
   try {
     if (body.action === 'log') return out_(saveLog_(body));
+    if (body.action === 'auth-config') return out_(authConfig_());
+    if (body.action === 'auth-google') return out_(authGoogle_(body));
+    if (body.action === 'auth-check') return out_(authCheck_(body));
+    if (body.action === 'auth-logout') return out_(authLogout_(body));
     if (body.action === 'read') return out_(readLog_(body));
     if (body.action === 'assess-get') return out_({ ok: true, assess: assessState_() });
     if (body.action === 'assess-set') return out_(assessSet_(body));
@@ -159,9 +163,108 @@ function saveLog_(body) {
 }
 
 // 열쇠가 맞으면 '' 를, 아니면 오류 이름을 돌려준다.
+/* ───────── 교사 인증: 등록된 구글 계정만 (2026-12-18) ─────────
+   [사용자 2026-12-18] 등록된 교사 구글 계정만 교사용 쪽에 들어오게. 계정은 시트에서 직접 적는다.
+   - 시트 "교사": A열에 교사의 구글 계정(이메일)을 한 줄에 하나씩 적는다(B열 이름, C열 메모는 선택).
+   - 스크립트 속성 GOOGLE_CLIENT_ID: Google Cloud 의 OAuth 클라이언트 ID(웹 애플리케이션). 설치 안내 참고.
+   - 둘 다 있으면 "구글 모드": 교사용 쪽에서 구글 로그인 → 이 서버가 구글에 토큰을 확인(tokeninfo) → "교사" 시트에 있는 계정이면
+     6시간짜리 통행증(세션)을 준다. 교사용 동작(keyError_)은 통행증으로만 된다. 교사용 열쇠(TEACHER_KEY)만으로는 안 된다.
+   - 둘 중 하나라도 없으면 "열쇠 모드"(예전처럼 TEACHER_KEY). 처음 설치할 때 잠기지 않게 하려는 것이다.
+   - 비상: 스크립트 속성 ALLOW_KEY=on 이면 구글 모드에서도 열쇠가 된다(로그인이 안 될 때만 잠깐).
+   - 시트 "교사 접속": 로그인 성공·실패를 남긴다(계정, 결과). 시트에서 계정을 지우면 1분 안에 그 통행증도 막힌다. */
+const TEACHER_SHEET = '교사';
+const TEACHER_HEAD = ['구글 계정(이메일)', '이름(선택)', '메모'];
+const AUTH_LOG_SHEET = '교사 접속';
+const AUTH_LOG_HEAD = ['시각', '계정', '결과'];
+const AUTH_TTL = 6 * 3600;   // 통행증 6시간(CacheService 최대)
+
+/** "교사" 시트의 계정들(소문자). 1분 동안 캐시한다. */
+function teacherEmails_() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('teacher_emails');
+  if (hit != null) { try { return JSON.parse(hit); } catch (err) { /* 다시 읽는다 */ } }
+  const sh = sheet_(SpreadsheetApp.getActiveSpreadsheet(), TEACHER_SHEET, TEACHER_HEAD);
+  const n = sh.getLastRow() - 1;
+  const list = n > 0 ? sh.getRange(2, 1, n, 1).getDisplayValues().map(function (r) { return String(r[0]).trim().toLowerCase(); })
+    .filter(function (e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }) : [];
+  cache.put('teacher_emails', JSON.stringify(list), 60);
+  return list;
+}
+
+function authClientId_() {
+  return String(PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_ID') || '').trim();
+}
+
+function authMode_() {
+  return teacherEmails_().length && authClientId_() ? 'google' : 'key';
+}
+
+function authLog_(email, result) {
+  try {
+    const sh = sheet_(SpreadsheetApp.getActiveSpreadsheet(), AUTH_LOG_SHEET, AUTH_LOG_HEAD);
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 3).setValues([[new Date(), text_(email, 120), text_(result, 60)]]);
+  } catch (err) { /* 기록 실패는 로그인을 막지 않는다 */ }
+}
+
+/** 통행증 → 계정(지금도 "교사" 시트에 있을 때만). 아니면 '' */
+function tokenEmail_(token) {
+  const t = String(token || '');
+  if (!/^tk_[0-9a-f]{40,}$/.test(t)) return '';
+  const email = CacheService.getScriptCache().get(t);
+  if (!email) return '';
+  return teacherEmails_().indexOf(email) >= 0 ? email : '';
+}
+
+/** 누구나: 지금 인증 방식(교사용 쪽이 처음 열릴 때 묻는다) */
+function authConfig_() {
+  const emails = teacherEmails_();
+  const cid = authClientId_();
+  return { ok: true, mode: emails.length && cid ? 'google' : 'key', clientId: emails.length && cid ? cid : '', registered: emails.length, clientIdSet: !!cid };
+}
+
+/** 구글 로그인 토큰(ID 토큰)을 확인하고 통행증을 준다 */
+function authGoogle_(body) {
+  const cid = authClientId_();
+  if (!cid) return { ok: false, error: 'no-client-id' };
+  const cred = String(body.credential || '');
+  if (cred.length < 20 || cred.length > 5000) { Utilities.sleep(1000); return { ok: false, error: 'bad-token' }; }
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred), { muteHttpExceptions: true });
+  let info = null;
+  try { info = JSON.parse(res.getContentText()); } catch (err) { info = null; }
+  const ok = res.getResponseCode() === 200 && info && info.aud === cid
+    && (info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com')
+    && String(info.email_verified) === 'true' && Number(info.exp) * 1000 > Date.now();
+  if (!ok) { authLog_(info && info.email || '', '토큰 확인 실패'); Utilities.sleep(1000); return { ok: false, error: 'bad-token' }; }
+  const email = String(info.email).toLowerCase();
+  if (teacherEmails_().indexOf(email) < 0) { authLog_(email, '등록되지 않은 계정'); Utilities.sleep(1000); return { ok: false, error: 'not-teacher', email: email }; }
+  const token = 'tk_' + (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  CacheService.getScriptCache().put(token, email, AUTH_TTL);
+  authLog_(email, '로그인');
+  return { ok: true, token: token, email: email, name: String(info.name || ''), expires: Date.now() + AUTH_TTL * 1000 };
+}
+
+function authCheck_(body) {
+  const email = tokenEmail_(body.token);
+  return email ? { ok: true, email: email, mode: authMode_() } : { ok: false, error: 'expired', mode: authMode_() };
+}
+
+function authLogout_(body) {
+  const t = String(body.token || '');
+  if (/^tk_[0-9a-f]{40,}$/.test(t)) CacheService.getScriptCache().remove(t);
+  return { ok: true };
+}
+
 function keyError_(body) {
+  const k = String(body.key || '');
+  // 구글 로그인 통행증
+  if (k.indexOf('tk_') === 0) return tokenEmail_(k) ? '' : 'auth-expired';
+  // 구글 모드에서는 열쇠만으로는 안 된다(비상시 스크립트 속성 ALLOW_KEY=on)
+  if (authMode_() === 'google' && String(PropertiesService.getScriptProperties().getProperty('ALLOW_KEY') || '').trim() !== 'on') {
+    Utilities.sleep(1000);
+    return 'google-only';
+  }
   if (TEACHER_KEY.indexOf('여기에') === 0) return 'key-not-set';
-  if (String(body.key || '') !== TEACHER_KEY) {
+  if (k !== TEACHER_KEY) {
     Utilities.sleep(1500); // 열쇠를 마구 넣어 보는 시도를 늦춘다
     return 'bad-key';
   }

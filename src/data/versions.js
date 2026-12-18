@@ -13,6 +13,17 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.21',
+    date: '2026-12-18',
+    title: '교사 인증 강화: 등록된 교사 구글 계정만 교사용 쪽 사용',
+    changes: [
+      ['교사용', '교사용 쪽이 구글 로그인으로 열려요. 기록 시트 "교사" 탭에 적은 계정만 들어올 수 있고, 계정을 지우면 1분 안에 막혀요. 로그인은 그 탭에서 6시간 이어져요.'],
+      ['교사용', '구글 모드에서는 교사용 열쇠만으로는 서버가 교사용 동작을 막아요(비상시 스크립트 속성 ALLOW_KEY=on). 로그인 기록은 "교사 접속" 탭에 남아요.'],
+    ],
+    todo: 'Google Cloud 에서 OAuth 클라이언트 ID(웹, 원본 https://riverstone913.github.io)를 만들어 스크립트 속성 GOOGLE_CLIENT_ID 에 넣고, "교사" 탭 A열에 계정을 적어 주세요. 둘 다 있어야 켜져요(backend/설치 안내.md).',
+    server: true,
+  },
+  {
     v: '1.20',
     date: '2026-12-18',
     title: '세특 초안(교사용): 관찰 메모 + 기록으로 AI 초안, 근거 표시, 바이트 점검',

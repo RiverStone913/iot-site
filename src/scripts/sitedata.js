@@ -3,10 +3,14 @@
 import { TRACK_URL } from '../data/config.js';
 
 const KEY = 'iot:site';
+/** 이 사이트가 탭 저장소(sessionStorage)에 쓰는 이름 앞부분 */
+export const PFX = 'iot';
 const TTL = 30000;
 
 export const ERR = {
   'bad-key': '열쇠가 맞지 않아요.',
+  'google-only': '이 기록 서버는 등록된 교사 구글 계정으로만 열려요. 교사용 쪽에서 구글로 로그인해 주세요.',
+  'auth-expired': '교사 로그인 시간이 지났어요. 쪽을 새로 고쳐 다시 로그인해 주세요.',
   'key-not-set': '기록 서버의 스크립트에 교사용 열쇠(TEACHER_KEY)가 아직 정해지지 않았어요.',
   'unknown-action': '기록 서버의 스크립트가 예전 판이에요. backend/설치 안내.md 의 "수업 일정과 활동 기록 설문지"대로 새 판으로 바꿔 주세요.',
   'bad-url': '구글 설문지 주소가 아니에요. https://docs.google.com/forms/ 또는 https://forms.gle/ 로 시작해야 해요.',
