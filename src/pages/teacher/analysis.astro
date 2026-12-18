@@ -90,6 +90,20 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
       <div data-fb-list></div>
     </section>
 
+    <section data-an-setuk hidden>
+      <h2 id="setuk">세특 초안(교사용)</h2>
+      <p class="an-legend">학기말에 반별로 써요. <b>① 교사 관찰 메모</b>(수업에서 직접 본 활동·질문·산출물·변화)를 학생마다 먼저 적으면, AI가 메모와 기록(차시별 풀이, 성취기준, 승인·공개한 피드백, 활동 기록 글, 심화 제출 글<span data-sk-proj>, 프로젝트 문제 문장</span>)을 묶어 <b>문장마다 근거 번호</b>를 단 초안을 써요. 메모가 없으면 초안을 만들지 않아요. 학번·이름·학교는 보내지 않아요.</p>
+      <p class="an-legend"><b>2026학년도 기재요령</b>: 서술형 항목은 교사가 직접 관찰·평가한 내용을 바탕으로 쓰고, 생성형 AI가 만든 글을 그대로 입력하지 않아요. 그래서 <b>② 확정본</b>은 AI 초안과 같으면 확정되지 않아요. 나이스 기준 <b>1500바이트</b>(한글 3, 영문·숫자·빈칸 1, 줄바꿈 2) 안에서 써요. 아래 점검은 후보를 알려 줄 뿐이니 기재요령 원문으로 확인해 주세요.</p>
+      <div class="mon-form">
+        <button type="button" class="btn btn--ghost" data-sk-load>세특 불러오기</button>
+        <button type="button" class="btn btn--ai" data-sk-ai hidden>이 반 AI 초안 만들기(메모 있는 학생)</button>
+        <button type="button" class="btn btn--ghost" data-sk-csv>이 반 확정본 CSV</button>
+      </div>
+      <p class="mon-state" data-sk-state aria-live="polite"></p>
+      <p class="an-legend" data-sk-sum></p>
+      <div data-sk-list></div>
+    </section>
+
     <section data-an-codes hidden>
       <h2 id="codes">학생 확인 코드</h2>
       <p class="an-legend">학생이 <a href="../../my/">내 학습 현황</a>에서 학번과 함께 넣는 4자리예요("명단" 시트의 "확인 코드" 열). 학기 초에 한 번 만들어 나눠 주세요. 이미 있는 코드는 바뀌지 않아요. 문제 풀이 기록은 지금처럼 학번만으로 남아요.</p>
@@ -114,6 +128,26 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
 </Base>
 
 <style is:global>
+  .sk-item { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin: 0 0 12px; background: var(--surface); }
+  .sk-item header { margin-bottom: 6px; }
+  .sk-chip { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: #ece8f3; color: #5b4d75; }
+  .sk-chip[data-s='초안'] { background: #fde7b8; color: #8a5a00; }
+  .sk-chip[data-s='확정'] { background: var(--green-soft); color: var(--green); }
+  .sk-lab { display: block; font-weight: 700; font-size: 0.9rem; margin: 8px 0 4px; }
+  .sk-memo, .sk-final { width: 100%; box-sizing: border-box; font: inherit; line-height: 1.7; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .sk-ev summary { cursor: pointer; font-size: 0.88rem; color: var(--text-soft); }
+  .sk-ev pre { white-space: pre-wrap; font-size: 0.84rem; background: #f6f7f9; padding: 8px 10px; border-radius: 8px; }
+  .sk-draft h4 { margin: 8px 0 4px; font-size: 0.92rem; }
+  .sk-sents { margin: 0; padding-left: 1.4em; font-size: 0.93rem; line-height: 1.7; }
+  .sk-basis { display: inline-block; margin-left: 3px; padding: 0 6px; border-radius: 6px; background: #e3eef0; color: var(--teal); font-size: 0.75rem; font-weight: 700; cursor: help; }
+  .sk-note { font-size: 0.88rem; color: var(--orange-deep); }
+  .sk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sk-bytes { font-size: 0.88rem; font-weight: 700; }
+  .sk-bytes[data-over='1'] { color: var(--red); }
+  .sk-checks { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.86rem; }
+  .sk-checks li[data-level='error'] { color: var(--red); }
+  .sk-checks li[data-level='warn'] { color: #8a5a00; }
+  .sk-ok { font-size: 0.86rem; color: var(--green); }
   .an-legend { font-size: 0.86rem; color: var(--text-soft); }
   .an-chip { display: inline-block; min-width: 2.2em; text-align: center; padding: 0 6px; border-radius: 5px; font-weight: 700; font-size: 0.8rem; }
   .an-chip--thin, .an-heat td.is-thin { outline: 2px dashed #9a8fb0; outline-offset: -3px; }
@@ -163,6 +197,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   import { post, teacherKey, ERR } from '../../scripts/sitedata.js';
   import { groupOf, GROUP_BY_SCHOOL } from '../../data/analysis.js';
   import { draftText, draftLesson, GOOD, MORE, HINT_KINDS, leanedOn } from '../../lib/feedback.js';
+  import { initSetuk } from '../../scripts/setuk.js';
 
   const root = document.querySelector('[data-an-root]');
   const form = document.querySelector('[data-an-form]');
@@ -173,6 +208,8 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   const studentBox = root.querySelector('[data-an-student]');
   const fbBox = root.querySelector('[data-an-fb]');
   const codesBox = root.querySelector('[data-an-codes]');
+  const setukBox = root.querySelector('[data-an-setuk]');
+  let setuk = null; // 세특 초안(4단계), 아래에서 만든다
   const PAGES = JSON.parse(root.dataset.pages);
   const STDS = JSON.parse(root.dataset.stds);
   const STD_OF = JSON.parse(root.dataset.stdof);
@@ -278,6 +315,8 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     classBox.hidden = false;
     fbBox.hidden = false;
     codesBox.hidden = false;
+    setukBox.hidden = false;
+    setuk?.redraw();
     renderFeedback();
     if (typeof drawLesson === 'function' && document.querySelector('[data-fb-unit]').value) drawLesson();
     const cols = classPages(list);
@@ -680,6 +719,31 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
       await loadFeedback(`AI 초안 ${added}건을 쌓았어요${failed.length ? `. 만들지 못한 학생: ${failed.join(', ')}. 까닭: ${why}` : ''}. 사용량 입력 ${inTok.toLocaleString()} · 출력 ${outTok.toLocaleString()} 토큰(Sonnet 5.5 기준 약 ${cost.toLocaleString()}원).${added ? ' 꼭 읽고 고친 뒤 승인해 주세요.' : ''}`);
     } finally { aiBtn.disabled = false; }
   });
+  // ----- 4단계: 세특 초안(교사용). 내용은 scripts/setuk.js -----
+  {
+    const skState = setukBox.querySelector('[data-sk-state]');
+    const skSay = (t, bad) => { skState.textContent = t; skState.dataset.state = bad ? 'no' : 'ok'; };
+    setukBox.querySelector('[data-sk-proj]').hidden = !/사물/.test(aiBtn.dataset.subject || ''); // 학기말 프로젝트(진행판)는 사물에만 있다
+    setuk = initSetuk({
+      box: setukBox, el, say: skSay, subject: aiBtn.dataset.subject, pages: PAGES,
+      students: () => students, group: () => groupSel.value, analyze, extraOfStudent, stdsOf,
+      feedback: () => fbList, loadFeedback: () => loadFeedback(), seen,
+      call: async (body, doing) => {
+        const key = keyIn.value;
+        if (!key) { skSay('교사용 열쇠를 입력해 주세요.', true); keyIn.focus(); return null; }
+        skSay(doing);
+        try {
+          const d = await post({ ...body, key });
+          if (!d.ok) {
+            const why = { 'unknown-action': OLD, 'no-api-key': 'Apps Script 스크립트 속성에 CLAUDE_API_KEY 가 없어요.', 'same-as-draft': 'AI 초안과 같은 글은 확정할 수 없어요. 직접 관찰한 내용으로 고쳐 주세요(기재요령).', 'too-long': `1500바이트를 넘어요(${d.bytes}바이트).`, empty: '확정본이 비어 있어요.' }[d.error];
+            skSay(why || ERR[d.error] || `하지 못했어요. (${d.error})`, true);
+            return null;
+          }
+          return d;
+        } catch { skSay('기록 서버에 연결하지 못했어요.', true); return null; }
+      },
+    });
+  }
   document.querySelector('[data-fb-openall]').addEventListener('click', () => {
     if (!fbList) { sayFb('먼저 "피드백 불러오기"를 눌러 주세요.', true); return; }
     const keys = inGroup();
