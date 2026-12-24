@@ -13,6 +13,14 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.21.1',
+    date: '2026-12-24',
+    title: '설문지와 응답 시트를 과목 폴더에 만들기',
+    changes: [['교사용', '설문지(첫 시간 설문, 활동 기록)와 응답 시트가 내 드라이브 맨 위가 아니라 "수업 > 과목" 폴더에 생겨요. 이미 만든 것은 moveFormsToFolder 로 옮길 수 있어요(주소는 그대로).']],
+    todo: 'Apps Script 의 Forms 파일을 새 Forms.gs 로 바꿔 붙이고 moveFormsToFolder 를 한 번 실행해 주세요(드라이브 권한을 한 번 더 묻습니다). 폴더 이름이 다르면 스크립트 속성 forms_folder 에 폴더 ID를 넣어요.',
+    server: true,
+  },
+  {
     v: '1.21',
     date: '2026-12-18',
     title: '교사 인증 강화: 등록된 교사 구글 계정만 교사용 쪽 사용',

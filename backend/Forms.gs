@@ -7,7 +7,7 @@
  * 쓰는 법 (설치 안내.md 의 "수업 일정과 활동 기록 설문지"):
  *  1. 풀이 기록 시트의 Apps Script 프로젝트에 "Forms" 라는 스크립트 파일을 더하고 이 내용을 붙여 넣는다.
  *  2. 함수 고르는 칸에서 makeForms 를 골라 실행한다. 권한을 묻는 창에서 허용한다.
- *     첫 시간 설문 1개와 1~16일차 활동 기록 16개가 내 드라이브에 생긴다.
+ *     첫 시간 설문 1개와 1~16일차 활동 기록 16개가 내 드라이브의 과목 폴더(수업 > 과목)에 생긴다.
  *  3. 시간이 모자라 다 만들지 못하면 실행 기록에 "다시 실행"이라고 나온다. 한 번 더 실행하면 이어서 만든다.
  *  4. 웹 앱을 새 버전으로 배포한다. 사이트의 3교시 끝과 1일차 1교시에 설문지 단추가 나타난다.
  *
@@ -17,6 +17,7 @@
  *  - syncForms   : 이미 만든 설문지의 문항을 이 파일의 문항으로 바꿔 넣는다(주소는 그대로). 응답을 받기 전에만 쓴다.
  *  - makeSummary : 학기 말에 모든 활동 기록을 학생별로 모은 "학생별 모음" 시트를 만든다.
  *  - listForms   : 설문지의 응답 주소와 편집 주소를 실행 기록에 적는다.
+ *  - moveFormsToFolder : 이미 만든 설문지와 응답 시트를 과목 폴더(내 드라이브 > 수업 > 과목)로 옮긴다. 새로 만드는 것은 처음부터 그 폴더에 생긴다.
  * 학교(SCHOOLS)는 Code.gs 의 것을 쓴다.
  */
 
@@ -1160,6 +1161,60 @@ const FORMS_VERSION = 'aa3f2ada1f';
 
 const FORMS_SHEET_NAME = '사물 인터넷과 자동화 설문 응답';
 
+// [사용자 2026-12-24] 설문지와 응답 시트를 만들 때 내 드라이브 맨 위가 아니라 과목 폴더에 넣는다.
+// 스크립트 속성 forms_folder(폴더 ID)가 있으면 그 폴더, 없으면 내 드라이브 > 수업 > 이름이 아래 값으로 시작하는 폴더.
+// 폴더를 찾지 못하면 전처럼 내 드라이브 맨 위에 둔다(실행 기록에 알림). 옮겨도 주소는 그대로다.
+const FORMS_FOLDER_PATH = ['수업', '2027 사물인터넷'];
+let formsFolderCache_ = undefined;
+
+function formsFolder_() {
+  if (formsFolderCache_ !== undefined) return formsFolderCache_;
+  formsFolderCache_ = null;
+  const id = PropertiesService.getScriptProperties().getProperty('forms_folder');
+  if (id) {
+    try { formsFolderCache_ = DriveApp.getFolderById(id); return formsFolderCache_; } catch (err) { Logger.log('forms_folder 의 폴더를 열지 못했어요: ' + err); }
+  }
+  let cur = DriveApp.getRootFolder();
+  for (let i = 0; i < FORMS_FOLDER_PATH.length; i++) {
+    const want = FORMS_FOLDER_PATH[i];
+    let found = null;
+    const exact = cur.getFoldersByName(want);
+    if (exact.hasNext()) found = exact.next();
+    else {
+      const all = cur.getFolders();
+      while (all.hasNext()) { const f = all.next(); if (f.getName().indexOf(want) === 0) { found = f; break; } }
+    }
+    if (!found) { Logger.log('폴더 "' + FORMS_FOLDER_PATH.slice(0, i + 1).join(' > ') + '"를 찾지 못해 내 드라이브 맨 위에 둬요. 스크립트 속성 forms_folder 에 폴더 ID를 넣어도 돼요.'); return null; }
+    cur = found;
+  }
+  formsFolderCache_ = cur;
+  return cur;
+}
+
+function toFolder_(fileId) {
+  const folder = formsFolder_();
+  if (!folder) return false;
+  try { DriveApp.getFileById(fileId).moveTo(folder); return true; } catch (err) { Logger.log('폴더로 옮기지 못했어요: ' + err); return false; }
+}
+
+/** 이미 만든 설문지와 응답 시트를 과목 폴더로 옮긴다. 여러 번 실행해도 된다. 주소는 그대로라서 다시 배포하지 않아도 된다. */
+function moveFormsToFolder() {
+  const props = PropertiesService.getScriptProperties();
+  const folder = formsFolder_();
+  if (!folder) return;
+  let n = 0;
+  FORM_DEFS.forEach(function (def) {
+    const raw = props.getProperty('form_' + def.id);
+    if (!raw) return;
+    const f = JSON.parse(raw);
+    if (!f.edit) { Logger.log(def.id + ': 직접 넣은 주소라서 건너뜀.'); return; }
+    try { if (toFolder_(FormApp.openByUrl(f.edit).getId())) n += 1; } catch (err) { Logger.log(def.id + ': ' + err); }
+  });
+  const sheetId = props.getProperty('forms_sheet');
+  if (sheetId && toFolder_(sheetId)) n += 1;
+  Logger.log('"' + folder.getName() + '" 폴더로 ' + n + '개를 옮겼어요.');
+}
+
 /** 아직 만들지 않은 설문지를 만든다. 여러 번 실행해도 된다. */
 function makeForms() {
   const props = PropertiesService.getScriptProperties();
@@ -1314,6 +1369,7 @@ function makeSummary() {
 
 function makeForm_(def, props) {
   const form = FormApp.create(def.title);
+  toFolder_(form.getId());
   form.setDescription(def.desc);
   // 학교 계정에서는 "같은 기관 사용자만"과 "이메일 수집"이 기본으로 켜질 수 있다. 세 학교 학생이 학번만으로 쓰도록 끈다.
   try { form.setRequireLogin(false); } catch (err) { /* 개인 계정에는 이 설정이 없다 */ }
@@ -1354,6 +1410,7 @@ function makeForm_(def, props) {
     let sheetId = props.getProperty('forms_sheet');
     if (!sheetId) {
       sheetId = SpreadsheetApp.create(FORMS_SHEET_NAME).getId();
+      toFolder_(sheetId);
       props.setProperty('forms_sheet', sheetId);
     }
     form.setDestination(FormApp.DestinationType.SPREADSHEET, sheetId);
