@@ -15,10 +15,12 @@ const fallback = (ASSESS_OPEN[no] || '').trim();
 </div>
 <script is:inline>
   (() => {
-    if (window.__assessSwitch) return;
-    window.__assessSwitch = true;
+    // 이 스크립트는 단추 묶음마다 그 자리에서 실행된다. 한 쪽에 단추 묶음이 여럿이면(교사용 첫 쪽의 ①~④)
+    // 앞에서 실행될 때 뒤의 묶음은 아직 없으므로, 전역 표시 대신 묶음마다 '준비됨' 표시를 단다(2026-12-24 고침).
     const ERR = {
       'bad-key': '열쇠가 맞지 않아요.',
+      'google-only': '이 기록 서버는 등록된 교사 구글 계정으로만 열려요. 교사용 쪽에서 구글로 로그인해 주세요.',
+      'auth-expired': '교사 로그인 시간이 지났어요. 쪽을 새로 고쳐 다시 로그인해 주세요.',
       'key-not-set': '기록 서버의 스크립트에 교사용 열쇠(TEACHER_KEY)가 아직 정해지지 않았어요.',
       'unknown-action': '기록 서버의 스크립트가 예전 판이에요. backend/설치 안내.md 의 "수행평가 안내 공개 기능"대로 새 판으로 바꿔 주세요.',
     };
@@ -27,6 +29,8 @@ const fallback = (ASSESS_OPEN[no] || '').trim();
       return res.json();
     };
     document.querySelectorAll('[data-assess-switch]').forEach((box) => {
+      if (box.dataset.asReady) return;
+      box.dataset.asReady = '1';
       const { no, url, fallback } = box.dataset;
       const now = box.querySelector('[data-as-now]');
       const msg = box.querySelector('[data-as-msg]');

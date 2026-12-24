@@ -13,6 +13,12 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.21.2',
+    date: '2026-12-24',
+    title: '수행평가 공개 단추 고침',
+    changes: [['고침', '수행평가 공개 단추 부품을 한 쪽에 여러 개 두어도 모두 동작하게 고치고, 구글 로그인 관련 오류 안내를 더했어요(인피와 같은 부품).']],
+  },
+  {
     v: '1.21.1',
     date: '2026-12-24',
     title: '설문지와 응답 시트를 과목 폴더에 만들기',
