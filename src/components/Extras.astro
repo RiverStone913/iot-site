@@ -7,6 +7,7 @@
 // 기록은 scripts/widgets.js 가 받아 보낸다(extra-log, extra-submit 이벤트). 학번으로 접속하지 않았으면 보내지 않는다.
 import * as EX from '../data/extras.js';
 const { SYNTAX, PAGE_SYNTAX, CHALLENGE } = EX;
+const CH_HELP = EX.CH_HELP || {}; // [2026-12-28] 심화 도전의 단계별 힌트와 예시(과목마다 있으면 쓴다)
 const CH_NOTE = EX.CH_NOTE || '실행해 본 코드와 결과를 붙여 넣어도 돼요.';
 import { pad } from '../lib/url.js';
 
@@ -14,16 +15,21 @@ const { day, period } = Astro.props;
 const page = `d${pad(day)}p${period}`;
 const cards = (PAGE_SYNTAX[page] || []).map((id) => ({ id, ...SYNTAX[id] })).filter((c) => c.title);
 const ch = CHALLENGE[page];
+const help = CH_HELP[page] || null;
+const hints = (help && help.hints) || [];
+// 카드 종류: 코드 문법을 익히는 구문 카드, 코드 없이 개념을 익히는 개념 카드(kind: '개념')
+const nConcept = cards.filter((c) => c.kind === '개념').length;
+const cardWord = nConcept === cards.length ? '개념 카드' : nConcept === 0 ? '구문 카드' : '카드';
 ---
 {(cards.length > 0 || ch) && (
   <section class="extras" data-extras data-extras-page={page} aria-labelledby="extras-h">
     <h2 id="extras-h">더 해 보기: 나에게 맞는 것을 골라요</h2>
-    <p class="extras__lead">오늘 수업이 어려웠다면 <b>기본 다지기</b>로 문법을 다시 익히고, 쉬웠다면 <b>심화 도전</b>에 도전해요. 둘 다 해도 좋아요. 선생님이 피드백할 때 참고해요.</p>
+    <p class="extras__lead">오늘 수업이 어려웠다면 <b>기본 다지기</b>로 개념과 문법을 다시 익히고, 쉬웠다면 <b>심화 도전</b>에 도전해요. 둘 다 해도 좋아요. 선생님이 피드백할 때 참고해요.</p>
     <div class="extras__grid">
       {cards.length > 0 && (
         <details class="extra extra--basic" data-extra-basic>
-          <summary><span class="extra__tag">기본 다지기</span> 구문 카드 {cards.length}장으로 다시 익히기</summary>
-          <p class="extra__note">카드를 펼쳐 설명과 예시를 읽고, 아래 작은 문제로 바로 확인해요. 코드 문제 옆의 <b>구문 도움말</b> 단추로도 여기를 열 수 있어요.</p>
+          <summary><span class="extra__tag">기본 다지기</span> {cardWord} {cards.length}장으로 다시 익히기</summary>
+          <p class="extra__note">{nConcept === cards.length ? '카드를 펼쳐 오늘 배운 개념을 다시 읽고, 아래 작은 문제로 바로 확인해요.' : <>카드를 펼쳐 설명과 예시를 읽고, 아래 작은 문제로 바로 확인해요. 코드 문제 옆의 <b>구문 도움말</b> 단추로도 여기를 열 수 있어요.</>}</p>
           {cards.map((c) => (
             <details class="syn" data-syn={c.id} data-syn-title={c.title}>
               <summary>{c.title}</summary>
@@ -49,6 +55,23 @@ const ch = CHALLENGE[page];
           <summary><span class="extra__tag">심화 도전</span> {ch.title}</summary>
           <div class="extra__task" set:html={ch.task} />
           {ch.starter && <pre class="syn__code"><code>{ch.starter}</code></pre>}
+          {(hints.length > 0 || (help && help.example)) && (
+            <div class="ch-help" data-ch-help>
+              <p class="extra__note">막히면 힌트를 하나씩 열어 보세요. 예시는 쓰는 꼴만 보여 줘요.</p>
+              {hints.length > 0 && (
+                <>
+                  <ol class="ch-hints">{hints.map((h, i) => <li data-ch-hint={String(i + 1)} hidden set:html={h} />)}</ol>
+                  <button type="button" class="btn btn--ghost ch-hint-btn" data-ch-hint-btn data-total={String(hints.length)}>힌트 보기 (0/{hints.length})</button>
+                </>
+              )}
+              {help && help.example && (
+                <details class="ch-ex" data-ch-ex>
+                  <summary>예시 보기</summary>
+                  <div class="ch-ex__body" set:html={help.example} />
+                </details>
+              )}
+            </div>
+          )}
           <label class="extra__label" for={`ch-${page}`}>내 답(코드나 글). {CH_NOTE}</label>
           <textarea id={`ch-${page}`} rows="9" spellcheck="false" maxlength="4000" data-ch-text></textarea>
           <div class="syn__row">
@@ -88,13 +111,29 @@ const ch = CHALLENGE[page];
   .syn__fb[data-state='ok'] { color: var(--green); }
   .syn__fb[data-state='no'] { color: var(--red); }
   .syn__explain { font-size: 0.88rem; color: var(--text-soft); margin: 4px 0 0; }
+  .ch-help { margin: 8px 0 4px; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px dashed var(--line); }
+  .ch-hints { margin: 4px 0 6px; padding-left: 1.4em; font-size: 0.9rem; }
+  .ch-hints li { margin: 3px 0; }
+  .ch-hint-btn { font-size: 0.86rem; padding: 3px 12px; }
+  .ch-ex { margin-top: 6px; font-size: 0.9rem; }
+  .ch-ex > summary { cursor: pointer; font-weight: 600; }
+  .ch-ex__body table { border-collapse: collapse; margin: 6px 0; font-size: 0.86rem; }
+  .ch-ex__body th, .ch-ex__body td { border: 1px solid var(--line); padding: 3px 8px; }
   .syn-help { margin: 6px 0 0; font: inherit; font-size: 0.82rem; padding: 2px 10px; border-radius: 999px; border: 1.5px solid #2f8a5b; background: #fff; color: #2f8a5b; font-weight: 700; cursor: pointer; }
 </style>
 
 <script>
+  import { PFX } from '../scripts/sitedata.js';
   const box = document.querySelector('[data-extras]');
   if (box) {
     const page = box.dataset.extrasPage;
+    // [2026-12-28] 더 해 보기에서 한 것을 이 기기(localStorage)에도 남긴다. 차시 기록 PDF(print/memo)가 읽어 PDF에 넣고,
+    // 인쇄할 때 메모와 함께 기록 서버의 "활동기록" 시트로 보낸다. 학번을 바꾸어 접속하면 widgets.js 가 이 기기 기록과 함께 지운다.
+    const exKey = (k) => `${PFX}:ex:${k}:${page}`;
+    const exGet = (k, d) => { try { return JSON.parse(localStorage.getItem(exKey(k)) || 'null') || d; } catch { return d; } };
+    const exSet = (k, v) => { try { localStorage.setItem(exKey(k), JSON.stringify(v)); } catch { /* 저장이 막힌 환경 */ } };
+    const syn = exGet('syn', { opened: [], pq: {} });
+    const chs = exGet('ch', { text: '', sent: null, hints: 0, ex: false });
     const log = (detail) => window.dispatchEvent(new CustomEvent('extra-log', { detail: { page, label: '', ok: true, right: 0, total: 0, try: 1, hints: 0, ...detail } }));
     const basic = box.querySelector('[data-extra-basic]');
 
@@ -104,6 +143,7 @@ const ch = CHALLENGE[page];
       card.addEventListener('toggle', () => {
         if (!card.open || opened.has(card.dataset.syn)) return;
         opened.add(card.dataset.syn);
+        if (!syn.opened.includes(card.dataset.syn)) { syn.opened.push(card.dataset.syn); exSet('syn', syn); }
         log({ item: `${page}-s-${card.dataset.syn}`, kind: '구문 카드', label: card.dataset.synTitle });
       });
     });
@@ -126,6 +166,7 @@ const ch = CHALLENGE[page];
         if (ok || tries >= 2) ex.hidden = false;
         if (!done) log({ item: `${page}-q-${card.dataset.syn}`, kind: '구문 연습', label: card.dataset.synTitle, ok, right: ok ? 1 : 0, total: 1, try: tries });
         if (ok) done = true;
+        if (syn.pq[card.dataset.syn] !== true) { syn.pq[card.dataset.syn] = ok; exSet('syn', syn); }
       };
       pr.querySelector('[data-syn-check]').addEventListener('click', check);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
@@ -154,9 +195,30 @@ const ch = CHALLENGE[page];
       const ta = adv.querySelector('[data-ch-text]');
       const st = adv.querySelector('[data-ch-state]');
       const say = (t, bad) => { st.textContent = t; st.dataset.state = bad ? 'no' : 'ok'; };
-      const KEY = `extra-ch:${page}`;
-      try { const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (saved) { ta.value = saved.text || ''; } } catch { /* 무시 */ }
-      ta.addEventListener('input', () => { try { sessionStorage.setItem(KEY, JSON.stringify({ text: ta.value })); } catch { /* 무시 */ } });
+      // 쓰던 답은 이 기기에 남긴다(탭을 닫아도, PDF 창을 열어도 남는다)
+      ta.value = chs.text || '';
+      ta.addEventListener('input', () => { chs.text = ta.value; exSet('ch', chs); });
+      // 힌트: 누를 때마다 하나씩 연다. 예시: 펼칠 때 한 번 기록(선생님이 "힌트를 보고 냈는지" 참고)
+      const hbtn = adv.querySelector('[data-ch-hint-btn]');
+      if (hbtn) {
+        const total = Number(hbtn.dataset.total) || 0;
+        let shown = 0;
+        const reveal = () => { for (let i = 1; i <= shown; i += 1) { const li = adv.querySelector(`[data-ch-hint="${i}"]`); if (li) li.hidden = false; } hbtn.textContent = shown >= total ? `힌트를 모두 열었어요 (${shown}/${total})` : `힌트 더 보기 (${shown}/${total})`; if (shown >= total) hbtn.disabled = true; };
+        if (chs.hints > 0) { shown = Math.min(chs.hints, total); reveal(); } // 전에 연 힌트는 다시 보인다
+        hbtn.addEventListener('click', () => {
+          if (shown >= total) return;
+          shown += 1;
+          const li = adv.querySelector(`[data-ch-hint="${shown}"]`);
+          if (li) li.hidden = false;
+          hbtn.textContent = shown >= total ? `힌트를 모두 열었어요 (${shown}/${total})` : `힌트 더 보기 (${shown}/${total})`;
+          if (shown >= total) hbtn.disabled = true;
+          chs.hints = Math.max(chs.hints || 0, shown); exSet('ch', chs);
+          log({ item: `${page}-s-chhint-${shown}`, kind: '심화 힌트', label: adv.dataset.chTitle });
+        });
+      }
+      const ex = adv.querySelector('[data-ch-ex]');
+      let exLogged = false;
+      if (ex) ex.addEventListener('toggle', () => { if (ex.open && !exLogged) { exLogged = true; chs.ex = true; exSet('ch', chs); log({ item: `${page}-s-chex`, kind: '심화 예시', label: adv.dataset.chTitle }); } });
       let openedAdv = false;
       adv.addEventListener('toggle', () => { if (adv.open && !openedAdv) { openedAdv = true; log({ item: `${page}-s-challenge`, kind: '심화 열기', label: adv.dataset.chTitle }); } });
       adv.querySelector('[data-ch-submit]').addEventListener('click', () => {
@@ -164,6 +226,7 @@ const ch = CHALLENGE[page];
         if (text.length < 5) { say('내용을 조금 더 써 주세요.', true); return; }
         say('보내는 중…');
         window.dispatchEvent(new CustomEvent('extra-submit', { detail: { page, title: adv.dataset.chTitle, text, done: (d) => {
+          if (d && d.ok) { chs.text = ta.value; chs.sent = new Date().toISOString(); exSet('ch', chs); }
           if (d && d.ok) say(`냈어요(${new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}). 고쳐서 다시 내도 돼요.`);
           else if (d && d.error === 'no-who') say('먼저 이 쪽 위에서 학번으로 접속해 주세요.', true);
           else if (d && d.error === 'teacher') say('교사용 기기에서는 내지 않아요.', true);

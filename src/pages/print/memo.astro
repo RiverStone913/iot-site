@@ -6,9 +6,15 @@ import Base from '../../layouts/Base.astro';
 import { memos, sheets } from '../../lib/memos.js';
 import { lessons } from '../../data/course.js';
 import { u } from '../../lib/url.js';
+import * as EX from '../../data/extras.js';
 
 const titles = Object.fromEntries(lessons.map((l) => [`${l.day}-${l.period}`, l.title]));
-const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('') });
+// [2026-12-28] 차시 끝 "더 해 보기"(기본 다지기 카드, 심화 도전)도 이 기기에 남은 것을 PDF에 넣는다. 쪽마다 카드 이름과 심화 과제 제목.
+const ex = {};
+for (const pg of new Set([...Object.keys(EX.PAGE_SYNTAX || {}), ...Object.keys(EX.CHALLENGE || {})])) {
+  ex[pg] = { cards: (EX.PAGE_SYNTAX[pg] || []).filter((id) => EX.SYNTAX[id]).map((id) => ({ id, t: EX.SYNTAX[id].title })), ch: (EX.CHALLENGE[pg] || {}).title || '' };
+}
+const data = JSON.stringify({ memos, sheets, titles, ex, days: u('days/'), base: u('') });
 ---
 <Base title="오늘의 기록 모아 PDF로 저장" description="이 기기에 적은 메모와 활동지를 하루나 한 교시씩 모아 인쇄하거나 PDF로 저장해요." noindex={true} wide={true} crumbs={[{ label: '기록 모아 저장' }]}>
   <div class="ws-screen">
@@ -19,6 +25,10 @@ const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('
       <legend>PDF에 넣을 활동지</legend>
       <div data-mm-pick-list></div>
       <small>활동지 쪽에서 이미 PDF로 올린 활동지는 빼도 돼요.</small>
+    </fieldset>
+    <fieldset class="mm-pick" data-mm-expick hidden>
+      <legend>더 해 보기</legend>
+      <label><input type="checkbox" data-mm-exon checked> 더 해 보기(기본 다지기, 심화 도전)에서 한 것도 넣기</label>
     </fieldset>
     <div class="ws-tools">
       <button type="button" class="btn" data-mm-print>인쇄 / PDF로 저장</button>
@@ -79,7 +89,7 @@ const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('
 
 <script is:inline define:vars={{ data }}>
   (async () => {
-    const { memos, sheets, titles, days, base } = JSON.parse(data);
+    const { memos, sheets, titles, ex, days, base } = JSON.parse(data);
     const q = new URLSearchParams(location.search);
     const day = Number(q.get('day'));
     const period = q.get('period') ? Number(q.get('period')) : null;
@@ -96,7 +106,22 @@ const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('
     const inRange = (x) => x.day === day && (period === null || x.period === period);
     const mList = memos.filter(inRange);
     const sList = sheets.filter(inRange);
-    if (!day || (mList.length === 0 && sList.length === 0)) return;
+    // 더 해 보기: 이 기기에 남은 것이 있는 차시만(하지 않은 학생에게는 칸을 만들지 않는다)
+    const exRead = (k, pg) => { try { return JSON.parse(get(`ex:${k}:${pg}`) || 'null'); } catch { return null; } };
+    const eList = [];
+    for (const [pg, info] of Object.entries(ex)) {
+      const m = pg.match(/^d(\d\d)p(\d)$/);
+      const x = { day: Number(m[1]), period: Number(m[2]) };
+      if (!inRange(x)) continue;
+      const syn = exRead('syn', pg) || { opened: [], pq: {} };
+      const ch = exRead('ch', pg) || {};
+      const opened = (syn.opened || []).filter((id) => info.cards.some((c) => c.id === id)).length;
+      const pqIds = Object.keys(syn.pq || {});
+      const text = String(ch.text || '').trim();
+      if (!opened && !pqIds.length && !text && !ch.sent) continue;
+      eList.push({ ...x, info, opened, pqN: pqIds.length, pqOk: pqIds.filter((id) => syn.pq[id] === true).length, text, sent: ch.sent || null, hints: ch.hints || 0, sawEx: !!ch.ex });
+    }
+    if (!day || (mList.length === 0 && sList.length === 0 && eList.length === 0)) return;
 
     const name = period ? `${day}일차 ${period}교시` : `${day}일차`;
     document.title = `${name} 기록 모음`;
@@ -110,7 +135,7 @@ const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('
     const sheetData = (s) => { try { return JSON.parse(get('ws:' + s.key) || 'null'); } catch { return null; } };
     const hasText = (d) => d && Object.values(d).some((v) => (typeof v === 'string' ? v.trim() !== '' : v === true));
 
-    const periods = [...new Set([...mList, ...sList].map((x) => x.period))].sort((a, b) => a - b);
+    const periods = [...new Set([...mList, ...sList, ...eList].map((x) => x.period))].sort((a, b) => a - b);
     const body = $('[data-mm-body]');
     body.innerHTML = periods.map((p) => `<div class="mm__period" data-mm-p="${p}"><h3>${p}교시 · ${esc(titles[`${day}-${p}`] || '')}</h3></div>`).join('');
 
@@ -188,10 +213,29 @@ const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('
       if (v) written += 1;
       $(`[data-mm-p="${m.period}"]`).insertAdjacentHTML('beforeend', `<section class="mm__item"><p class="mm__q">${esc(m.label)}</p><div class="mm__a${v ? '' : ' is-empty'}">${v ? esc(v) : '(쓰지 않음)'}</div></section>`);
     });
+    // 더 해 보기 칸: 기본 다지기는 한 줄 요약, 심화 도전은 쓴 답과 낸 여부·힌트 쓴 수
+    eList.forEach((e) => {
+      const lines = [];
+      if (e.info.cards.length && (e.opened || e.pqN)) lines.push(`기본 다지기: 카드 ${e.info.cards.length}장 가운데 ${e.opened}장을 펼쳐 봄${e.pqN ? ` · 바로 해 보기 ${e.pqN}개 가운데 ${e.pqOk}개 맞힘` : ''}`);
+      let chHtml = '';
+      if (e.info.ch && (e.text || e.sent)) {
+        const sentTxt = e.sent ? `선생님께 냄(${new Date(e.sent).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })})` : '아직 내지 않음';
+        const helpTxt = [e.hints ? `힌트 ${e.hints}개 열어 봄` : '힌트 쓰지 않음', e.sawEx ? '예시 봄' : ''].filter(Boolean).join(', ');
+        lines.push(`심화 도전 「${e.info.ch}」: ${sentTxt} · ${helpTxt}`);
+        if (e.text) chHtml = `<div class="mm__ex-text">${esc(e.text)}</div>`;
+      }
+      if (!lines.length) return;
+      $(`[data-mm-p="${e.period}"]`).insertAdjacentHTML('beforeend', `<section class="mm__item mm__ex" data-mm-ex><p class="mm__q">더 해 보기</p><div class="mm__a">${lines.map((l) => `<p class="mm__ex-line">${esc(l)}</p>`).join('')}${chHtml}</div></section>`);
+    });
+    if (eList.length) {
+      $('[data-mm-expick]').hidden = false;
+      $('[data-mm-exon]').addEventListener('change', (ev) => { document.querySelectorAll('[data-mm-ex]').forEach((x) => { x.hidden = !ev.target.checked; }); syncPeriods(); });
+    }
     const parts = [];
     if (sList.length) parts.push(`활동지 ${sList.length}장 가운데 ${sheetsWritten}장`);
     if (mList.length) parts.push(`메모 ${mList.length}칸 가운데 ${written}칸`);
-    $('[data-mm-count]').textContent = `${parts.join(', ')}을 이 PC에서 썼어요.`;
+    if (eList.length) parts.push(`더 해 보기 ${eList.length}개 교시`);
+    $('[data-mm-count]').textContent = `이 PC에서 쓴 것: ${parts.join(', ')}.`;
     syncPeriods();
     document.body.dataset.mmReady = '1';
 
@@ -208,6 +252,8 @@ const data = JSON.stringify({ memos, sheets, titles, days: u('days/'), base: u('
   .mm-pick legend { font-weight: 700; padding: 0 4px; }
   .mm-pick label { display: block; margin: 4px 0; cursor: pointer; }
   .mm-pick small { color: var(--text-soft); }
+  .mm__ex-line { margin: 0 0 1mm; }
+  .mm__ex-text { margin-top: 2mm; padding: 2mm 3mm; border-left: 2px solid #999; white-space: pre-wrap; font-family: var(--mono, ui-monospace, monospace); font-size: 9.5pt; }
   .ws { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 12mm 12mm 10mm; margin: 18px auto; max-width: 210mm; color: #111; font-size: 11pt; line-height: 1.5; }
   .ws__head { display: flex; flex-wrap: wrap; gap: 4mm 8mm; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 4mm; margin-bottom: 5mm; }
   .ws__sub { margin: 0; font-size: 9.5pt; color: #444; }
