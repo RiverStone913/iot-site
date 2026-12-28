@@ -527,3 +527,160 @@ export const CHALLENGE = {
     check: "명령 시각 저장(millis), 경과 비교, 상태 바뀔 때 알림",
   },
 };
+
+// ② 심화 도전마다 CH_HELP[쪽] = { hints: [단계별 힌트 1~3개], example: 예시(HTML) } — 학생이 눌러야 보인다. (2026-12-28, 데이터 과학과 같은 틀)
+// 힌트는 그 교시까지 실습에서 쓴 이름과 함수만 쓴다. 예시는 꼴만 보여 주고 답을 그대로 주지 않는다.
+export const CH_HELP = {
+  d01p3: {
+    hints: [
+      `점 하나: 켜고 <code>delay(200)</code> → 끄고 <code>delay(200)</code>. 선 하나는 켜는 시간만 600이에요.`,
+      `이것을 <code>void dot() { … }</code>, <code>void dash() { … }</code>로 묶어 setup과 loop 바깥에 둬요.`,
+      `loop 안에서 내 이니셜 차례대로 dot()과 dash()를 부르고, 글자가 끝날 때 <code>delay(1000)</code>`,
+    ],
+    example: `<p>K = 선 점 선 → <code>dash(); dot(); dash(); delay(1000);</code><br>모스 부호 표는 수업 쪽 SOS 힌트 근처나 인터넷의 "모스 부호 알파벳"을 보고 내 글자만 찾아요.</p>`,
+  },
+  d02p2: {
+    hints: [
+      `LED 상태를 기억할 변수를 맨 위에 둬요: <code>int on = 0;</code> — '1'에서 1, '2'에서 0으로 바꿔요.`,
+      `<code>if (data == '3')</code>에서 for로 세 번 켜고 끄기, <code>if (data == '?')</code>에서 on 값으로 ON/OFF를 출력해요.`,
+      `기록 줄은 지금처럼 <code>Serial.print(millis()); Serial.print(","); Serial.println(on);</code> 꼴을 그대로 써요.`,
+    ],
+    example: `<p>1 → 켜짐(기록 3512,1) / ? → ON / 3 → 세 번 깜박인 뒤 원래 상태로 / 2 → 꺼짐(기록 8120,0)</p>`,
+  },
+  d02p3: {
+    hints: [
+      `<code>char mode = 'D';</code>를 맨 위에 둬요. 받은 글자가 'N'이나 'D'면 mode에 넣어요.`,
+      `loop는 <code>if (mode == 'N') { 노란불 깜박이기 } else { 원래 신호등 }</code>으로 나눠요.`,
+      `원래 신호등은 delay가 길어서 그 사이 받은 명령은 다음 바퀴에 반영돼요. 얼마나 늦는지 시험해 적어요.`,
+    ],
+    example: `<p>N → (지금 신호가 끝난 뒤) 노란불만 1초 켜짐·1초 꺼짐 되풀이 → D → 빨강부터 다시</p>`,
+  },
+  d03p2: {
+    hints: [
+      `실습의 토글처럼 <code>last</code>로 "누른 순간"(HIGH → LOW)만 잡아요.`,
+      `누른 순간이 왔을 때 기다리는 중이 아니면 <code>first = millis();</code>로 시각을 적고 기다리기 시작해요. 기다리는 중이었다면 <code>millis() - first &lt; 1000</code>인지 봐요.`,
+      `1초 안이면 LED를 토글하고 기다리기를 끝내요. 누르지 않은 채 1초가 지나면 기다리기만 끝내요(없던 일).`,
+    ],
+    example: `<p>딸깍 딸깍(0.4초 사이) → LED 켜짐 / 딸깍 … 2초 뒤 딸깍 → 아무 일 없음(두 번째가 새 첫 누름)</p>`,
+  },
+  d03p3: {
+    hints: [
+      `방문 수 변수 <code>int visit = 0;</code>. 초인종을 누른 순간마다 1 늘려요.`,
+      `<code>for (int i = 0; i &lt; visit; i++)</code>로 <code>notes[i]</code>를 차례로 연주해요.`,
+      `8 다음은 1로: <code>visit = visit % 8 + 1;</code>처럼 늘리면 1, 2, …, 8, 1, …`,
+    ],
+    example: `<p>3번째 방문 → notes[0], notes[1], notes[2] → 도 레 미<br>9번째 방문 → 다시 도</p>`,
+  },
+  d04p2: {
+    hints: [
+      `가변저항 값이 50 미만이면 자연풍, 아니면 지금처럼 map으로 속도를 정해요: <code>if (pot &lt; 50) { … } else { … }</code>`,
+      `자연풍: <code>for (int s = 80; s &lt;= 255; s += 5)</code>로 올리고, 같은 꼴로 내려요. 걸음마다 <code>analogWrite(MOTOR, s); delay(30);</code>`,
+      `멈추지 않는 가장 낮은 값은 analogWrite 값을 조금씩 줄여 가며 시리얼에 찍어 찾아요.`,
+    ],
+    example: `<p>잰 값 예: 70에서는 멈춤, 80부터 돎 → 자연풍 아래 끝 80</p>`,
+  },
+  d05p2: {
+    hints: [
+      `밝을 때, 해 질 무렵, 어두울 때 값을 몇 번씩 재어 적고 그 사이에 경계 두 개를 정해요.`,
+      `<code>if (light &gt; A) { 끔 } else if (light &gt; B) { 약하게 } else { 강하게 }</code> — 큰 쪽부터 견줘요(센서 방향에 따라 부등호가 반대일 수 있어요).`,
+      `약하게·강하게는 <code>analogWrite(LED, 60)</code>, <code>analogWrite(LED, 255)</code>처럼 값만 달라요.`,
+    ],
+    example: `<p>잰 값 예: 밝음 700~760, 어스름 380~450, 어둠 120~180 → 경계 600, 300</p>`,
+  },
+  d05p3: {
+    hints: [
+      `기준값을 정할 때 쓴 값은 빼고, 새로 10개(밝다 5, 어둡다 5)를 재요.`,
+      `틀림은 두 가지예요: 헛켜짐(밝은데 켬), 놓침(어두운데 안 켬). 표에 따로 세요.`,
+      `GAP을 넣으면 경계 근처 값에서 무엇이 달라지는지(켜졌다 꺼졌다 하는지) 같은 10개로 다시 봐요.`,
+    ],
+    example: `<table><tr><th></th><th>켬</th><th>안 켬</th></tr><tr><td>어둡다(5)</td><td>○</td><td>○ (놓침)</td></tr><tr><td>밝다(5)</td><td>○ (헛켜짐)</td><td>○</td></tr></table>`,
+  },
+  d06p2: {
+    hints: [
+      `맨 위에 <code>const int FAR = 60;</code>, <code>const int NEAR = 30;</code>. 소리 판단과 불빛 판단이 이 이름만 써요.`,
+      `차례: <code>if (cm == 0) 모두 끄기 else if (cm &lt; NEAR) 빨강 else if (cm &lt; FAR) 노랑 else 초록</code> — 0을 맨 먼저 걸러요.`,
+      `소리 간격도 같은 if 안에서 정하면 기준이 어긋나지 않아요.`,
+    ],
+    example: `<p>cm 45 → 노랑 + 느린 삐삐 / cm 20 → 빨강 + 빠른 삐삐 / cm 0(못 잼) → 모두 끔</p>`,
+  },
+  d06p3: {
+    hints: [
+      `① 평균: 수업의 <code>smooth(readCm())</code> 값으로 판단해요.`,
+      `② 연속: <code>if (cm &lt; NEAR) count++; else count = 0;</code> → <code>count &gt;= 3</code>이면 경보.`,
+      `같은 시험(빨리 스치기 5번, 머물기 5번)을 두 방법에 똑같이 하고, 헛경보·놓침·늦음을 표로 세요.`,
+    ],
+    example: `<table><tr><th>방법</th><th>헛경보(스치기 5)</th><th>놓침(머물기 5)</th><th>늦음</th></tr><tr><td>평균</td><td>○</td><td>○</td><td>○</td></tr><tr><td>연속 3번</td><td>○</td><td>○</td><td>○</td></tr></table>`,
+  },
+  d07p2: {
+    hints: [
+      `젖은 흙, 적당한 흙, 마른 흙에서 값을 재어 경계 두 개를 정하고 if / else if / else로 세 색을 켜요.`,
+      `"마름이 연속 3번"은 6일차의 연속 조건을 그대로: <code>if (마름) count++; else count = 0;</code> → <code>count == 3</code>일 때 tone 한 번.`,
+      `DHT11은 읽기 실패가 있어요. <code>isnan(humi)</code>이면 그 줄은 건너뛰고 기록해요.`,
+    ],
+    example: `<p>기록 예: 412,55 (수분, 습도) / 680,54 / 690,nan → 건너뜀<br>마름 3번째에만 삐 — 4번째부터는 소리 없음</p>`,
+  },
+  d07p3: {
+    hints: [
+      `새 점마다 모든 점까지의 거리를 재고, 가까운 차례로 K개를 골라요(수업의 classify와 같은 방법).`,
+      `K = 1, 3, 5로 바꿔 판단 결과를 표에 적고, 결과가 바뀐 점은 가까운 이웃들이 어떤 쪽인지 들어 설명해요.`,
+      `K가 짝수면 두 쪽이 같은 수(2:2)가 될 수 있어요. 그때 어떻게 정할지가 문제예요.`,
+    ],
+    example: `<table><tr><th>새 점</th><th>K=1</th><th>K=3</th><th>K=5</th></tr><tr><td>(○, ○)</td><td>마름</td><td>촉촉</td><td>촉촉</td></tr></table><p>바뀐 까닭 예: 가장 가까운 한 점은 마름이지만, 그다음 두 점이 촉촉이라서</p>`,
+  },
+  d08p2: {
+    hints: [
+      `그림 3장을 수업의 heart처럼 <code>byte walk1[8] = { … };</code>로 하나씩 만들어요.`,
+      `수업의 <code>show(walk1); delay(간격);</code> → walk2 → walk3 차례로 불러요.`,
+      `간격은 <code>map(light, 어두운값, 밝은값, 600, 150)</code>처럼 어두울수록 커지게 정해요.`,
+    ],
+    example: `<p>밝을 때 0.15초마다 장면 바뀜 → 손으로 센서를 가리면 0.6초마다 바뀜</p>`,
+  },
+  d08p3: {
+    hints: [
+      `버튼은 3일차의 토글처럼 누른 순간만 잡고, <code>int page = 0;</code>을 0 ↔ 1로 바꿔요.`,
+      `<code>if (page == 0)</code>이면 DARK/BRIGHT, 아니면 값·기준값·차이(<code>abs(값 - 기준값)</code>)를 써요.`,
+      `화면을 바꿀 때 <code>lcd.clear()</code>를 하거나 줄 끝에 빈칸을 붙여 전 화면 글자가 남지 않게 해요.`,
+    ],
+    example: `<p>결과 화면: DARK<br>근거 화면: V:312 L:500 / D:188</p>`,
+  },
+  d09p2: {
+    hints: [
+      `수업의 10번 재기 for 안에서 이미 <code>low</code>, <code>high</code>를 구해요.`,
+      `차이는 값이 아니라 온도로 견줘요: <code>toCelsius(high) - toCelsius(low) &gt; 1.0</code>`,
+      `크면 온도를 찍는 줄 뒤에 <code>Serial.print(" UNSTABLE")</code>. 손을 가까이 대거나 선을 흔들며 언제 뜨는지 봐요.`,
+    ],
+    example: `<p>출력 예: 23.4 / 23.6 / 25.1 UNSTABLE (센서에 손가락이 닿았을 때)</p>`,
+  },
+  d10p2: {
+    hints: [
+      `<code>bool dark = false;</code>로 지금 상태를 기억해요.`,
+      `밝다가 어두워지는 순간(<code>!dark</code>이고 값이 어두운 기준 밖)에만 <code>BTSerial.println("DARK!")</code> 하고 dark를 true로.`,
+      `여유 구간: 어두워지는 기준과 밝아지는 기준을 GAP만큼 떨어뜨려요(예: 500 − 30, 500 + 30).`,
+    ],
+    example: `<p>값이 520 → 490 → 510 → 465 → DARK! 한 번(465에서) → 다시 밝아져 535 넘을 때 BRIGHT! 한 번</p>`,
+  },
+  d10p3: {
+    hints: [
+      `① 보드 판단: 보드가 값을 읽고 스스로 LED를 켜요. 보내는 것은 기록뿐이에요.`,
+      `② 밖에서 판단: 보드는 값만 보내고, 밖에서 'L'(켜) / 'O'(꺼) 같은 글자를 돌려받아 그대로 해요.`,
+      `연결을 끊고 센서를 가려 보며 두 버전이 어떻게 움직이는지 표에 적어요.`,
+    ],
+    example: `<table><tr><th>버전</th><th>연결 끊김 때</th><th>좋은 점</th><th>아쉬운 점</th></tr><tr><td>보드 판단</td><td>○</td><td>○</td><td>○</td></tr><tr><td>밖에서 판단</td><td>○</td><td>○</td><td>○</td></tr></table>`,
+  },
+  d11p1: {
+    hints: [
+      `<code>int angle = 0;</code>으로 지금 각도를 기억해요.`,
+      `목표 각도(내림 90, 올림 0 등)를 정하고, loop마다 <code>if (angle &lt; target) angle++; else if (angle &gt; target) angle--;</code> 뒤 <code>servo.write(angle); delay(15);</code>`,
+      `목표는 기준값 ± GAP으로 정해요: 아주 밝을 때만 내리고, 꽤 어두워져야 올려요.`,
+    ],
+    example: `<p>밝아짐 → 가리개가 1도씩 1.5초쯤 걸려 내려감 / 경계 근처 값에서는 그대로 있음</p>`,
+  },
+  d11p2: {
+    hints: [
+      `'D'나 'U'를 받을 때 <code>manual = true;</code>와 함께 <code>manualAt = millis();</code>로 시각을 적어요.`,
+      `<code>if (manual &amp;&amp; millis() - manualAt &gt; 10000)</code>이면 자동으로 돌아가요.`,
+      `돌아가는 그 순간에만 <code>BTSerial.println("AUTO")</code>를 보내고 manual을 false로.`,
+    ],
+    example: `<p>D → 가리개 내림(수동) → 10초 뒤 AUTO 알림 → 다시 조도로 자동 판단<br>필요한 까닭 예: 수동으로 바꾼 걸 잊고 나가도 하루 종일 그대로 있지 않게</p>`,
+  },
+};
