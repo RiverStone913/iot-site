@@ -77,7 +77,7 @@ const quoteList = (list, max = 3) => list.slice(0, max).map(quote).join(', ') + 
  * 수업(차시) 하나의 피드백 초안(해요체, 숫자 없이). 매 수업 뒤에 쓴다 [사용자 2026-12-17].
  * a: { name: '이 수업의 이름', brief: '배운 것(성취기준 짧은 이름)', has: 기록이 있는가, total, n, ok, first,
  *      wrong: [틀린 채 끝난 문제의 내용], leaned: [힌트를 보고 맞힌 문제의 내용], retried: [힌트 없이 여러 번 만에 맞힌 문제의 내용],
- *      extra: { basic, cards, pq, pok, help, ch, hasSyn, hasCh } (더 해 보기) }
+ *      extra: { basic, cards, pq, pok, help, ch, hasSyn, hasCh, chHints, chEx } (더 해 보기; chHints 심화 힌트 연 수, chEx 예시 본 수) }
  */
 export function draftLesson(a) {
   if (!a.has) return `■ ${a.name}: 이번 수업의 기록이 아직 없어요. 수업 쪽을 열어 문제를 풀어 봐요.`;
@@ -91,10 +91,11 @@ export function draftLesson(a) {
   if (a.total && a.n < a.total) lines.push('■ 아직 풀지 않은 문제가 있어요. 수업 쪽을 다시 열어 마저 풀어 봐요.');
   // 더 해 보기(학생이 차시 끝에서 스스로 고름) [사용자 2026-12-17]
   const x = a.extra || {};
-  if (x.ch) lines.push(`■ 심화 도전: 「${x.hasCh}」 과제를 스스로 골라 냈어요. 선생님이 읽어 볼게요.`);
+  if (x.ch) lines.push(`■ 심화 도전: 「${x.hasCh}」 과제를 스스로 골라 냈어요.${x.chHints || x.chEx ? ' 힌트를 활용해 끝까지 해낸 점이 좋아요. 다음에는 힌트를 하나 덜 열고 도전해 봐요.' : ''} 선생님이 읽어 볼게요.`);
+  else if (x.hasCh && (x.chHints || x.chEx)) lines.push(`■ 심화 도전 「${x.hasCh}」의 힌트까지 살펴봤어요. 생각한 것을 코드나 글로 정리해 내 봐요.`);
   if (x.basic) lines.push(`■ 기본 다지기: 구문 카드로 문법을 스스로 다시 익혔어요.${x.pq && x.pok < x.pq ? ' 틀린 구문 연습은 예시 코드를 한 줄씩 따라가며 한 번 더 해 봐요.' : ''}`);
   const did = a.n && a.first / a.n >= GOOD && !a.wrong.length;
-  if (did && x.hasCh && !x.ch) lines.push(`■ 다음에는 차시 끝의 '심화 도전'(「${x.hasCh}」)에 도전해 봐요.`);
+  if (did && x.hasCh && !x.ch && !x.chHints && !x.chEx) lines.push(`■ 다음에는 차시 끝의 '심화 도전'(「${x.hasCh}」)에 도전해 봐요.`);
   if (a.has && !did && x.hasSyn && !x.basic) lines.push("■ 어려웠던 문법은 차시 끝의 '기본 다지기' 구문 카드로 다시 익혀 봐요.");
   return lines.join('\n');
 }

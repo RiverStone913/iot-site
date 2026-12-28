@@ -72,7 +72,7 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
           <div data-fb-ch-list></div>
         </div>
       </div>
-      <p class="an-legend">수업 결과 표의 <b>더 해 보기</b> 칸은 학생이 차시 끝에서 스스로 고른 것이에요: 기본 다지기(구문 카드를 편 수 · 구문 연습 맞힌 수/한 수 · 코드 문제에서 구문 도움말을 연 수), 심화 도전(낸 횟수). 규칙·AI 초안도 이것을 반영해요.</p>
+      <p class="an-legend">수업 결과 표의 <b>더 해 보기</b> 칸은 학생이 차시 끝에서 스스로 고른 것이에요: 기본 다지기(구문 카드를 편 수 · 구문 연습 맞힌 수/한 수 · 코드 문제에서 구문 도움말을 연 수), 심화 도전(낸 횟수, 괄호 안은 연 힌트 수와 예시를 봤는지). 규칙·AI 초안도 이것을 반영해요.</p>
       <p class="an-legend">"초안 만들기"를 누르면 이 반 학생마다 고른 범위의 요약으로 <b>규칙 피드백 초안</b>이 한 건씩 쌓여요. 읽고 고친 뒤 <b>승인</b>하고, <b>공개</b>하면 학생의 "내 학습 현황"에 보여요. 승인할 때 공개 날짜를 넣으면 그날부터 저절로 보여요. <b>보관</b>은 지우지 않고 숨겨요.</p>
       <div class="mon-form">
         <button type="button" class="btn" data-fb-make>이 반 피드백 초안 만들기</button>
@@ -215,22 +215,25 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
   const STD_OF = JSON.parse(root.dataset.stdof);
   const UNITS = JSON.parse(root.dataset.units);
   const EXTRA = JSON.parse(root.dataset.extras || '{}'); // 쪽 → { syn, ch }
-  const EXTRA_KINDS = ['구문 카드', '구문 연습', '구문 도움', '심화 열기'];
+  const EXTRA_KINDS = ['구문 카드', '구문 연습', '구문 도움', '심화 열기', '심화 힌트', '심화 예시'];
   let chOf = {}; // 학교|학번|쪽 → { at, title, count } (심화 제출, 가장 나중 것)
   /** 학생 한 명의 그 차시들 "더 해 보기" 기록 */
   function extraOfStudent(s, ids) {
-    const x = { cards: 0, pq: 0, pok: 0, help: 0, opened: 0, ch: null, hasSyn: false, hasCh: '' };
+    const x = { cards: 0, pq: 0, pok: 0, help: 0, opened: 0, chHints: 0, chEx: 0, ch: null, hasSyn: false, hasCh: '' };
     ids.forEach((id) => {
       const k = s.rows[id]?.kinds || {};
       x.cards += (k['구문 카드'] || [0])[0]; x.pq += (k['구문 연습'] || [0])[0]; x.pok += (k['구문 연습'] || [0, 0])[1];
       x.help += (k['구문 도움'] || [0])[0]; x.opened += (k['심화 열기'] || [0])[0];
+      x.chHints += (k['심화 힌트'] || [0])[0]; x.chEx += (k['심화 예시'] || [0])[0]; // [2026-12-28] 심화 도전에서 연 힌트 수, 예시를 본 차시 수
       const c = chOf[`${s.school}|${s.sid}|${id}`]; if (c && (!x.ch || c.at > x.ch.at)) x.ch = c;
       if (EXTRA[id]?.syn) x.hasSyn = true; if (EXTRA[id]?.ch) x.hasCh = EXTRA[id].ch;
     });
     x.basic = x.cards + x.pq + x.help > 0;
     return x;
   }
-  const extraText = (x) => [x.basic ? `기본 다지기: 카드 ${x.cards}${x.pq ? ` · 연습 ${x.pok}/${x.pq}` : ''}${x.help ? ` · 도움말 ${x.help}` : ''}` : '', x.ch ? `심화 제출${x.ch.count > 1 ? `(${x.ch.count}번)` : ''}` : x.opened ? '심화 열어 봄' : ''].filter(Boolean).join(' / ');
+  const extraText = (x) => [x.basic ? `기본 다지기: 카드 ${x.cards}${x.pq ? ` · 연습 ${x.pok}/${x.pq}` : ''}${x.help ? ` · 도움말 ${x.help}` : ''}` : '', x.ch ? `심화 제출${x.ch.count > 1 ? `(${x.ch.count}번)` : ''}${chHelpText(x)}` : x.opened ? `심화 열어 봄${chHelpText(x)}` : ''].filter(Boolean).join(' / ');
+  /** 심화 도전에서 힌트·예시를 쓴 정도 [2026-12-28] */
+  function chHelpText(x) { const t = [x.chHints ? `힌트 ${x.chHints}` : '', x.chEx ? '예시 봄' : ''].filter(Boolean).join(' · '); return t ? ` (${t})` : ''; }
   const STD_BRIEF_OF = Object.fromEntries(STDS.map((d) => [d.code, d.brief || '']));
   const STD_BY = Object.fromEntries(STDS.map((d) => [d.code, d]));
   /** 차시의 성취기준 [{ code, label, text, brief }] */
@@ -653,7 +656,8 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
     if (x.hasSyn || x.hasCh) {
       out.push('', '더 해 보기(학생이 스스로 고르는 것):');
       if (x.hasSyn) out.push(x.basic ? `- 기본 다지기: 구문 카드를 펴 봄 ${x.cards}장${x.pq ? `, 구문 연습 ${x.pq}개 가운데 ${x.pok}개 맞힘` : ''}${x.help ? `, 코드 문제에서 구문 도움말을 ${x.help}번 엶` : ''}` : '- 기본 다지기(구문 카드): 쓰지 않음');
-      if (x.hasCh) out.push(x.ch ? `- 심화 도전 「${x.hasCh}」: 제출함(글은 아래)` : `- 심화 도전 「${x.hasCh}」이 있음: 내지 않음${x.opened ? '(열어 보기는 함)' : ''}`);
+      if (x.hasCh) out.push((x.ch ? `- 심화 도전 「${x.hasCh}」: 제출함(글은 아래)` : `- 심화 도전 「${x.hasCh}」이 있음: 내지 않음${x.opened ? '(열어 보기는 함)' : ''}`)
+        + (x.chHints || x.chEx ? `, 단계별 힌트 ${x.chHints}개를 열어 봄${x.chEx ? ', 예시도 봄' : ''}` : (x.ch ? ', 힌트·예시 없이 냄' : '')));
     }
     out.push('', '규칙으로 정리한 요약:', draftLesson(lessonOf(s, sc)));
     return out.join('\n');
@@ -803,6 +807,9 @@ const units = days.filter((d) => (d.periods || []).length).map((d) => ({
           const kk = kinds[k] || (kinds[k] = [0, 0]); kk[0] += 1; if (good) kk[1] += 1;
           watch.push([`${p.id}-${q}`, `${k} 문항 ${q}`, good ? 1 : 0, t, h, once ? 1 : 0, k]);
         }
+        // 더 해 보기도 조금(카드 펼침, 심화 열기·힌트·예시) [2026-12-28]
+        if (EXTRA[p.id]?.syn && rnd() < 0.4) kinds['구문 카드'] = [1 + Math.floor(rnd() * 2), 0];
+        if (EXTRA[p.id]?.ch && rnd() < 0.35) { kinds['심화 열기'] = [1, 0]; const hh = Math.floor(rnd() * 3); if (hh) kinds['심화 힌트'] = [hh, 0]; if (rnd() < 0.3) kinds['심화 예시'] = [1, 0]; }
         rows.push({ school: '예시', sid, page: p.id, std: (p.stds || []).join(','), n, ok, first, tries, hinted, hints, last: Date.now() - Math.floor(rnd() * 9e8), kinds, watch });
       });
     }
