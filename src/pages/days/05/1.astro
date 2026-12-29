@@ -26,6 +26,7 @@ const activeItems = [
   { text: '온도 센서: 주변의 열에 따라 저항이 변한다', answer: 0 },
   { text: '자동차의 레이더: 전파를 쏘아 앞차와의 거리를 잰다', answer: 1 },
 ];
+import AdcSim from '../../../components/AdcSim.astro';
 ---
 <Lesson
   day={5}
@@ -115,7 +116,9 @@ const activeItems = [
     교실 온도는 천천히 변해요. 필요 이상으로 자주 뽑으면 데이터만 늘어요. 3일차의 "전처리 및 압축"이 필요한 까닭이기도 해요. 무엇을 재느냐에 따라 알맞은 간격이 달라요.
   </Quiz>
 
-  <h2 id="dac">거꾸로: D/A 변환과 액추에이터</h2>
+  <AdcSim id="d05p1-adc" />
+
+<h2 id="dac">거꾸로: D/A 변환과 액추에이터</h2>
   <p><span class="term">D/A 변환기</span>(DAC)는 반대로 디지털 값을 아날로그 신호로 바꿔요. 판단한 결과를 세상에 돌려줄 때 써요. 이렇게 시스템을 움직이거나 구동하는 장치를 <span class="term">액추에이터</span>라고 해요. 모터, 스피커, 조명이 그런 예예요.</p>
   <Callout title="analogWrite는 진짜 아날로그일까?">
     <p>오렌지보드의 <code>analogWrite</code>는 전압을 실제로 바꾸는 것이 아니라 아주 빠르게 켜고 끄는 PWM으로 "아날로그처럼 보이게" 해요. 2일차의 LED 밝기와 4일차의 모터 속도가 그렇게 조절됐어요.</p>

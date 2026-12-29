@@ -172,6 +172,7 @@ const errItems = [
   { text: '화장실에 가만히 앉아 있는데 조명이 꺼졌다', answer: 1 },
   { text: '센서가 0을 돌려줬을 뿐인데 "가깝다"고 판단했다', answer: 0 },
 ];
+import NoiseSim from '../../../components/NoiseSim.astro';
 ---
 <Lesson
   day={6}
@@ -294,7 +295,9 @@ const errItems = [
     <p>평균도 공짜는 아니에요. 진짜 변화에도 천천히 반응하고, 0이 섞이면 평균이 통째로 낮아져요. 0은 평균에 넣기 전에 걸러야 해요.</p>
   </Reveal>
 
-  <h2 id="check">개념 확인 문제</h2>
+  <NoiseSim id="d06p3-noise" />
+
+<h2 id="check">개념 확인 문제</h2>
   <Quiz n="1" q="PIR 센서가 수동형 센서인 까닭은?" options={['전원이 필요 없어서', '스스로 신호를 내보내지 않고 몸에서 나오는 적외선을 받기만 해서', '사람이 손으로 켜야 해서', '거리를 숫자로 알려 줘서']} answer={1}>
     신호원을 스스로 만들지 않고 밖에서 오는 것을 받으면 수동형이에요.
   </Quiz>

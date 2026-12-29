@@ -1,0 +1,79 @@
+---
+// 잡음에 속지 않는 경보기 시뮬레이션: 초음파 거리 값(가상)에 튀는 값이 섞여 있다.
+// 기준 거리 NEAR보다 가까운 값이 "연속 NEED번" 나오거나(수업 쪽 경보기 2), "최근 NEED개의 평균"이 NEAR보다 작을 때 경보.
+// 진짜 손이 다가온 구간(초록 띠)과 견주어 헛경보·놓침·늦음을 센다.
+const { id = 'noise', title = '시뮬레이션: 잡음에 속지 않는 경보기' } = Astro.props;
+---
+<div class="widget noisesim" data-noise={id}>
+  <p class="widget__q">{title}</p>
+  <div class="noisesim__ctl">
+    <label>방법 <select data-mode><option value="run">연속 NEED번</option><option value="avg">최근 NEED개의 평균</option></select></label>
+    <label>NEED <input type="range" min="1" max="10" value="1" data-need /> <b data-needv></b></label>
+    <label>튀는 값 <select data-spike><option value="0.04">가끔</option><option value="0.1" selected>자주</option><option value="0.2">아주 자주</option></select></label>
+    <button type="button" class="btn btn--ghost" data-new>새 데이터</button>
+  </div>
+  <canvas width="640" height="220" data-cv aria-label="거리 값과 경보"></canvas>
+  <div class="table-wrap"><table>
+    <thead><tr><th>헛경보(손이 없는데 울림)</th><th>놓침(손이 왔는데 안 울림)</th><th>평균 늦음</th></tr></thead>
+    <tbody><tr><td data-fa></td><td data-miss></td><td data-late></td></tr></tbody>
+  </table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .noisesim__ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 8px; font-size: 0.92rem; }
+  .noisesim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
+  .noisesim td { text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const N = 160, NEAR = 30, L = 34, R = 8, T = 10, B = 22, pw = W - L - R, ph = H - T - B;
+    let data = [], hands = [];
+    function make() {
+      const pSpike = +$('[data-spike]').value;
+      hands = [[18, 30], [60, 63], [95, 120], [140, 146]]; // [시작, 끝) 손이 다가온 구간. 둘째와 넷째는 짧은 손
+      data = [];
+      for (let i = 0; i < N; i++) {
+        const inHand = hands.some(([a, b]) => i >= a && i < b);
+        let v = inHand ? 12 + Math.random() * 8 : 70 + Math.random() * 10;
+        if (!inHand && Math.random() < pSpike) v = 3 + Math.random() * 20;   // 튀는 값
+        data.push(v);
+      }
+    }
+    const X = (i) => L + (i / (N - 1)) * pw, Y = (v) => T + (1 - Math.min(v, 100) / 100) * ph;
+    function draw() {
+      const need = +$('[data-need]').value, mode = $('[data-mode]').value;
+      $('[data-needv]').textContent = need;
+      const alarm = data.map((_, i) => {
+        if (i + 1 < need) return false;
+        const w = data.slice(i + 1 - need, i + 1);
+        return mode === 'run' ? w.every((v) => v < NEAR) : w.reduce((a, b) => a + b, 0) / need < NEAR;
+      });
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = 'rgba(46,125,50,0.13)'; hands.forEach(([a, b]) => g.fillRect(X(a), T, X(b) - X(a), ph));
+      g.strokeStyle = '#999'; g.strokeRect(L, T, pw, ph); g.font = '11px sans-serif'; g.fillStyle = '#555';
+      g.fillText('100cm', 0, T + 9); g.fillText('0', 20, H - B);
+      g.strokeStyle = '#e67e22'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(L, Y(NEAR)); g.lineTo(W - R, Y(NEAR)); g.stroke(); g.setLineDash([]);
+      g.fillStyle = '#e67e22'; g.fillText('NEAR 30', W - 60, Y(NEAR) - 4);
+      g.strokeStyle = '#1a7f86'; g.lineWidth = 1.5; g.beginPath(); data.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke();
+      g.fillStyle = '#c0392b'; alarm.forEach((a, i) => a && g.fillRect(X(i) - 2, H - B + 4, 4, 8));
+      g.fillStyle = '#555'; g.fillText('▲ 빨간 막대 = 경보가 울린 때', L, H - 2);
+      // 성적
+      let fa = 0, prevA = false;
+      alarm.forEach((a, i) => { const inHand = hands.some(([s, e]) => i >= s && i < e + need); if (a && !prevA && !inHand) fa++; prevA = a; });
+      let miss = 0, late = [];
+      hands.forEach(([s, e]) => { const k = alarm.findIndex((a, i) => a && i >= s && i < e + 1); if (k < 0) miss++; else late.push(k - s); });
+      $('[data-fa]').textContent = fa + '번'; $('[data-miss]').textContent = miss + '번 / 4번';
+      $('[data-late]').textContent = late.length ? (late.reduce((a, b) => a + b, 0) / late.length).toFixed(1) + '칸' : '-';
+      $('[data-say]').textContent = need === 1 ? '규칙 하나짜리 경보기예요. 튀는 값 한 번에도 울려 헛경보가 많아요. NEED를 늘려 보세요.'
+        : miss > 0 ? 'NEED가 크면 헛경보는 줄지만, 짧게 다가온 손(초록 띠가 좁은 곳)을 놓치고 경보도 늦어져요. 헛경보와 놓침의 줄다리기예요.'
+        : '헛경보와 놓침이 모두 적은 NEED를 찾았나요? 튀는 값의 빈도를 바꾸면 알맞은 NEED도 달라져요.';
+    }
+    root.querySelectorAll('input,select').forEach((e) => e.addEventListener('input', () => { if (e.matches('[data-spike]')) make(); draw(); }));
+    $('[data-new]').addEventListener('click', () => { make(); draw(); });
+    make(); draw();
+  }
+  document.querySelectorAll('[data-noise]').forEach(setup);
+</script>

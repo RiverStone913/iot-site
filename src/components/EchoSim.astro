@@ -1,0 +1,79 @@
+---
+// 초음파 거리 측정 시뮬레이션: 물체를 옮기면 초음파가 갔다 오는 시간(μs)과 거리 = 시간 ÷ 29 ÷ 2(cm)가 바뀐다.
+// 수업 쪽 코드(duration / 29.0 / 2.0)와 같은 식. 소리는 1cm를 약 29μs에 간다(초속 약 340m).
+const { id = 'echo', title = '시뮬레이션: 초음파로 거리 재기' } = Astro.props;
+---
+<div class="widget echosim" data-echo={id}>
+  <p class="widget__q">{title}</p>
+  <div class="echosim__ctl">
+    <label>물체까지의 거리 <input type="range" min="2" max="200" value="40" data-d /> <b data-dv></b></label>
+    <label><input type="checkbox" data-soft /> 물체가 소리를 잘 흡수함(천, 스펀지)</label>
+    <button type="button" class="btn" data-shot>초음파 쏘기</button>
+  </div>
+  <canvas width="640" height="150" data-cv aria-label="센서와 물체 사이를 오가는 초음파"></canvas>
+  <div class="table-wrap"><table><tbody>
+    <tr><th>pulseIn이 잰 시간(갔다 오는 시간)</th><td data-t>-</td></tr>
+    <tr><th>시간 ÷ 29</th><td data-a>-</td></tr>
+    <tr><th>÷ 2 (편도) = 계산한 거리</th><td data-cm>-</td></tr>
+  </tbody></table></div>
+  <p class="fb" data-say aria-live="polite">초음파 쏘기를 눌러 보세요.</p>
+</div>
+
+<style is:global>
+  .echosim__ctl { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 8px; font-size: 0.92rem; }
+  .echosim__ctl input[type=range] { width: 180px; vertical-align: middle; }
+  .echosim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
+  .echosim td { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const X0 = 70, XMAX = W - 30, px = (d) => X0 + (d / 200) * (XMAX - X0 - 20);
+    let anim = 0, raf = 0;
+    function scene(wave, back) {
+      const d = +$('[data-d]').value;
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = '#1a7f86'; g.fillRect(14, 50, 40, 50); g.fillStyle = '#fff'; g.font = '11px sans-serif';
+      g.beginPath(); g.arc(26, 65, 7, 0, 7); g.arc(42, 85, 7, 0, 7); g.fill(); g.fillStyle = '#333'; g.fillText('센서', 18, 118);
+      const ox = px(d); g.fillStyle = $('[data-soft]').checked ? '#d8b4e2' : '#888'; g.fillRect(ox, 35, 18, 80);
+      g.fillStyle = '#333'; g.fillText(`${d} cm`, ox - 6, 132);
+      if (wave !== null) {
+        const x = back ? ox - (ox - 60) * wave : 60 + (ox - 60) * wave;
+        g.strokeStyle = back ? '#c0392b' : '#e67e22'; g.lineWidth = 2;
+        for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x - (back ? -k * 8 : k * 8), 75, 18 + k * 4, back ? Math.PI * 0.7 : -Math.PI * 0.3, back ? Math.PI * 1.3 : Math.PI * 0.3); g.stroke(); }
+      }
+    }
+    function result() {
+      const d = +$('[data-d]').value, soft = $('[data-soft]').checked;
+      if (soft && d > 60) {
+        $('[data-t]').textContent = '0 μs (시간 초과)'; $('[data-a]').textContent = '-'; $('[data-cm]').textContent = '0.0 cm';
+        $('[data-say]').textContent = '소리가 흡수되어 돌아오지 않으면 pulseIn은 30,000μs를 기다리다 0을 돌려줘요. 그래서 거리가 0으로 찍혀요. 0이 나오면 "가깝다"가 아니라 "못 쟀다"로 봐야 해요.';
+        return;
+      }
+      const t = Math.round(d * 29 * 2 * (1 + (Math.random() - 0.5) * 0.02));
+      $('[data-t]').textContent = t.toLocaleString('ko-KR') + ' μs';
+      $('[data-a]').textContent = (t / 29).toFixed(1);
+      $('[data-cm]').textContent = (t / 29 / 2).toFixed(1) + ' cm';
+      $('[data-say]').textContent = d < 3 ? '너무 가까우면(약 2cm 안쪽) 센서가 제대로 재지 못해요.'
+        : d > 180 ? '멀수록 소리가 약해져 값이 흔들리기 쉬워요. 이 센서는 대개 2~400cm를 재요.'
+        : '센서는 거리가 아니라 시간을 재요. 갔다 온 시간이라서 2로 나눠야 편도 거리가 돼요.';
+    }
+    function shot() {
+      cancelAnimationFrame(raf); anim = 0; const start = performance.now();
+      const run = (now) => {
+        const p = (now - start) / 900;
+        if (p < 0.5) scene(p * 2, false); else if (p < 1) scene((p - 0.5) * 2, true);
+        else { scene(null); result(); return; }
+        raf = requestAnimationFrame(run);
+      };
+      if ($('[data-soft]').checked && +$('[data-d]').value > 60) { scene(null); result(); return; }
+      raf = requestAnimationFrame(run);
+    }
+    $('[data-d]').addEventListener('input', () => { $('[data-dv]').textContent = $('[data-d]').value + ' cm'; scene(null); });
+    $('[data-soft]').addEventListener('change', () => scene(null));
+    $('[data-shot]').addEventListener('click', shot);
+    $('[data-dv]').textContent = $('[data-d]').value + ' cm'; scene(null);
+  }
+  document.querySelectorAll('[data-echo]').forEach(setup);
+</script>
