@@ -112,7 +112,7 @@ function out_(obj) {
 // 시트에서 수식으로 실행되지 않도록 글자를 다듬는다.
 function text_(v, max) {
   let s = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').slice(0, max);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  if (/^[=+\-@']/.test(s)) s = "'" + s; // 작은따옴표로 시작하는 글도 그대로 남게(시트가 맨 앞 ' 하나를 먹는다)
   return s;
 }
 
@@ -433,7 +433,7 @@ const FEEDBACK_STATES = ['초안', '승인', '공개', '보관'];
 /** 여러 줄 글(피드백): 줄바꿈은 남기고 그 밖의 제어 문자만 지운다. 수식으로 실행되지 않게 앞 글자를 다듬는다. */
 function textLines_(v, max) {
   let s = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').slice(0, max);
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  if (/^[=+\-@']/.test(s)) s = "'" + s; // 작은따옴표로 시작하는 글도 그대로 남게(시트가 맨 앞 ' 하나를 먹는다)
   return s;
 }
 
