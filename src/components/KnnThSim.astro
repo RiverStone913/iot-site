@@ -1,0 +1,70 @@
+---
+// k-최근접 이웃 시뮬레이션(7회차 3교시와 같은 상황): 교실의 온도·습도와 쾌적/불쾌 라벨(가상 데이터).
+// 평면을 눌러 오늘의 값(◆)을 옮기고 k를 바꾼다. "범위로 나누기"(코드의 RANGE_X = 10, RANGE_Y = 40)를 끄면
+// 습도 차이만 거리를 좌우해서 판단이 바뀌는 것을 본다.
+const { id = 'knnth', title = '시뮬레이션: 가까운 이웃 k개로 쾌적·불쾌 판단하기' } = Astro.props;
+// [온도(℃), 습도(%), 라벨 0=쾌적 1=불쾌]
+const DATA = [
+  [21.5, 45, 0], [22.5, 50, 0], [23, 40, 0], [24, 48, 0], [22, 58, 0], [23.5, 55, 0], [25, 42, 0], [24.5, 60, 0], [21, 52, 0],
+  [27, 62, 1], [28, 55, 1], [29, 68, 1], [26.5, 70, 1], [28.5, 45, 1], [30, 60, 1], [27.5, 48, 1], [26, 66, 1], [29.5, 52, 1],
+];
+---
+<div class="widget knnthsim" data-knnth={id} data-data={JSON.stringify(DATA)}>
+  <p class="widget__q">{title}</p>
+  <div class="knnthsim__ctl">
+    <label>k <select data-k><option>1</option><option selected>3</option><option>5</option><option>7</option></select></label>
+    <label><input type="checkbox" checked data-scale /> 범위로 나눠 거리 재기(RANGE_X = 10, RANGE_Y = 40)</label>
+  </div>
+  <canvas width="420" height="300" data-cv aria-label="온도와 습도 평면. 누르면 오늘의 값을 옮긴다."></canvas>
+  <div class="table-wrap"><table><thead><tr><th>순위</th><th>온도</th><th>습도</th><th>라벨</th><th>거리</th></tr></thead><tbody data-tb></tbody></table></div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .knnthsim__ctl { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-bottom: 8px; font-size: 0.92rem; }
+  .knnthsim canvas { width: 420px; max-width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; cursor: crosshair; }
+  .knnthsim td { text-align: center; font-variant-numeric: tabular-nums; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const D = JSON.parse(root.dataset.data), L = 44, R = 12, T = 12, B = 34;
+    const T0 = 20, T1 = 31, H0 = 35, H1 = 75;
+    const X = (t) => L + ((t - T0) / (T1 - T0)) * (W - L - R), Y = (h) => T + (1 - (h - H0) / (H1 - H0)) * (H - T - B);
+    const inv = (px, py) => [T0 + ((px - L) / (W - L - R)) * (T1 - T0), H0 + (1 - (py - T) / (H - T - B)) * (H1 - H0)];
+    let q = [25.5, 52];
+    const NAME = ['쾌적', '불쾌'], COL = ['#1a7f86', '#e67e22'];
+    function update() {
+      const k = +$('[data-k]').value, scale = $('[data-scale]').checked;
+      const ds = D.map((p, i) => { const dx = (p[0] - q[0]) / (scale ? 10 : 1), dy = (p[1] - q[1]) / (scale ? 40 : 1); return { i, d: Math.hypot(dx, dy) }; }).sort((a, b) => a.d - b.d);
+      const near = ds.slice(0, k), votes = [0, 0]; near.forEach((n) => votes[D[n.i][2]]++);
+      const ans = votes[1] > votes[0] ? 1 : 0;
+      g.clearRect(0, 0, W, H); g.font = '11px sans-serif'; g.strokeStyle = '#eee'; g.fillStyle = '#666';
+      for (let t = 20; t <= 31; t += 2) { g.beginPath(); g.moveTo(X(t), T); g.lineTo(X(t), H - B); g.stroke(); g.fillText(t + '℃', X(t) - 10, H - B + 14); }
+      for (let h = 35; h <= 75; h += 10) { g.beginPath(); g.moveTo(L, Y(h)); g.lineTo(W - R, Y(h)); g.stroke(); g.fillText(h + '%', 6, Y(h) + 4); }
+      g.fillText('온도', W / 2, H - 4);
+      near.forEach((n) => { g.strokeStyle = '#999'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(q[0]), Y(q[1])); g.lineTo(X(D[n.i][0]), Y(D[n.i][1])); g.stroke(); g.setLineDash([]); });
+      D.forEach((p, i) => {
+        const isN = near.some((n) => n.i === i);
+        g.fillStyle = COL[p[2]]; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 6, 0, 7); g.fill();
+        if (isN) { g.strokeStyle = '#222'; g.lineWidth = 2.5; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 9, 0, 7); g.stroke(); g.lineWidth = 1; }
+      });
+      const qx = X(q[0]), qy = Y(q[1]);
+      g.fillStyle = COL[ans]; g.strokeStyle = '#222'; g.lineWidth = 2; g.beginPath(); g.moveTo(qx, qy - 10); g.lineTo(qx + 10, qy); g.lineTo(qx, qy + 10); g.lineTo(qx - 10, qy); g.closePath(); g.fill(); g.stroke(); g.lineWidth = 1;
+      g.fillStyle = COL[0]; g.fillText('● 쾌적', W - 110, 24); g.fillStyle = COL[1]; g.fillText('● 불쾌', W - 60, 24);
+      $('[data-tb]').innerHTML = near.map((n, r) => `<tr><td>${r + 1}</td><td>${D[n.i][0]}℃</td><td>${D[n.i][1]}%</td><td>${NAME[D[n.i][2]]}</td><td>${n.d.toFixed(scale ? 3 : 1)}</td></tr>`).join('');
+      $('[data-say]').textContent = `오늘(${q[0].toFixed(1)}℃, ${q[1].toFixed(0)}%) → 이웃 ${k}개 가운데 쾌적 ${votes[0]}, 불쾌 ${votes[1]} → "${NAME[ans]}". `
+        + (scale ? '범위로 나눠서 온도 1℃와 습도 4%가 거리에서 같은 무게예요. 체크를 끄고 이웃이 어떻게 바뀌는지 보세요.'
+                 : '범위로 나누지 않으면 습도는 수십씩, 온도는 1~2씩 차이 나서 위아래(습도)로 가까운 점만 이웃이 돼요. 온도는 거의 무시돼요.');
+    }
+    cv.addEventListener('click', (e) => {
+      const r = cv.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W, py = ((e.clientY - r.top) / r.height) * H;
+      const [t, h] = inv(px, py); q = [Math.min(T1, Math.max(T0, Math.round(t * 2) / 2)), Math.min(H1, Math.max(H0, Math.round(h)))]; update();
+    });
+    $('[data-k]').addEventListener('change', update);
+    $('[data-scale]').addEventListener('change', update);
+    update();
+  }
+  document.querySelectorAll('[data-knnth]').forEach(setup);
+</script>

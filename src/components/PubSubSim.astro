@@ -1,0 +1,91 @@
+---
+// MQTT 발행·구독 시뮬레이션(4회차 1교시 ③). 발행자가 주제(topic)를 붙여 보내면 브로커가
+// 그 주제를 구독한 기기에만 전한다. 구독자를 늘려도 발행자는 할 일이 같고, 브로커가 멈추면 아무도 받지 못한다.
+const { id = 'pubsub', title = '시뮬레이션: 발행과 구독, 브로커가 하는 일' } = Astro.props;
+---
+<div class="widget pubsubsim" data-pubsub={id}>
+  <p class="widget__q">{title}</p>
+  <div class="pubsubsim__grid">
+    <div class="pubsubsim__col">
+      <p class="pubsubsim__h">발행자</p>
+      <button type="button" class="btn" data-pub="교실/온도">온도 센서: 교실/온도</button>
+      <button type="button" class="btn" data-pub="교실/밝기">조도 센서: 교실/밝기</button>
+      <button type="button" class="btn" data-pub="현관/문">문 센서: 현관/문</button>
+      <p class="pubsubsim__note">보낸 횟수: <b data-sent>0</b>번</p>
+    </div>
+    <div class="pubsubsim__col pubsubsim__broker" data-brokerbox>
+      <p class="pubsubsim__h">브로커</p>
+      <label><input type="checkbox" checked data-broker /> 켜짐</label>
+      <ul class="pubsubsim__log" data-log></ul>
+    </div>
+    <div class="pubsubsim__col" data-subs>
+      <p class="pubsubsim__h">구독자</p>
+    </div>
+  </div>
+  <div class="pubsubsim__btns">
+    <button type="button" class="btn btn--ghost" data-add>구독자 하나 더(알림 앱)</button>
+    <button type="button" class="btn btn--ghost" data-reset>처음으로</button>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .pubsubsim__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .pubsubsim__col { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
+  .pubsubsim__h { margin: 0; font-weight: 700; }
+  .pubsubsim__note { margin: 0; color: var(--text-soft); }
+  .pubsubsim__broker.is-off { background: #f3f3f3; opacity: 0.7; }
+  .pubsubsim__log { margin: 0; padding-left: 18px; max-height: 130px; overflow: auto; }
+  .pubsubsim__sub { border: 1px dashed var(--line); border-radius: 6px; padding: 6px; }
+  .pubsubsim__sub.is-hit { background: #e6f5f3; border-style: solid; }
+  .pubsubsim__sub b { display: block; }
+  .pubsubsim__topics { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.82rem; }
+  .pubsubsim__inbox { margin: 4px 0 0; font-size: 0.82rem; color: var(--text-soft); min-height: 1.2em; }
+  .pubsubsim__btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s);
+    const TOPICS = ['교실/온도', '교실/밝기', '현관/문'];
+    const VALUE = { '교실/온도': () => (22 + Math.random() * 6).toFixed(1) + '℃', '교실/밝기': () => String(Math.round(200 + Math.random() * 700)), '현관/문': () => (Math.random() < 0.5 ? '열림' : '닫힘') };
+    const START = [['에어컨', ['교실/온도']], ['전등', ['교실/밝기']], ['교사용 앱', ['교실/온도', '현관/문']]];
+    let subs, sent;
+    function reset() {
+      subs = START.map(([n, t]) => ({ name: n, topics: new Set(t), inbox: [] })); sent = 0; $('[data-log]').innerHTML = ''; $('[data-broker]').checked = true; draw();
+      $('[data-say]').textContent = '발행자 단추를 눌러 메시지를 보내 보세요. 구독자의 주제 체크를 바꿀 수도 있어요.';
+    }
+    function draw(hit = []) {
+      const box = $('[data-subs]'); box.querySelectorAll('.pubsubsim__sub').forEach((e) => e.remove());
+      subs.forEach((s, i) => {
+        const d = document.createElement('div'); d.className = 'pubsubsim__sub' + (hit.includes(i) ? ' is-hit' : '');
+        d.innerHTML = `<b>${s.name}</b><div class="pubsubsim__topics">${TOPICS.map((t) => `<label><input type="checkbox" data-si="${i}" value="${t}" ${s.topics.has(t) ? 'checked' : ''}/> ${t}</label>`).join('')}</div><p class="pubsubsim__inbox">${s.inbox.slice(-2).join(' · ') || '받은 것 없음'}</p>`;
+        box.append(d);
+      });
+      box.querySelectorAll('input[data-si]').forEach((c) => c.addEventListener('change', () => { const s = subs[+c.dataset.si]; c.checked ? s.topics.add(c.value) : s.topics.delete(c.value); }));
+      $('[data-sent]').textContent = sent;
+      $('[data-brokerbox]').classList.toggle('is-off', !$('[data-broker]').checked);
+    }
+    root.querySelectorAll('[data-pub]').forEach((b) => b.addEventListener('click', () => {
+      const t = b.dataset.pub, v = VALUE[t](); sent++;
+      const li = document.createElement('li'), on = $('[data-broker]').checked;
+      if (!on) { li.textContent = `${t} ${v} → (브로커 꺼짐, 받지 못함)`; $('[data-log]').prepend(li); draw();
+        $('[data-say]').textContent = '브로커가 멈추면 발행자가 보내도 아무에게도 전해지지 않아요. 모든 메시지가 브로커를 거치기 때문에 브로커는 한 곳이 멈추면 전체가 멈추는 지점이에요.'; return; }
+      const hit = subs.map((s, i) => (s.topics.has(t) ? i : -1)).filter((i) => i >= 0);
+      hit.forEach((i) => subs[i].inbox.push(`${t} ${v}`));
+      li.textContent = `${t} ${v} → ${hit.length ? hit.map((i) => subs[i].name).join(', ') : '구독자 없음'}`; $('[data-log]').prepend(li);
+      draw(hit);
+      $('[data-say]').textContent = hit.length
+        ? `발행자는 "${t}" 주제로 한 번만 보냈어요. 브로커가 그 주제를 구독한 ${hit.length}곳에 나눠 주었어요. 발행자는 누가 받는지 몰라도 돼요.`
+        : `"${t}"를 구독한 기기가 없어서 브로커가 아무에게도 전하지 않았어요.`;
+    }));
+    $('[data-add]').addEventListener('click', () => {
+      subs.push({ name: `알림 앱 ${subs.length - 2}`, topics: new Set(['현관/문']), inbox: [] }); draw();
+      $('[data-say]').textContent = '구독자가 늘었지만 발행자의 코드와 보내는 횟수는 그대로예요. 새 구독자는 브로커에 "현관/문"을 구독한다고 알리기만 하면 돼요.';
+    });
+    $('[data-broker]').addEventListener('change', () => draw());
+    $('[data-reset]').addEventListener('click', reset);
+    reset();
+  }
+  document.querySelectorAll('[data-pubsub]').forEach(setup);
+</script>

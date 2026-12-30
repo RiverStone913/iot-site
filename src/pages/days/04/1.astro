@@ -28,6 +28,7 @@ const pickItems = [
   { text: '무선 이어폰 케이스의 남은 배터리를 스마트폰에 보여 준다', answer: 0 },
 ];
 import { u } from '../../../lib/url.js';
+import PubSubSim from '../../../components/PubSubSim.astro';
 ---
 <Lesson
   day={4}
@@ -132,7 +133,9 @@ import { u } from '../../../lib/url.js';
     UART, I2C, SPI는 보드 위의 유선 통신, 지그비·BLE·LoRa는 기기 사이의 무선 통신, MQTT·CoAP·AMQP·LWM2M은 인터넷 위에서 메시지를 주고받는 약속이에요.
   </Classify>
 
-  <h2 id="traits">사물 인터넷 프로토콜의 특징</h2>
+  <PubSubSim id="d04p1-pubsub" />
+
+<h2 id="traits">사물 인터넷 프로토콜의 특징</h2>
   <ul class="cards" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
     <li class="card"><span class="tag">1</span><h3>경량화된 디자인</h3><p>기기의 자원이 적고 수가 많아서, 약속 자체가 작고 간결해야 해요. 전송 시간과 대역폭을 아껴요.</p></li>
     <li class="card"><span class="tag">2</span><h3>저전력 소비와 확장성</h3><p>건전지로 오래 버텨야 하고, 기기가 늘어나거나 바뀌어도 유연하게 받아들여야 해요.</p></li>
