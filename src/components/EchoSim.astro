@@ -59,15 +59,18 @@ const { id = 'echo', title = '시뮬레이션: 초음파로 거리 재기' } = A
         : d > 180 ? '멀수록 소리가 약해져 값이 흔들리기 쉬워요. 이 센서는 대개 2~400cm를 재요.'
         : '센서는 거리가 아니라 시간을 재요. 갔다 온 시간이라서 2로 나눠야 편도 거리가 돼요.';
     }
+    // 소리는 거리와 상관없이 같은 빠르기로 움직인다: 멀수록 가는 데 걸리는 시간만 길어진다(그림의 빠르기 고정).
+    const V = (px(200) - 60) / 1100;   // 화면 px/ms (200cm 편도를 1.1초에)
     function shot() {
       cancelAnimationFrame(raf); anim = 0; const start = performance.now();
+      const span = px(+$('[data-d]').value) - 60, one = span / V, lost = $('[data-soft]').checked && +$('[data-d]').value > 60;
       const run = (now) => {
-        const p = (now - start) / 900;
-        if (p < 0.5) scene(p * 2, false); else if (p < 1) scene((p - 0.5) * 2, true);
+        const t = now - start;
+        if (t < one) scene(t / one, false);
+        else if (!lost && t < one * 2) scene((t - one) / one, true);
         else { scene(null); result(); return; }
         raf = requestAnimationFrame(run);
       };
-      if ($('[data-soft]').checked && +$('[data-d]').value > 60) { scene(null); result(); return; }
       raf = requestAnimationFrame(run);
     }
     $('[data-d]').addEventListener('input', () => { $('[data-dv]').textContent = $('[data-d]').value + ' cm'; scene(null); });
