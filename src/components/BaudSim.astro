@@ -10,7 +10,7 @@ const { id = 'baud', title = '시뮬레이션: 속도가 다르면 왜 글자가
     <label>보드: Serial.begin(<select data-tx><option>4800</option><option selected>9600</option><option>19200</option><option>57600</option><option>115200</option></select>)</label>
     <label>시리얼 모니터: <select data-rx><option>4800</option><option selected>9600</option><option>19200</option><option>57600</option><option>115200</option></select> baud</label>
   </div>
-  <canvas width="640" height="150" data-cv aria-label="첫 글자의 비트 파형과 받는 쪽이 읽는 자리"></canvas>
+  <canvas width="640" height="170" data-cv aria-label="첫 글자의 비트 파형과 받는 쪽이 읽는 자리"></canvas>
   <div class="baudsim__mon"><span>시리얼 모니터</span><pre data-out></pre></div>
   <p class="fb" data-say aria-live="polite"></p>
 </div>
@@ -53,18 +53,18 @@ const { id = 'baud', title = '시뮬레이션: 속도가 다르면 왜 글자가
       const shown = rx.out.map((o) => show(o.c)).join('');
       $('[data-out]').textContent = shown;
       // 첫 글자 그리기: 보낸 쪽 비트 10개 + 받는 쪽이 읽은 자리
-      const span = Math.max(tx.T, rx.T) * 11, X = (t) => 30 + (t / span) * (W - 40), hi = 30, lo = 80;
+      const span = Math.max(tx.T, rx.T) * 11, X = (t) => 30 + (t / span) * (W - 40), hi = 44, lo = 94;
       g.clearRect(0, 0, W, H); g.font = '11px sans-serif'; g.fillStyle = '#555';
       g.fillText(`보낸 쪽: 첫 글자 '${text[0]}' (${text.charCodeAt(0)})의 비트, 한 비트 ${tx.T.toFixed(0)}μs`, 30, 14);
       g.strokeStyle = '#1a7f86'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(0), hi);
       for (let i = 0; i < 10; i++) { const y = tx.bits[i] ? hi : lo; g.lineTo(X(i * tx.T), y); g.lineTo(X((i + 1) * tx.T), y); }
       g.lineTo(X(span), hi); g.stroke(); g.lineWidth = 1;
       const names = ['시작', '0', '1', '2', '3', '4', '5', '6', '7', '정지'];
-      for (let i = 0; i < 10; i++) { g.fillStyle = '#1a7f86'; g.fillText(names[i], X((i + 0.5) * tx.T) - 8, lo + 14); g.fillText(String(tx.bits[i]), X((i + 0.5) * tx.T) - 3, hi - 4); }
+      for (let i = 0; i < 10; i++) { g.fillStyle = '#1a7f86'; g.fillText(names[i], X((i + 0.5) * tx.T) - 8, lo + 14); g.fillText(String(tx.bits[i]), X((i + 0.5) * tx.T) - 3, hi - 6); }
       const f = rx.marks[0];
       if (f) {
-        f.m.forEach((at, k) => { g.strokeStyle = k === 8 ? '#8e44ad' : '#c0392b'; g.beginPath(); g.moveTo(X(at), 22); g.lineTo(X(at), 100); g.stroke(); g.fillStyle = g.strokeStyle; g.fillText(String(tx.level(at)), X(at) - 3, 116); });
-        g.fillStyle = '#c0392b'; g.fillText(`받는 쪽이 읽은 자리(빨간 선, 한 비트 ${rx.T.toFixed(0)}μs) → ${rx.out[0].c} '${show(rx.out[0].c) || ' '}'`, 30, 140);
+        f.m.forEach((at, k) => { g.strokeStyle = k === 8 ? '#8e44ad' : '#c0392b'; g.beginPath(); g.moveTo(X(at), 30); g.lineTo(X(at), 112); g.stroke(); g.fillStyle = g.strokeStyle; g.fillText(String(tx.level(at)), X(at) - 3, 128); });
+        g.fillStyle = '#c0392b'; g.fillText(`받는 쪽이 읽은 자리(빨간 선, 한 비트 ${rx.T.toFixed(0)}μs) → ${rx.out[0].c} '${show(rx.out[0].c) || ' '}'`, 30, 158);
       }
       $('[data-say]').textContent = tb === rb ? `두 속도가 ${tb}로 같아서, 받는 쪽이 비트 한가운데를 읽어 글자가 그대로 나와요.`
         : `보드는 1초에 ${tb}비트, 시리얼 모니터는 ${rb}비트로 읽어요. 받는 쪽이 비트를 ${rb > tb ? '너무 촘촘하게' : '너무 듬성듬성'} 끊어 읽어서 엉뚱한 글자(${rx.out.length}개)가 나왔어요. Serial.begin()의 속도와 시리얼 모니터의 속도를 맞춰요.`;

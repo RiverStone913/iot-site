@@ -30,6 +30,7 @@ const { id = 'button', title = '시뮬레이션: 버튼이 눌린 "순간"만 �
   .buttonsim__btn { width: 110px; height: 110px; border-radius: 50%; border: 6px solid #555; background: #e74c3c; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; touch-action: none; user-select: none; box-shadow: 0 6px 0 #922; }
   .buttonsim__btn.is-down { transform: translateY(5px); box-shadow: 0 1px 0 #922; }
   .buttonsim__side { flex: 1 1 260px; display: grid; gap: 4px; font-size: 0.9rem; }
+  .buttonsim__side > .btn { justify-self: start; }
   .buttonsim td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
   .buttonsim__led { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #555; vertical-align: middle; }
   .buttonsim__led.on { background: #ffcc00; box-shadow: 0 0 8px #ffcc00; }
@@ -79,7 +80,7 @@ const { id = 'button', title = '시뮬레이션: 버튼이 눌린 "순간"만 �
       const b = $('[data-bounce]').checked, w = $('[data-wait]').checked;
       $('[data-say]').textContent = c2 === 0 ? '빨간 단추를 눌렀다 떼 보세요. 누르고 있는 동안 핀 값이 LOW(0)가 돼요.'
         : b && !w && c2 > 1 ? '접점이 튀는 동안 HIGH와 LOW가 여러 번 오가서, 한 번 눌렀는데 "바뀐 순간"이 여러 번 생겼어요. delay(20)을 켜면 튀는 동안 다시 읽지 않아서 한 번만 세요.'
-        : `한 번 눌렀는데 "LOW인 동안" 세면 loop가 도는 만큼(${c1}번) 올라가요. 바로 전에 HIGH였고 지금 LOW인 순간에만 세면 누른 횟수(${c2}번)가 돼요.`;
+        : `누르고 있는 동안 "LOW인 동안" 세면 loop가 도는 만큼(${c1}번) 올라가요. 바로 전에 HIGH였고 지금 LOW인 순간에만 세면 누른 횟수(${c2}번)가 돼요.`;
     }
     const press = (v) => (e) => { e.preventDefault(); if (down === v) return; step(simT); down = v; edgeT = simT; $('[data-press]').classList.toggle('is-down', v); setTimeout(say, 120); };
     const b = $('[data-press]');
