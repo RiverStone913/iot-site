@@ -107,6 +107,7 @@ const logicItems = [
   { text: '자동차 경고음: 운전석 안전띠를 안 맸다, 조수석 안전띠를 안 맸다 → 경고음', answer: 1 },
   { text: '엘리베이터: 문이 다 닫혔다, 무게가 넘치지 않았다 → 출발', answer: 0 },
 ];
+import MillisSim from '../../../components/MillisSim.astro';
 ---
 <Lesson
   day={11}
@@ -175,7 +176,9 @@ if (bright &amp;&amp; hot) &#123; ... &#125;</code></pre>
   <CodeBlock code={timed} title="시각 적어 두기: 버튼을 누르면 2초 동안 켜기" result="버튼을 누르면 LED가 켜지고, 손을 뗀 뒤 2초가 지나면 꺼져요. 켜져 있는 동안에도 loop는 계속 돌아요." />
   <p>10일차에 "1초마다 보내기"를 <code>millis()</code>로 한 것과 같은 생각이에요. 기다리는 시간이 짧고 그동안 놓쳐도 되는 것이 없으면 <code>delay</code>로도 충분해요. 무엇을 쓸지는 "그동안 무엇을 놓치는가"로 정해요.</p>
 
-  <h2 id="remote">자동 판단과 원격 명령이 함께 있을 때</h2>
+  <MillisSim id="d11p2-millis" />
+
+<h2 id="remote">자동 판단과 원격 명령이 함께 있을 때</h2>
   <p>아래는 1교시의 가리개에 온도 센서와 블루투스를 더한 코드예요. 올리지 말고 <strong>읽기만</strong> 해요. loop가 네 토막으로 나뉘어 있어요.</p>
   <ol class="flow">
     <li><b>1</b>센서 값 읽기</li>

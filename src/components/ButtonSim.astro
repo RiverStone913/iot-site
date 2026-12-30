@@ -1,0 +1,99 @@
+---
+// 버튼 누르는 순간 알아채기 시뮬레이션(사물 3회차 2교시, 소생 Ⅱ-04-2 2차시 함께 씀).
+// INPUT_PULLUP 버튼은 안 누르면 HIGH, 누르면 LOW. 화면의 단추를 누르고 있는 동안 핀 값 그래프가 그려진다.
+// ① LOW인 동안 세기 ② 바로 전 HIGH → 지금 LOW인 "순간"에만 세기를 견주고, 접점의 튐과 delay(20)의 효과를 본다.
+// mode: 'toggle'(누를 때마다 LED 켜고 끄기, 기본) | 'mode'(mode = (mode + 1) % 3: 꺼짐·늘 켜짐·깜박임)
+const { id = 'button', title = '시뮬레이션: 버튼이 눌린 "순간"만 알아채기', mode = 'toggle' } = Astro.props;
+---
+<div class="widget buttonsim" data-button={id} data-mode={mode}>
+  <p class="widget__q">{title}</p>
+  <div class="buttonsim__wrap">
+    <button type="button" class="buttonsim__btn" data-press aria-label="버튼(누르고 있으면 눌린 상태)">누르기</button>
+    <div class="buttonsim__side">
+      <label><input type="checkbox" data-bounce /> 접점의 튐 켜기(실제 버튼처럼)</label>
+      <label><input type="checkbox" checked data-wait /> loop 끝에 delay(20)</label>
+      <div class="table-wrap"><table><tbody>
+        <tr><th>LOW인 동안 셀 때</th><td data-c1>0</td></tr>
+        <tr><th>바뀐 순간에만 셀 때</th><td data-c2>0</td></tr>
+        <tr><th data-lbl>LED(누를 때마다 켜고 끄기)</th><td><span class="buttonsim__led" data-led></span> <span data-st></span></td></tr>
+      </tbody></table></div>
+      <button type="button" class="btn btn--ghost" data-reset>0으로</button>
+    </div>
+  </div>
+  <canvas width="640" height="110" data-cv aria-label="최근 2초 동안 digitalRead 값"></canvas>
+  <pre class="buttonsim__code" data-code></pre>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .buttonsim__wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
+  .buttonsim__btn { width: 110px; height: 110px; border-radius: 50%; border: 6px solid #555; background: #e74c3c; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; touch-action: none; user-select: none; box-shadow: 0 6px 0 #922; }
+  .buttonsim__btn.is-down { transform: translateY(5px); box-shadow: 0 1px 0 #922; }
+  .buttonsim__side { flex: 1 1 260px; display: grid; gap: 4px; font-size: 0.9rem; }
+  .buttonsim td { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .buttonsim__led { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #555; vertical-align: middle; }
+  .buttonsim__led.on { background: #ffcc00; box-shadow: 0 0 8px #ffcc00; }
+  .buttonsim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 8px; }
+  .buttonsim__code { margin: 0; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.82rem; white-space: pre-wrap; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const isMode = root.dataset.mode === 'mode', MODES = ['꺼짐', '늘 켜짐', '깜박임'];
+    let down = false, edgeT = -1e9, simT = 0, last = 1, c1 = 0, c2 = 0, led = false, md = 0, hist = [], wall = 0, raf = 0;
+    // 핀 값: 누르면 0, 떼면 1. 튐을 켜면 바뀐 뒤 6ms 동안 0과 1이 빠르게 오간다.
+    function pin(t) {
+      const settled = down ? 0 : 1;
+      if ($('[data-bounce]').checked && t - edgeT < 6) return Math.floor((t - edgeT) * 1.7) % 2 === 0 ? 1 - settled : settled;
+      return settled;
+    }
+    function step(until) {
+      const period = $('[data-wait]').checked ? 21 : 1;   // loop 한 바퀴: 읽기 ~1ms (+ delay(20))
+      while (simT < until) {
+        const now = pin(simT);
+        if (now === 0) c1++;
+        if (last === 1 && now === 0) { c2++; if (isMode) md = (md + 1) % 3; else led = !led; }
+        last = now; hist.push([simT, now]); simT += period;
+      }
+      hist = hist.filter(([t]) => simT - t < 2000);
+    }
+    function draw() {
+      g.clearRect(0, 0, W, H); g.font = '11px sans-serif'; g.fillStyle = '#666';
+      const X = (t) => 50 + ((t - (simT - 2000)) / 2000) * (W - 60), HI = 25, LO = 75;
+      g.fillText('HIGH(1)', 2, HI + 4); g.fillText('LOW(0)', 6, LO + 4); g.fillText('최근 2초', W - 60, H - 8);
+      g.strokeStyle = '#1a7f86'; g.lineWidth = 2; g.beginPath();
+      hist.forEach(([t, v], i) => { const x = X(t), y = v ? HI : LO; if (i === 0) g.moveTo(x, y); else { g.lineTo(x, hist[i - 1][1] ? HI : LO); g.lineTo(x, y); } });
+      g.stroke(); g.lineWidth = 1;
+      g.fillStyle = '#c0392b'; hist.forEach(([t, v], i) => { if (i && hist[i - 1][1] === 1 && v === 0) { g.beginPath(); g.arc(X(t), LO + 12, 3, 0, 7); g.fill(); } });
+      g.fillText('● 바뀐 순간', 50, H - 8);
+      $('[data-c1]').textContent = c1; $('[data-c2]').textContent = c2;
+      const on = isMode ? md === 1 || (md === 2 && Math.floor(performance.now() / 400) % 2 === 0) : led;
+      $('[data-led]').classList.toggle('on', on); $('[data-st]').textContent = isMode ? `mode ${md}: ${MODES[md]}` : led ? '켜짐' : '꺼짐';
+    }
+    function tick(now) {
+      if (wall) step(simT + Math.min(100, now - wall)); wall = now; draw();
+      raf = requestAnimationFrame(tick);
+    }
+    function say() {
+      const b = $('[data-bounce]').checked, w = $('[data-wait]').checked;
+      $('[data-say]').textContent = c2 === 0 ? '빨간 단추를 눌렀다 떼 보세요. 누르고 있는 동안 핀 값이 LOW(0)가 돼요.'
+        : b && !w && c2 > 1 ? '접점이 튀는 동안 HIGH와 LOW가 여러 번 오가서, 한 번 눌렀는데 "바뀐 순간"이 여러 번 생겼어요. delay(20)을 켜면 튀는 동안 다시 읽지 않아서 한 번만 세요.'
+        : `한 번 눌렀는데 "LOW인 동안" 세면 loop가 도는 만큼(${c1}번) 올라가요. 바로 전에 HIGH였고 지금 LOW인 순간에만 세면 누른 횟수(${c2}번)가 돼요.`;
+    }
+    const press = (v) => (e) => { e.preventDefault(); if (down === v) return; step(simT); down = v; edgeT = simT; $('[data-press]').classList.toggle('is-down', v); setTimeout(say, 120); };
+    const b = $('[data-press]');
+    b.addEventListener('pointerdown', press(true)); b.addEventListener('pointerup', press(false)); b.addEventListener('pointerleave', press(false));
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') press(true)(e); });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') press(false)(e); });
+    $('[data-reset]').addEventListener('click', () => { c1 = c2 = 0; led = false; md = 0; draw(); say(); });
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('change', () => { code(); say(); }));
+    function code() {
+      const w = $('[data-wait]').checked ? '\n  delay(20);                // 떨림이 지나가길 기다리기' : '';
+      $('[data-code]').textContent = (isMode ? 'int mode = 0;\n' : '') + `int last = HIGH;\n\nvoid loop() {\n  int now = digitalRead(BTN);\n  if (last == HIGH && now == LOW) {   // 안 눌림 → 눌림으로 바뀐 순간\n    ${isMode ? 'mode = (mode + 1) % 3;     // 0 → 1 → 2 → 0' : 'ledOn = !ledOn;            // 켜져 있으면 끄고, 꺼져 있으면 켜기'}\n  }\n  last = now;${w}\n}`;
+    }
+    $('[data-lbl]').textContent = isMode ? '모드(버튼으로 바꾸기)' : 'LED(누를 때마다 켜고 끄기)';
+    code(); say(); raf = requestAnimationFrame(tick);
+  }
+  document.querySelectorAll('[data-button]').forEach(setup);
+</script>

@@ -1,0 +1,87 @@
+---
+// 서보모터 각도 시뮬레이션(사물 11회차 1교시 햇빛 가리개, 소생 Ⅱ-02-3 주차 차단기 함께 씀).
+// servo.write(각도)는 "그 각도로 가서 멈춰라"라는 뜻. 날개가 정해진 빠르기로 그 각도까지 돌아가 멈춘다.
+// mode: 'shade'(조도 값 < LIMIT 이면 90도, 아니면 0도) | 'knob'(가변 저항 0~1023 → map → 0~180도)
+const { id = 'servo', title = '시뮬레이션: servo.write(각도)', mode = 'shade' } = Astro.props;
+---
+<div class="widget servosim" data-servo={id} data-mode={mode}>
+  <p class="widget__q">{title}</p>
+  <div class="servosim__wrap">
+    <canvas width="260" height="200" data-cv aria-label="서보모터와 날개"></canvas>
+    <div class="servosim__side">
+      <div class="servosim__btns">
+        <button type="button" class="btn btn--ghost" data-w="0">write(0)</button>
+        <button type="button" class="btn btn--ghost" data-w="90">write(90)</button>
+        <button type="button" class="btn btn--ghost" data-w="180">write(180)</button>
+      </div>
+      {mode === 'knob' ? (
+        <label>가변 저항 값 <input type="range" min="0" max="1023" value="0" data-in /> <b data-inv></b></label>
+      ) : (
+        <>
+          <label>조도 센서 값 <input type="range" min="0" max="1023" value="700" data-in /> <b data-inv></b></label>
+          <label>LIMIT <input type="range" min="0" max="1023" value="500" data-lim /> <b data-limv></b></label>
+        </>
+      )}
+      <p class="servosim__now">지금 각도 <b data-ang>0</b>° → 목표 <b data-tgt>0</b>°</p>
+    </div>
+  </div>
+  <pre class="servosim__code" data-code></pre>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .servosim__wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 8px; }
+  .servosim canvas { width: 260px; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  .servosim__side { flex: 1 1 260px; display: grid; gap: 6px; font-size: 0.92rem; }
+  .servosim__side input { width: 180px; vertical-align: middle; }
+  .servosim__btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .servosim__now { margin: 0; }
+  .servosim__code { margin: 0; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.84rem; white-space: pre-wrap; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), knob = root.dataset.mode === 'knob';
+    let ang = 0, tgt = 0, last = 0, raf = 0, manual = false;
+    const name = knob ? 'bar' : 'servo';
+    function draw() {
+      g.clearRect(0, 0, 260, 200);
+      g.fillStyle = '#1f5fa8'; g.fillRect(90, 110, 80, 50); g.fillStyle = '#fff'; g.font = '11px sans-serif'; g.fillText('SERVO', 112, 140);
+      g.strokeStyle = '#ddd'; g.beginPath(); g.arc(130, 110, 80, Math.PI, 2 * Math.PI); g.stroke();
+      g.fillStyle = '#888'; [0, 90, 180].forEach((a) => { const r = (Math.PI * (180 - a)) / 180; g.fillText(a + '°', 126 + 92 * Math.cos(r) - 8, 112 - 92 * Math.sin(r)); });
+      const r = (Math.PI * (180 - ang)) / 180;
+      g.strokeStyle = knob ? '#e67e22' : '#555'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(130, 110); g.lineTo(130 + 75 * Math.cos(r), 110 - 75 * Math.sin(r)); g.stroke(); g.lineWidth = 1;
+      g.fillStyle = '#333'; g.beginPath(); g.arc(130, 110, 7, 0, 7); g.fill();
+      if (!knob) { g.fillStyle = '#666'; g.fillText(tgt === 90 ? '가리개 내림' : '가리개 올림', 10, 190); }
+      $('[data-ang]').textContent = Math.round(ang); $('[data-tgt]').textContent = tgt;
+    }
+    function run(now) {
+      const dt = last ? Math.min(50, now - last) : 16; last = now;
+      const sp = 0.3 * dt; // 1ms에 0.3도: 60도에 약 0.2초 (보통 서보의 빠르기)
+      if (Math.abs(tgt - ang) <= sp) ang = tgt; else ang += Math.sign(tgt - ang) * sp;
+      draw(); raf = ang === tgt ? 0 : requestAnimationFrame(run); if (!raf) last = 0;
+    }
+    function go(a) { tgt = a; if (!raf) raf = requestAnimationFrame(run); }
+    function update() {
+      const v = +$('[data-in]').value; $('[data-inv]').textContent = v;
+      if (knob) {
+        const a = Math.round((v * 180) / 1023); manual = false; go(a);
+        $('[data-code]').textContent = `int value = analogRead(POT);              // ${v}\nint angle = map(value, 0, 1023, 0, 180);  // ${a}\n${name}.write(angle);`;
+        $('[data-say]').textContent = `가변 저항 값 ${v}을(를) map()으로 0~180도 가운데 ${a}도로 바꿨어요. 손잡이를 돌리는 만큼 막대가 따라 돌아요.`;
+      } else {
+        const L = +$('[data-lim]').value; $('[data-limv]').textContent = L; const bright = v < L; manual = false; go(bright ? 90 : 0);
+        $('[data-code]').textContent = `int value = analogRead(CDS);   // ${v}\nif (value < LIMIT) {           // ${v} < ${L} → ${bright ? '참: 밝다' : '거짓'}\n  servo.write(90);             // 가리개 내리기\n} else {\n  servo.write(0);              // 가리개 올리기\n}`;
+        $('[data-say]').textContent = Math.abs(v - L) < 30 ? '센서 값이 LIMIT 가까이에 있으면 조금만 흔들려도 가리개가 오르내릴 수 있어요. 두 무리의 값 사이 가운데쯤으로 LIMIT을 정해요.'
+          : `조도 값 ${v}이(가) LIMIT ${L}보다 ${bright ? '작아서 "밝다"로 판단하고 90도(가리개 내림)로' : '커서 0도(가리개 올림)로'} 가요.`;
+      }
+    }
+    root.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => {
+      const a = +b.dataset.w; manual = true; go(a);
+      $('[data-code]').textContent = `${name}.write(${a});   // ${a}도로 가서 멈춰라`;
+      $('[data-say]').textContent = `servo.write(${a})는 "${a}도만큼 더 돌아라"가 아니라 "${a}도 자리로 가서 멈춰라"예요. 같은 값을 다시 넣으면 움직이지 않아요.`;
+    }));
+    root.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update(); draw();
+  }
+  document.querySelectorAll('[data-servo]').forEach(setup);
+</script>

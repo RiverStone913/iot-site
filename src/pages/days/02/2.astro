@@ -88,6 +88,7 @@ const logSample = `time_ms,state
 5321,0
 7718,1
 12094,0`;
+import BaudSim from '../../../components/BaudSim.astro';
 ---
 <Lesson
   day={2}
@@ -119,7 +120,9 @@ const logSample = `time_ms,state
     <p>코드의 <code>Serial.begin(9600)</code>과 시리얼 모니터 아래쪽의 속도(9600 baud)가 같아야 해요. 다르면 알아볼 수 없는 글자가 나와요. 9600은 1초에 9600비트를 보낸다는 뜻이에요.</p>
   </Callout>
 
-  <h2 id="print">실습 1: 보드가 PC에 말하기</h2>
+  <BaudSim id="d02p2-baud" />
+
+<h2 id="print">실습 1: 보드가 PC에 말하기</h2>
   <Activity title="첫 메시지 보내기" time="약 5분" kind="실습">
     <ol class="steps">
       <li>회로는 필요 없어요. USB만 연결하고 아래 코드를 업로드해요.</li>

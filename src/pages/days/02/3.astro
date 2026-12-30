@@ -149,6 +149,7 @@ const mixItems = [
   { text: 'analogWrite 값이 R 255, G 0, B 255', answer: 2 },
 ];
 import Memo from '../../../components/Memo.astro';
+import RgbSim from '../../../components/RgbSim.astro';
 ---
 <Lesson
   day={2}
@@ -296,7 +297,9 @@ import Memo from '../../../components/Memo.astro';
     <p>인터넷에서 "RGB 색상표"를 찾아 내가 좋아하는 색의 R, G, B 값을 알아내고, 4를 입력하면 그 색이 켜지게 해 보세요.</p>
   </Callout>
 
-  <h2 id="check">개념 확인 문제</h2>
+  <RgbSim id="d02p3-rgb" pins="9,10,11" />
+
+<h2 id="check">개념 확인 문제</h2>
   <Quiz n="1" q="analogWrite를 쓸 수 없는 핀은?" options={['3번', '9번', '11번', '13번']} answer={3}>
     PWM이 되는 핀은 ~ 표시가 있는 3, 5, 6, 9, 10, 11번이에요. 13번은 켜기와 끄기만 돼요.
   </Quiz>

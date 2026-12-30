@@ -63,6 +63,7 @@ void loop() {
   delay(300);
 }`;
 
+import ServoSim from '../../../components/ServoSim.astro';
 ---
 <Lesson
   day={11}
@@ -162,7 +163,9 @@ void loop() {
     <li>4일차의 <code>map</code>을 써서, 밝을수록 가리개가 더 많이 내려오게 해 보세요. 기준을 넘으면 움직이는 방식과 값에 따라 조금씩 움직이는 방식은 무엇이 다른가요?</li>
   </ol>
 
-  <h2 id="pins">지금까지 쓴 핀 모음</h2>
+  <ServoSim id="d11p1-servo" mode="shade" />
+
+<h2 id="pins">지금까지 쓴 핀 모음</h2>
   <p>여러 부품을 함께 쓸 때 찾아보는 표예요. 수업에서 쓴 핀을 그대로 모았어요.</p>
   <div class="table-wrap">
     <table>

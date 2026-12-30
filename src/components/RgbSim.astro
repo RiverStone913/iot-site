@@ -1,0 +1,70 @@
+---
+// analogWrite와 3색 LED 색 섞기 시뮬레이션(사물 2회차 3교시, 소생 Ⅱ-03-1 함께 씀).
+// R·G·B 값 0~255를 바꾸면 LED 색, analogWrite 세 줄, 켜진 시간 비율(PWM) 띠가 함께 바뀐다.
+// pins: "R,G,B" 핀 번호(사물 9,10,11 / 소생 9,11,10)
+const { id = 'rgb', title = '시뮬레이션: analogWrite로 빛 섞기', pins = '9,10,11' } = Astro.props;
+---
+<div class="widget rgbsim" data-rgb={id} data-pins={pins}>
+  <p class="widget__q">{title}</p>
+  <div class="rgbsim__wrap">
+    <div class="rgbsim__led" data-led aria-label="3색 LED"></div>
+    <div class="rgbsim__side">
+      <label class="rgbsim__r">R <input type="range" min="0" max="255" value="255" data-c="0" /> <b></b></label>
+      <label class="rgbsim__g">G <input type="range" min="0" max="255" value="0" data-c="1" /> <b></b></label>
+      <label class="rgbsim__b">B <input type="range" min="0" max="255" value="0" data-c="2" /> <b></b></label>
+      <div class="rgbsim__btns">
+        <button type="button" class="btn btn--ghost" data-p="255,0,0">빨강</button>
+        <button type="button" class="btn btn--ghost" data-p="128,0,0">빨강 절반</button>
+        <button type="button" class="btn btn--ghost" data-p="255,255,255">모두 255</button>
+        <button type="button" class="btn btn--ghost" data-p="0,0,0">모두 0</button>
+      </div>
+    </div>
+  </div>
+  <pre class="rgbsim__code" data-code></pre>
+  <canvas width="640" height="96" data-cv aria-label="세 핀의 켜짐·꺼짐 신호(PWM)"></canvas>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .rgbsim__wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 8px; }
+  .rgbsim__led { width: 90px; height: 90px; border-radius: 50%; border: 3px solid #ddd; background: #000; }
+  .rgbsim__side { flex: 1 1 260px; display: grid; gap: 4px; font-size: 0.92rem; }
+  .rgbsim__side input { width: 200px; vertical-align: middle; }
+  .rgbsim__r { color: #c0392b; } .rgbsim__g { color: #2e7d32; } .rgbsim__b { color: #1f5fa8; }
+  .rgbsim__btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rgbsim__code { margin: 0 0 8px; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.84rem; white-space: pre-wrap; }
+  .rgbsim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const P = root.dataset.pins.split(',').map(Number), N = ['R', 'G', 'B'], COL = ['#c0392b', '#2e7d32', '#1f5fa8'];
+    const sl = [...root.querySelectorAll('[data-c]')];
+    const NAMES = [[[255, 0, 0], '빨강'], [[0, 255, 0], '초록'], [[0, 0, 255], '파랑'], [[255, 255, 0], '노랑'], [[0, 255, 255], '청록'], [[255, 0, 255], '자홍'], [[255, 255, 255], '흰색'], [[0, 0, 0], '꺼짐']];
+    function update() {
+      const v = sl.map((s) => +s.value); sl.forEach((s) => (s.nextElementSibling.textContent = s.value));
+      // 눈에 보이는 색: 값을 그대로 섞되, 너무 어두운 값도 조금은 보이게
+      const c = v.map((x) => Math.round(255 * Math.pow(x / 255, 0.6)));
+      $('[data-led]').style.background = `rgb(${c.join(',')})`;
+      $('[data-led]').style.boxShadow = v.some((x) => x > 0) ? `0 0 24px rgb(${c.join(',')})` : 'none';
+      $('[data-code]').textContent = v.map((x, i) => `analogWrite(${N[i]}, ${String(x).padStart(3)});   // ${P[i]}번 핀, 켜진 시간 ${Math.round((x / 255) * 100)}%`).join('\n');
+      g.clearRect(0, 0, W, H); g.font = '11px sans-serif';
+      const per = (W - 60) / 4;
+      v.forEach((x, i) => {
+        const y0 = 10 + i * 28, hi = y0, lo = y0 + 18, on = (x / 255) * per;
+        g.fillStyle = COL[i]; g.fillText(N[i], 6, y0 + 14);
+        g.strokeStyle = COL[i]; g.lineWidth = 2; g.beginPath(); g.moveTo(40, lo);
+        for (let k = 0; k < 4; k++) { const x0 = 40 + k * per; if (on > 0) { g.lineTo(x0, hi); g.lineTo(x0 + on, hi); } g.lineTo(x0 + on, lo); g.lineTo(x0 + per, lo); }
+        g.stroke(); g.lineWidth = 1;
+      });
+      const hit = NAMES.find(([a]) => a.every((x, i) => x === v[i]));
+      $('[data-say]').textContent = hit ? `${hit[0].join(', ')} → ${hit[1]}. 빛의 삼원색은 섞을수록 밝아져요(셋 다 255이면 흰색).`
+        : `analogWrite는 1초에 수백 번 아주 빠르게 켰다 껐다 하며, 켜 둔 시간의 비율로 밝기를 정해요(PWM). 값 ${v[0]}은 켜진 시간이 약 ${Math.round((v[0] / 255) * 100)}%예요.`;
+    }
+    sl.forEach((s) => s.addEventListener('input', update));
+    root.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { b.dataset.p.split(',').forEach((x, i) => (sl[i].value = x)); update(); }));
+    update();
+  }
+  document.querySelectorAll('[data-rgb]').forEach(setup);
+</script>

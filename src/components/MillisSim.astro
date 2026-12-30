@@ -1,0 +1,92 @@
+---
+// delay와 millis 견주기 시뮬레이션(11회차 2교시 "정한 시간만 움직이기"): 버튼을 누르면 LED를 2초 켜는 같은 일을
+// A는 delay(2000)으로, B는 onUntil = millis() + 2000으로 만든다. 켜져 있는 동안 스마트폰에서 "끄기" 명령이 오면
+// A는 기다리느라 못 듣고, B는 바로 듣는다. 아래 띠에 두 보드가 "기다리는 중"인 시간과 놓친 명령이 표시된다.
+const { id = 'millis', title = '시뮬레이션: 기다리는 동안에도 들을 수 있을까?' } = Astro.props;
+---
+<div class="widget millissim" data-millis={id}>
+  <p class="widget__q">{title}</p>
+  <div class="millissim__btns">
+    <button type="button" class="btn" data-btn>버튼 누르기</button>
+    <button type="button" class="btn btn--ghost" data-cmd>스마트폰: "끄기" 명령 보내기</button>
+  </div>
+  <div class="millissim__grid">
+    <div class="millissim__board"><b>보드 A: delay(2000)</b> <span class="millissim__led" data-led="a"></span> <span data-st="a"></span>
+      <pre>if (digitalRead(BTN) == LOW) &#123;
+  digitalWrite(LED, HIGH);
+  delay(2000);        // 2초 동안 아무것도 못 함
+  digitalWrite(LED, LOW);
+&#125;
+if (명령 == 끄기) digitalWrite(LED, LOW);</pre></div>
+    <div class="millissim__board"><b>보드 B: millis()</b> <span class="millissim__led" data-led="b"></span> <span data-st="b"></span>
+      <pre>if (digitalRead(BTN) == LOW) onUntil = millis() + 2000;
+if (명령 == 끄기) onUntil = 0;
+if (millis() &lt; onUntil) digitalWrite(LED, HIGH);
+else digitalWrite(LED, LOW);</pre></div>
+  </div>
+  <canvas width="640" height="110" data-cv aria-label="최근 6초 동안 두 보드의 LED와 기다리는 시간"></canvas>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .millissim__btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .millissim__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .millissim__board { border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 0.88rem; }
+  .millissim__board pre { margin: 6px 0 0; padding: 6px 8px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.76rem; white-space: pre-wrap; }
+  .millissim__led { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: #555; vertical-align: middle; }
+  .millissim__led.on { background: #ffcc00; box-shadow: 0 0 8px #ffcc00; }
+  .millissim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const t0 = performance.now(), now = () => performance.now() - t0;
+    // A: blockUntil 동안 아무것도 못 함. B: onUntil 까지 켬.
+    let aBlock = -1, bUntil = -1, ev = [], missed = 0, heard = 0, raf = 0;
+    const aOn = (t) => t < aBlock;
+    function press() {
+      const t = now();
+      if (t < aBlock) { ev.push([t, 'btnA-miss']); } else { aBlock = t + 2000; ev.push([t, 'btnA']); }
+      bUntil = t + 2000; ev.push([t, 'btnB']);
+      say();
+    }
+    function cmd() {
+      const t = now();
+      if (t < aBlock) { missed++; ev.push([t, 'cmdA-miss']); } else ev.push([t, 'cmdA']);
+      if (t < bUntil) { heard++; bUntil = t; } ev.push([t, 'cmdB']);
+      say();
+    }
+    // 기록: 띠를 그리려고 일정 간격으로 상태를 남긴다
+    let rec = [];
+    function frame() {
+      const t = now(); rec.push([t, aOn(t), t < bUntil]); rec = rec.filter(([x]) => t - x < 6000); ev = ev.filter(([x]) => t - x < 6000);
+      const X = (x) => 70 + ((x - (t - 6000)) / 6000) * (W - 80);
+      g.clearRect(0, 0, W, H); g.font = '11px sans-serif';
+      [['A', 1, 20], ['B', 2, 62]].forEach(([n, k, y]) => {
+        g.fillStyle = '#333'; g.fillText(`보드 ${n}`, 6, y + 14);
+        rec.forEach(([x, a, b], i) => { if (i === 0) return; const on = k === 1 ? a : b; const x0 = X(rec[i - 1][0]), x1 = X(x);
+          if (on) { g.fillStyle = '#ffcc00'; g.fillRect(x0, y, x1 - x0 + 0.5, 20); }
+          if (k === 1 && a) { g.fillStyle = 'rgba(192,57,43,0.15)'; g.fillRect(x0, y + 22, x1 - x0 + 0.5, 6); } });
+        g.strokeStyle = '#ccc'; g.strokeRect(70, y, W - 80, 20);
+      });
+      ev.forEach(([x, k]) => {
+        const y = k.endsWith('A') || k.startsWith('btnA') || k.startsWith('cmdA') ? 20 : 62, miss = k.endsWith('miss');
+        g.fillStyle = miss ? '#c0392b' : k.startsWith('cmd') ? '#1f5fa8' : '#2e7d32';
+        g.fillText(miss ? '✕' : k.startsWith('cmd') ? '끄기' : '버튼', X(x) - 6, y - 2);
+      });
+      g.fillStyle = '#c0392b'; g.fillText('옅은 빨강 띠: delay로 기다리는 중   ✕: 놓친 입력', 70, H - 6);
+      $('[data-led="a"]').classList.toggle('on', aOn(t)); $('[data-led="b"]').classList.toggle('on', t < bUntil);
+      $('[data-st="a"]').textContent = aOn(t) ? `기다리는 중 ${((aBlock - t) / 1000).toFixed(1)}초` : '';
+      $('[data-st="b"]').textContent = t < bUntil ? `loop는 계속 돌아요` : '';
+      raf = requestAnimationFrame(frame);
+    }
+    function say() {
+      $('[data-say]').textContent = missed ? `보드 A는 delay(2000)으로 기다리는 동안 "끄기" 명령을 ${missed}번 놓쳤어요. 보드 B는 켜 둔 동안에도 loop가 계속 돌아서 명령을 바로 들었어요.`
+        : '버튼을 누른 뒤 2초가 지나기 전에 "끄기" 명령을 보내 보세요. 두 보드가 어떻게 다르게 반응하나요?';
+    }
+    $('[data-btn]').addEventListener('click', press); $('[data-cmd]').addEventListener('click', cmd);
+    say(); raf = requestAnimationFrame(frame);
+  }
+  document.querySelectorAll('[data-millis]').forEach(setup);
+</script>
