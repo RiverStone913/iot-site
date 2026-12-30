@@ -17,6 +17,7 @@ const iotItems = [
   { text: 'TV 적외선 리모컨', answer: 1 },
   { text: '걸음 수를 앱에 보내는 스마트 밴드', answer: 0 },
 ];
+import IotFlowSim from '../../../components/IotFlowSim.astro';
 ---
 <Lesson
   day={1}
@@ -119,7 +120,9 @@ const iotItems = [
     <p>센서가 달린 사물은 <Blank answer="디바이스" label="첫째 빈칸" hints={['사물 인터넷의 구성 요소 가운데 맨 아래, 현실 세계와 맞닿은 층이에요.', '센서와 액추에이터가 달린 "기기"를 가리키는 말이에요.']} /> 층이고, 데이터를 저장하고 분석하는 곳은 <Blank answer="플랫폼" label="둘째 빈칸" hints={['모인 데이터를 쌓아 두고 분석해서 서비스가 쓸 수 있게 해 주는 층이에요.', '기차역의 승강장을 뜻하는 말과 같아요.']} /> 층이에요. 한 층이 아니라 모든 층을 감싸는 구성 요소는 <Blank answer="보안" label="셋째 빈칸" hints={['어느 한 층에서만 챙기면 되는 것이 아니에요. 한 곳만 뚫려도 전체가 위험해져요.', '데이터를 훔치거나 기기를 마음대로 조종하지 못하게 지키는 일이에요.']} />이에요.</p>
   </Fill>
 
-  <h2 id="activity">모둠 활동: 서비스를 해부하라!</h2>
+  <IotFlowSim id="d01p2-iotflow" />
+
+<h2 id="activity">모둠 활동: 서비스를 해부하라!</h2>
   <Activity title="서비스 해부하기" time="약 15분 (활동 10분 + 발표 5분)" kind="모둠 활동">
     <p>3~4명이 한 모둠이 되어 아래 서비스 중 하나를 고르고, 모둠 활동지의 표를 채워요. 활동지는 모둠에서 한 기기로 열어 화면에서 바로 써요.</p>
     <p><a class="btn" style="display:inline-block;text-decoration:none" href={u('print/service/')} target="_blank" rel="noopener">모둠 활동지 열기 (새 창)</a></p>

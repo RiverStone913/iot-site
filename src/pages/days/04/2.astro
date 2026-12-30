@@ -93,6 +93,7 @@ void loop() {
   delay(100);
 }`;
 import Memo from '../../../components/Memo.astro';
+import PotSim from '../../../components/PotSim.astro';
 ---
 <Lesson
   day={4}
@@ -236,7 +237,9 @@ import Memo from '../../../components/Memo.astro';
     <p>여기서 340과 680은 "0~1023을 셋으로 나눈" 숫자예요. 손잡이처럼 값의 뜻이 분명할 때는 기준을 이렇게 정해도 돼요. 하지만 "밝다/어둡다"처럼 뜻이 분명하지 않은 센서 값에서는 기준을 어떻게 정해야 할까요? 다음 시간의 주제예요.</p>
   </Reveal>
 
-  <h2 id="check">개념 확인 문제</h2>
+  <PotSim id="d04p2-pot" />
+
+<h2 id="check">개념 확인 문제</h2>
   <Quiz n="1" q="DC 모터 회로에서 다이오드가 하는 일은?" options={['모터를 더 빠르게 돌린다', '모터가 멈출 때 거꾸로 튀어나오는 전기로부터 부품을 지킨다', '모터의 회전 방향을 바꾼다', '가변저항 값을 읽는다']} answer={1}>
     다이오드는 전류를 한쪽으로만 흘려, 모터가 멈출 때 생기는 거꾸로 된 전기가 트랜지스터와 보드로 가지 않게 해요.
   </Quiz>

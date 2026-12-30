@@ -79,6 +79,7 @@ const exItems = [
   { text: '전원을 켠 직후 동작 감지 센서가 계속 1을 낸다', answer: 0 },
   { text: '서보모터가 기준 근처에서 덜덜 떤다', answer: 1 },
 ];
+import UmbrellaSim from '../../../components/UmbrellaSim.astro';
 ---
 <Lesson
   day={14}
@@ -147,7 +148,9 @@ const exItems = [
     끈 것만 기억하고 돌아가는 길이 없어져요. 상태를 만들 때에는 언제 처음으로 돌아가는지를 함께 정해요.
   </Quiz>
 
-  <h2 id="mine">내 코드에 넣기</h2>
+  <UmbrellaSim id="d14p2-umbrella" />
+
+<h2 id="mine">내 코드에 넣기</h2>
   <Activity title="예외 하나, 상태 하나" time="약 20분" kind="제작">
     <ol class="steps">
       <li>되는 파일을 <strong>다른 이름으로 저장</strong>해요(<code>내프로젝트_5</code>).</li>

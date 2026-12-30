@@ -1,0 +1,76 @@
+---
+// 상태 변수 시뮬레이션(14회차 2교시 "완성된 예시 읽기: 우산 알리미"): 쪽의 코드와 같은 규칙으로 돈다.
+// 우산꽂이 바닥의 조도 값(HAS_ON 820 / HAS_OFF 760), 문 쪽 움직임, 알림 끄기 버튼을 바꾸면
+// 상태 변수 hasUmbrella·muted·alarmUntil 이 어떻게 바뀌고 부저가 언제 울리는지 본다. 켠 뒤 30초 동안은 움직임을 믿지 않는다.
+const { id = 'umbrella', title = '시뮬레이션: 상태를 기억하는 우산 알리미' } = Astro.props;
+---
+<div class="widget umbsim" data-umbrella={id}>
+  <p class="widget__q">{title}</p>
+  <div class="umbsim__ctl">
+    <label>조도 값(우산꽂이 바닥) <input type="range" min="600" max="1000" value="700" data-light /> <b data-lv></b></label>
+    <div class="umbsim__btns">
+      <button type="button" class="btn btn--ghost" data-put>우산 꽂기(900)</button>
+      <button type="button" class="btn btn--ghost" data-take>우산 빼기(700)</button>
+      <button type="button" class="btn" data-move>문 앞에서 움직이기</button>
+      <button type="button" class="btn btn--ghost" data-btn>알림 끄기 버튼</button>
+      <button type="button" class="btn btn--ghost" data-skip>켠 뒤 30초 지나게 하기</button>
+      <button type="button" class="btn btn--ghost" data-reboot>전원 다시 켜기</button>
+    </div>
+  </div>
+  <div class="umbsim__grid">
+    <div class="table-wrap"><table><tbody>
+      <tr><th>millis()</th><td data-ms></td></tr>
+      <tr><th>hasUmbrella</th><td data-has></td></tr>
+      <tr><th>muted</th><td data-muted></td></tr>
+      <tr><th>alarmUntil</th><td data-until></td></tr>
+      <tr><th>부저</th><td data-buz></td></tr>
+    </tbody></table></div>
+    <pre class="umbsim__log" data-log></pre>
+  </div>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .umbsim__ctl { display: grid; gap: 6px; margin-bottom: 8px; font-size: 0.9rem; }
+  .umbsim__ctl input { width: 220px; vertical-align: middle; }
+  .umbsim__btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .umbsim__grid { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(240px, 1.4fr); gap: 10px; align-items: start; }
+  .umbsim td { text-align: right; font-family: var(--mono, monospace); font-weight: 700; }
+  .umbsim td.on { color: var(--red, #c0392b); }
+  .umbsim__log { margin: 0; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.78rem; white-space: pre; overflow: auto; height: 150px; }
+  @media (max-width: 600px) { .umbsim__grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), HAS_ON = 820, HAS_OFF = 760;
+    let t0, has, muted, until, moving = 0, pressed = 0, log = [], lastLine = '', note = '', timer = 0, offset = 0;
+    function boot() { t0 = performance.now(); offset = 0; has = false; muted = false; until = 0; log = []; lastLine = ''; note = '전원을 켰어요. 30초 동안은 동작 감지 센서가 안정되지 않아서 움직임을 믿지 않아요.'; }
+    const ms = () => Math.round(performance.now() - t0 + offset);
+    function loop() {
+      const now = ms(), light = +$('[data-light]').value; let mv = moving > now, pr = pressed > now;
+      const early = now < 30000; if (early && mv) { note = '켠 뒤 30초가 안 지나서 움직임을 무시했어요(예외 처리).'; mv = false; }
+      if (light > HAS_ON) has = true;
+      if (light < HAS_OFF) { if (has || muted) note = '우산을 빼서 처음 상태로 돌아갔어요. 다음에 꽂으면 다시 알려요.'; has = false; muted = false; until = 0; }
+      if (pr) { muted = true; until = 0; note = '버튼을 눌러 muted가 참이 됐어요. 손을 떼도 우산을 뺄 때까지 기억해요.'; }
+      if (has && mv && !muted) { until = now + 3000; note = '우산이 있고, 움직임이 있고, 알림을 끄지 않아서 3초 동안 알려요.'; }
+      const buz = now < until;
+      $('[data-ms]').textContent = now; $('[data-has]').textContent = String(has); $('[data-muted]').textContent = String(muted);
+      $('[data-until]').textContent = until; $('[data-buz]').textContent = buz ? 'tone(880) 울림' : '조용'; $('[data-buz]').classList.toggle('on', buz);
+      ['has', 'muted'].forEach((k) => $(`[data-${k}]`).classList.toggle('on', k === 'has' ? has : muted));
+      $('[data-lv]').textContent = light + (light > HAS_ON ? ' (> 820)' : light < HAS_OFF ? ' (< 760)' : ' (760~820: 그대로)');
+      const line = `${light}  umbrella=${+has} moving=${+mv} muted=${+muted}`;
+      if (line !== lastLine) { log.push(line); log = log.slice(-9); lastLine = line; $('[data-log]').textContent = log.join('\n'); }
+      $('[data-say]').textContent = note || '단추로 상황을 만들어 보세요. 값이 760~820 사이이면 hasUmbrella는 그 전 상태를 그대로 지켜요(두 기준값).';
+    }
+    $('[data-put]').addEventListener('click', () => { $('[data-light]').value = '900'; note = ''; });
+    $('[data-take]').addEventListener('click', () => { $('[data-light]').value = '700'; note = ''; });
+    $('[data-move]').addEventListener('click', () => { moving = ms() + 300; });
+    $('[data-btn]').addEventListener('click', () => { pressed = ms() + 200; });
+    $('[data-skip]').addEventListener('click', () => { if (ms() < 30000) offset += 30000 - ms(); note = '켠 뒤 30초가 지났어요. 이제 움직임을 믿어요.'; });
+    $('[data-reboot]').addEventListener('click', boot);
+    $('[data-light]').addEventListener('input', () => (note = ''));
+    boot(); timer = setInterval(loop, 50); loop();
+  }
+  document.querySelectorAll('[data-umbrella]').forEach(setup);
+</script>

@@ -1,0 +1,61 @@
+---
+// 사물 인터넷 시스템의 네 구성 요소(디바이스 → 네트워크 → 플랫폼 → 서비스)를 스마트 화분으로 따라가 보는 시뮬레이션.
+// 센서 값과 기준값을 바꾸고 네트워크를 끊어 보며, 데이터가 어디까지 가고 무엇이 움직이는지 본다. 서버 없이 브라우저에서만 돈다.
+const { id = 'iotflow', title = '시뮬레이션: 스마트 화분에서 데이터가 가는 길' } = Astro.props;
+---
+<div class="widget iotflow" data-iotflow={id}>
+  <p class="widget__q">{title}</p>
+  <div class="iotflow__ctl">
+    <label>흙의 습도(센서가 잰 값): <b data-h-out></b><input type="range" data-k="h" min="0" max="100" value="55" /></label>
+    <label>물을 주는 기준(이 값보다 낮으면): <b data-t-out></b><input type="range" data-k="t" min="10" max="80" value="30" /></label>
+    <label class="iotflow__chk"><input type="checkbox" data-k="n" checked /> 네트워크(와이파이) 연결</label>
+  </div>
+  <ol class="iotflow__steps">
+    <li data-s="dev"><b>디바이스 · 센서</b><span data-dev></span></li>
+    <li data-s="net"><b>네트워크</b><span data-net></span></li>
+    <li data-s="plat"><b>플랫폼</b><span data-plat></span></li>
+    <li data-s="svc"><b>서비스</b><span data-svc></span></li>
+    <li data-s="act"><b>디바이스 · 액추에이터</b><span data-act></span></li>
+  </ol>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .iotflow__ctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 10px; }
+  .iotflow__ctl label { display: block; font-size: 0.92rem; }
+  .iotflow__ctl input[type='range'] { width: 100%; margin-top: 4px; }
+  .iotflow__chk { align-self: end; padding-bottom: 4px; }
+  .iotflow__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .iotflow__steps li { border: 2px solid var(--line); border-radius: 10px; padding: 10px; background: var(--surface); font-size: 0.9rem; min-height: 92px; }
+  .iotflow__steps li b { display: block; color: var(--teal-2); margin-bottom: 4px; }
+  .iotflow__steps li[data-on='1'] { border-color: var(--teal-2); background: var(--teal-soft); }
+  .iotflow__steps li[data-on='0'] { opacity: 0.55; border-style: dashed; }
+  .iotflow__steps li[data-alert='1'] { border-color: var(--orange); background: var(--orange-soft); }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s);
+    const hIn = $('[data-k="h"]'), tIn = $('[data-k="t"]'), nIn = $('[data-k="n"]');
+    let last = Number(hIn.value);          // 플랫폼이 마지막으로 받은 값
+    const on = (name, v, alert) => { const li = $(`[data-s="${name}"]`); li.dataset.on = v ? '1' : '0'; li.dataset.alert = alert ? '1' : ''; };
+    function draw() {
+      const h = Number(hIn.value), t = Number(tIn.value), net = nIn.checked;
+      $('[data-h-out]').textContent = `${h}%`; $('[data-t-out]').textContent = `${t}%`;
+      if (net) last = h;
+      const dry = last < t;
+      $('[data-dev]').textContent = `습도 센서가 ${h}%를 쟀어요.`; on('dev', true);
+      $('[data-net]').textContent = net ? `${h}%를 플랫폼으로 보내요.` : '끊겼어요. 값을 보낼 수 없어요.'; on('net', net);
+      $('[data-plat]').textContent = net ? `${last}% ${dry ? '<' : '≥'} ${t}% → ${dry ? '물이 부족하다고 판단' : '충분하다고 판단'}` : `새 값을 받지 못해 마지막 값 ${last}%로 판단해요.`; on('plat', true, !net);
+      $('[data-svc]').textContent = net ? (dry ? '앱으로 "물이 부족해요" 알림을 보내요.' : '앱에 "습도 정상"으로 보여요.') : '앱에 예전 값이 그대로 보여요.'; on('svc', net, net && dry);
+      $('[data-act]').textContent = net ? (dry ? '물 펌프를 켜요.' : '물 펌프는 꺼져 있어요.') : '명령을 받지 못해 펌프가 그대로예요.'; on('act', net && dry, net && dry);
+      const say = $('[data-say]');
+      if (!net && h < t && !dry) { say.textContent = `실제 습도는 ${h}%로 기준보다 낮은데, 플랫폼은 끊기기 전의 값 ${last}%만 알고 있어 물을 주지 않아요.`; say.dataset.state = 'no'; }
+      else if (!net) { say.textContent = '센서는 계속 재고 있지만, 네트워크가 끊겨 데이터가 디바이스에서 멈췄어요.'; say.dataset.state = ''; }
+      else { say.textContent = dry ? '센서 → 네트워크 → 플랫폼 → 서비스와 액추에이터까지 데이터와 명령이 이어졌어요.' : '기준보다 습도가 높아 알림과 펌프는 움직이지 않아요.'; say.dataset.state = 'ok'; }
+    }
+    [hIn, tIn, nIn].forEach((e) => e.addEventListener('input', draw));
+    draw();
+  }
+  document.querySelectorAll('[data-iotflow]').forEach(setup);
+</script>

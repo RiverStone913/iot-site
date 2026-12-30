@@ -1,0 +1,75 @@
+---
+// 가변저항 → 값 → 모터 속도 시뮬레이션(4회차 2교시 실습 3·4): 손잡이를 돌리면 가운데 다리의 전압(0~5V),
+// analogRead 값(0~1023), map으로 바꾼 속도(0~255), 모터가 도는 빠르기가 차례로 바뀐다.
+// 실제 DC 모터는 속도 값이 너무 작으면 힘이 모자라 돌지 못한다(여기서는 70 아래로 가정).
+const { id = 'pot', title = '시뮬레이션: 손잡이에서 모터까지, 값이 바뀌는 길' } = Astro.props;
+---
+<div class="widget potsim" data-pot={id}>
+  <p class="widget__q">{title}</p>
+  <div class="potsim__wrap">
+    <canvas width="200" height="200" data-knob aria-label="가변저항 손잡이. 끌어서 돌린다."></canvas>
+    <ol class="potsim__chain">
+      <li><b>전압</b> <span data-v></span></li>
+      <li><b>analogRead(POT)</b> <span data-r></span></li>
+      <li><b>map(value, 0, 1023, 0, 255)</b> <span data-s></span></li>
+      <li><b>analogWrite(MOTOR, speed)</b> <span data-m></span></li>
+    </ol>
+    <canvas width="160" height="160" data-fan aria-label="모터에 단 날개"></canvas>
+  </div>
+  <label class="potsim__sl">손잡이 돌리기 <input type="range" min="0" max="300" value="150" data-ang /></label>
+  <pre class="potsim__code" data-code></pre>
+  <p class="fb" data-say aria-live="polite"></p>
+</div>
+
+<style is:global>
+  .potsim__wrap { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 8px; }
+  .potsim canvas { background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  .potsim canvas[data-knob] { width: 170px; height: auto; touch-action: none; cursor: grab; }
+  .potsim canvas[data-fan] { width: 140px; height: auto; }
+  .potsim__chain { flex: 1 1 240px; margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 0.9rem; }
+  .potsim__chain b { font-family: var(--mono, monospace); font-weight: 700; }
+  .potsim__chain span { display: block; font-variant-numeric: tabular-nums; color: var(--teal, #1a7f86); font-weight: 700; }
+  .potsim__sl input { width: 240px; vertical-align: middle; }
+  .potsim__sl { display: block; margin-bottom: 8px; font-size: 0.9rem; }
+  .potsim__code { margin: 0; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.84rem; white-space: pre-wrap; }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), kc = $('[data-knob]'), kg = kc.getContext('2d'), fc = $('[data-fan]'), fg = fc.getContext('2d'), sl = $('[data-ang]');
+    const START = 70; let rot = 0, last = 0, raf = 0, spd = 0;
+    function knob(a) {
+      kg.clearRect(0, 0, 200, 200);
+      kg.strokeStyle = '#ddd'; kg.lineWidth = 10; kg.beginPath(); kg.arc(100, 100, 78, (120 * Math.PI) / 180, (60 * Math.PI) / 180); kg.stroke();
+      kg.strokeStyle = '#1a7f86'; kg.beginPath(); kg.arc(100, 100, 78, (120 * Math.PI) / 180, ((120 + a) * Math.PI) / 180); kg.stroke(); kg.lineWidth = 1;
+      kg.fillStyle = '#2c3e50'; kg.beginPath(); kg.arc(100, 100, 52, 0, 7); kg.fill();
+      const r = ((120 + a) * Math.PI) / 180; kg.strokeStyle = '#fff'; kg.lineWidth = 5; kg.beginPath(); kg.moveTo(100, 100); kg.lineTo(100 + 44 * Math.cos(r), 100 + 44 * Math.sin(r)); kg.stroke(); kg.lineWidth = 1;
+      kg.fillStyle = '#666'; kg.font = '11px sans-serif'; kg.fillText('0', 40, 170); kg.fillText('끝', 150, 170);
+    }
+    function fan(now) {
+      const dt = last ? Math.min(50, now - last) : 16; last = now;
+      const turning = spd >= START; rot += turning ? ((spd - START + 20) / 255) * dt * 0.03 : 0;
+      fg.clearRect(0, 0, 160, 160); fg.fillStyle = turning ? '#1f5fa8' : '#9aa7b4';
+      for (let k = 0; k < 3; k++) { const a = rot + (k * 2 * Math.PI) / 3; fg.beginPath(); fg.ellipse(80 + 34 * Math.cos(a), 80 + 34 * Math.sin(a), 32, 12, a, 0, 7); fg.fill(); }
+      fg.fillStyle = '#333'; fg.beginPath(); fg.arc(80, 80, 10, 0, 7); fg.fill();
+      raf = requestAnimationFrame(fan);
+    }
+    function update() {
+      const a = +sl.value, v = (a / 300) * 5, val = Math.round((a / 300) * 1023), s = Math.floor((val * 255) / 1023); spd = s;
+      knob(a);
+      $('[data-v]').textContent = `${v.toFixed(2)} V (0~5V)`; $('[data-r]').textContent = `value = ${val} (0~1023)`;
+      $('[data-s]').textContent = `speed = ${s} (0~255)`; $('[data-m]').textContent = s === 0 ? '멈춤' : s < START ? `켜진 시간 ${Math.round((s / 255) * 100)}% → 힘이 모자라 돌지 않음` : `켜진 시간 ${Math.round((s / 255) * 100)}% → 돎`;
+      $('[data-code]').textContent = `int value = analogRead(POT);                // ${val}\nint speed = map(value, 0, 1023, 0, 255);    // ${val} × 255 ÷ 1023 = ${s}\nanalogWrite(MOTOR, speed);                  // ${s}`;
+      $('[data-say]').textContent = s > 0 && s < START ? `speed가 ${s}이면 켜진 시간이 너무 짧아서 모터가 윙 소리만 내고 돌지 못해요. 실제 모터는 어느 값부터 돌기 시작하는지 시리얼 모니터의 pot,speed 기록으로 찾아보세요.`
+        : `analogRead는 0~1023(1024단계), analogWrite는 0~255(256단계)라서 map()으로 범위를 바꿔요. 1023을 넣으면 255가 나와요.`;
+    }
+    const pos = (e) => { const r = kc.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 200 - 100, ((e.clientY - r.top) / r.height) * 200 - 100]; };
+    let drag = false;
+    kc.addEventListener('pointerdown', (e) => { drag = true; kc.setPointerCapture(e.pointerId); });
+    kc.addEventListener('pointermove', (e) => { if (!drag) return; const [x, y] = pos(e); let a = (Math.atan2(y, x) * 180) / Math.PI - 120; while (a < 0) a += 360; if (a > 330) a = 0; sl.value = String(Math.min(300, a)); update(); });
+    kc.addEventListener('pointerup', () => (drag = false));
+    sl.addEventListener('input', update);
+    update(); raf = requestAnimationFrame(fan);
+  }
+  document.querySelectorAll('[data-pot]').forEach(setup);
+</script>

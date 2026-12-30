@@ -1,0 +1,73 @@
+---
+// 주파수와 음 시뮬레이션(Ⅱ-03-2): 주파수를 바꾸면 1초 동안의 떨림(파형)이 촘촘해지고, 실제 소리로 들어 본다(웹 오디오, 사각파).
+// 음계 단추는 수업 쪽의 notes[8] = {262, 294, 330, 349, 392, 440, 494, 523}과 같다.
+// pin: 코드에 쓰는 부저 이름(소생 BUZ, 사물 BUZZER). lang: 'c'(아두이노 tone) | 'py'(마이크로파이썬 PWM: buzzer.freq, buzzer.duty)
+const { id = 'tone', title = '시뮬레이션: 주파수를 바꾸면 소리가 어떻게 달라질까?', pin = 'BUZ', lang = 'c' } = Astro.props;
+---
+<div class="widget tonesim" data-tone={id} data-pin={pin} data-lang={lang}>
+  <p class="widget__q">{title}</p>
+  <div class="tonesim__ctl">
+    <label>주파수 <input type="range" min="100" max="1200" step="1" value="262" data-f /> <b data-fv></b> Hz</label>
+    <button type="button" class="btn" data-play>소리 내기(0.5초)</button>
+    <label><input type="checkbox" data-hold /> 계속 내기</label>
+  </div>
+  <div class="tonesim__notes" data-notes></div>
+  <canvas width="640" height="120" data-cv aria-label="0.01초 동안의 떨림"></canvas>
+  <pre class="tonesim__code" data-code></pre>
+  <p class="fb" data-say aria-live="polite"></p>
+  <p class="tonesim__warn">소리가 나요. 이어폰을 쓰거나 소리를 작게 해 두세요.</p>
+</div>
+
+<style is:global>
+  .tonesim__ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 8px; font-size: 0.92rem; }
+  .tonesim__ctl input[type=range] { width: 220px; vertical-align: middle; }
+  .tonesim__notes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .tonesim__notes button { min-width: 54px; }
+  .tonesim canvas { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .tonesim__code { margin: 8px 0; padding: 8px 10px; background: var(--code-bg, #222); color: #f3f4f6; border-radius: 6px; font-family: var(--mono, monospace); font-size: 0.85rem; }
+  .tonesim__warn { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-soft); }
+</style>
+
+<script>
+  function setup(root) {
+    const $ = (s) => root.querySelector(s), cv = $('[data-cv]'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const NOTES = [262, 294, 330, 349, 392, 440, 494, 523], NN = ['도', '레', '미', '파', '솔', '라', '시', '높은 도'];
+    let ac = null, osc = null, gain = null;
+    const PIN = root.dataset.pin || 'BUZ', PY = root.dataset.lang === 'py', PYN = ['도', '레', '미', '파', '솔', '라', '시', '높은도'];
+    const codeOf = (f, ms) => PY ? (ms == null ? `buzzer.freq(${f})\nbuzzer.duty(512)       # 소리 켜기 (끌 때는 buzzer.duty(0))` : `buzzer.freq(${f})       # 1초에 ${f}번 떨림\nbuzzer.duty(512)\nsleep(${ms / 1000})\nbuzzer.duty(0)`)
+      : (ms == null ? `tone(${PIN}, ${f});        // noTone(${PIN}) 을 부를 때까지` : `tone(${PIN}, ${f}, ${ms});   // ${f}Hz를 ${ms / 1000}초 동안`);
+    NOTES.forEach((f, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--ghost'; b.textContent = `${NN[i]} ${f}`; b.addEventListener('click', () => { $('[data-f]').value = String(f); draw(); play(i); }); $('[data-notes]').append(b); });
+    function audio() {
+      if (ac) return ac; const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+      try { ac = new A(); } catch (e) { ac = null; } return ac;
+    }
+    function stopSound() { try { if (osc) { osc.stop(); osc.disconnect(); } } catch (e) {} osc = null; }
+    function play(idx) {
+      const a = audio(); if (!a) { $('[data-say]').textContent = '이 브라우저에서는 소리를 낼 수 없어요. 그래도 파형은 볼 수 있어요.'; return; }
+      stopSound(); const f = +$('[data-f]').value;
+      osc = a.createOscillator(); gain = a.createGain(); osc.type = 'square'; osc.frequency.value = f; gain.gain.value = 0.06;
+      osc.connect(gain); gain.connect(a.destination); osc.start();
+      const dur = idx != null ? 0.3 : 0.5;
+      if (!$('[data-hold]').checked) osc.stop(a.currentTime + dur);
+      $('[data-code]').textContent = codeOf(f, $('[data-hold]').checked ? null : Math.round(dur * 1000));
+    }
+    function draw() {
+      const f = +$('[data-f]').value; $('[data-fv]').textContent = f;
+      if (osc && $('[data-hold]').checked) osc.frequency.value = f;
+      g.clearRect(0, 0, W, H); g.strokeStyle = '#eee'; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+      const span = 0.01, cycles = f * span; g.strokeStyle = '#8e2442'; g.lineWidth = 2; g.beginPath();
+      for (let x = 0; x <= W; x++) { const ph = ((x / W) * cycles) % 1, y = ph < 0.5 ? 25 : H - 25; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke(); g.lineWidth = 1; g.fillStyle = '#555'; g.font = '11px sans-serif'; g.fillText(`0.01초 동안 ${cycles.toFixed(1)}번 떨려요 (1초에 ${f}번)`, 8, 14);
+      if (!$('[data-hold]').checked || !osc) $('[data-code]').textContent = codeOf(f, 500);
+      const i = NOTES.findIndex((n) => Math.abs(n - f) <= 2), oct = NOTES.findIndex((n) => Math.abs(n * 2 - f) <= 3);
+      $('[data-say]').textContent = i >= 0 ? (PY ? `${f}Hz는 ${NN[i]}예요. 사전으로는 NOTES['${PYN[i]}']이에요.` : `${f}Hz는 ${NN[i]}예요. 배열로는 notes[${i}]이에요(번호는 0부터).`)
+        : oct >= 0 ? `${f}Hz는 ${NN[oct]}(${NOTES[oct]}Hz)의 두 배예요. 주파수가 두 배가 되면 한 옥타브 높은 같은 음이 돼요.`
+        : `주파수가 클수록 같은 시간에 더 많이 떨려서 높은 소리가 나요.`;
+    }
+    $('[data-f]').addEventListener('input', draw);
+    $('[data-play]').addEventListener('click', () => play(null));
+    $('[data-hold]').addEventListener('change', () => { if (!$('[data-hold]').checked) { stopSound(); draw(); } });
+    draw();
+  }
+  document.querySelectorAll('[data-tone]').forEach(setup);
+</script>

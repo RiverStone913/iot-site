@@ -118,6 +118,7 @@ void loop() {
   last = now;
   delay(20);
 }`;
+import ToneSim from '../../../components/ToneSim.astro';
 ---
 <Lesson
   day={3}
@@ -184,7 +185,9 @@ void loop() {
     <li><code>delay(300)</code>의 숫자를 바꿔 빠르기를 바꿔 보세요.</li>
   </ol>
 
-  <h2 id="melody">실습 3: 멜로디 연주</h2>
+  <ToneSim id="d03p3-tone" pin="BUZZER" />
+
+<h2 id="melody">실습 3: 멜로디 연주</h2>
   <p>주파수 숫자 대신 음 이름을 쓰면 악보처럼 읽을 수 있어요. 아래는 "비행기"로 알려진 멜로디예요.</p>
   <CodeBlock code={melody} title="멜로디 연주" result="미레도레 미미미, 레레레, 미솔솔 … 멜로디가 나고 2초 쉬었다가 되풀이돼요." />
   <Callout type="more" title="내 멜로디 만들기">
