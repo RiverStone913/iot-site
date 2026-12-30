@@ -13,6 +13,14 @@ export const REPO = 'https://github.com/RiverStone913/iot-site';
 
 export const versions = [
   {
+    v: '1.31.1',
+    date: '2026-12-30',
+    title: '동기 유발 영상 구간 끝에서 멈춤',
+    changes: [
+      ['고침', '영상을 되감거나 앞으로 넘기거나 다시 볼 때 정한 구간을 지나 계속 재생되던 문제를 고침(재생 시각을 직접 보고 구간 끝에서 멈춤, "구간 처음부터 다시" 단추 추가)'],
+    ],
+  },
+  {
     v: '1.31',
     date: '2026-12-30',
     title: '생각 열기 동기 유발 영상',

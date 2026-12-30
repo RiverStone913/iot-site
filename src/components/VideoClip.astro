@@ -5,10 +5,10 @@
 const { id, start = 0, end, title, channel = '', ask = '' } = Astro.props;
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const dur = end != null ? end - start : null;
-const embed = `https://www.youtube-nocookie.com/embed/${id}?start=${start}${end != null ? `&end=${end}` : ''}&autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+const embed = `https://www.youtube-nocookie.com/embed/${id}?start=${start}${end != null ? `&end=${end}` : ''}&autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
 const watch = `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : ''}`;
 ---
-<figure class="vclip" data-vclip data-embed={embed}>
+<figure class="vclip" data-vclip data-embed={embed} data-start={start} data-end={end ?? ''}>
   <button type="button" class="vclip__thumb" data-play aria-label={`영상 재생: ${title}`}>
     <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" width="480" height="360" />
     <span class="vclip__play" aria-hidden="true">▶</span>
@@ -19,6 +19,7 @@ const watch = `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : '
     <a href={watch} target="_blank" rel="noopener">유튜브에서 열기</a>
     {ask && <span class="vclip__ask">보고 나서: {ask}</span>}
   </figcaption>
+  <p class="vclip__done">정한 구간이 끝나 멈췄어요.<button type="button" data-again>구간 처음부터 다시</button></p>
 </figure>
 
 <style is:global>
@@ -34,18 +35,61 @@ const watch = `https://www.youtube.com/watch?v=${id}${start ? `&t=${start}s` : '
   .vclip__ch { color: var(--text-soft); }
   .vclip figcaption a { margin-left: 6px; font-size: 0.8rem; }
   .vclip__ask { display: block; color: var(--text-soft); }
+  .vclip__done { display: none; margin-top: 6px; font-size: 0.85rem; }
+  .vclip.is-done .vclip__done { display: block; }
+  .vclip__done button { margin-left: 6px; font-size: 0.8rem; }
   @media print { .vclip__thumb { display: none; } }
 </style>
 
 <script>
+  // 유튜브의 end 값은 되감거나 다시 볼 때 무시되기도 해서, 재생 시각을 직접 보고 구간 끝에서 멈춘다.
+  let apiPromise;
+  function loadApi() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (!apiPromise) {
+      apiPromise = new Promise((res) => {
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => { if (prev) prev(); res(window.YT); };
+        const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+      });
+    }
+    return apiPromise;
+  }
   document.querySelectorAll('[data-vclip]').forEach((fig) => {
     const btn = fig.querySelector('[data-play]');
+    const start = Number(fig.dataset.start || 0);
+    const end = fig.dataset.end === '' ? null : Number(fig.dataset.end);
     btn.addEventListener('click', () => {
       const f = document.createElement('iframe');
-      f.src = fig.dataset.embed; f.title = btn.getAttribute('aria-label') || '영상';
+      f.src = fig.dataset.embed + '&origin=' + encodeURIComponent(location.origin);
+      f.title = btn.getAttribute('aria-label') || '영상';
       f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
       f.referrerPolicy = 'strict-origin-when-cross-origin';
       btn.replaceWith(f);
+      if (end == null) return;
+      loadApi().then((YT) => {
+        let timer = null;
+        const stopAtEnd = (p) => {
+          clearInterval(timer);
+          timer = setInterval(() => {
+            const t = p.getCurrentTime ? p.getCurrentTime() : 0;
+            if (t >= end - 0.3) {
+              p.pauseVideo();
+              clearInterval(timer); fig.classList.add('is-done');
+            }
+          }, 250);
+        };
+        const player = new YT.Player(f, {
+          events: {
+            onStateChange: (e) => {
+              if (e.data === YT.PlayerState.PLAYING) { stopAtEnd(e.target); }
+              else if (e.data === YT.PlayerState.ENDED) { fig.classList.add('is-done'); clearInterval(timer); }
+              else clearInterval(timer);
+            },
+          },
+        });
+        fig.querySelector('[data-again]').addEventListener('click', () => { fig.classList.remove('is-done'); player.seekTo(start, true); player.playVideo(); });
+      });
     });
   });
 </script>
