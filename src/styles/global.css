@@ -345,6 +345,8 @@ figcaption { font-size: 0.86rem; color: var(--text-soft); margin-top: 8px; line-
 }
 @media print {
   .topbar, .side, .pager, .code__copy, .btn-row, .toc { display: none !important; }
+  .widget { break-inside: avoid; }
+  .widget canvas { max-width: 100% !important; height: auto !important; }
   .shell { display: block; }
   body { background: #fff; font-size: 12pt; }
   .reveal:not([open]) > *:not(summary) { display: none; }
