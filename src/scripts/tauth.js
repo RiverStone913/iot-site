@@ -7,7 +7,7 @@ import { TRACK_URL } from '../data/config.js';
 
 const CONF = `${PFX}:authconf`;
 const CONF_TTL = 5 * 60 * 1000;
-const KEY_INPUTS = 'input[type="password"][name="key"], [data-cs-key], [data-fa-key], [data-sa-key], [data-as-key]';
+const KEY_INPUTS = 'input[type="password"][name="key"], [data-cs-key], [data-fa-key], [data-sa-key], [data-as-key], [data-se-key]';
 
 let confPending = null;
 /** { mode: 'google'|'key', clientId } 또는 null(서버에 닿지 못함) */

@@ -117,7 +117,9 @@ const titles = Object.fromEntries(days.map((d) => [d.n, d.title]));
     });
 
     $('save').addEventListener('click', async () => {
-      const key = $('key').value;
+      // 구글 로그인 통행증(tk_…)이 있으면 그것을 먼저 쓴다. 열쇠 칸은 로그인하면 감춰진다.
+      const saved = teacherKey();
+      const key = /^tk_/.test(saved) ? saved : $('key').value;
       if (!key) { say('교사용 열쇠를 입력해 주세요.', true); return; }
       say('저장하는 중…');
       try {
